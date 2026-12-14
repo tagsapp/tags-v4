@@ -403,57 +403,52 @@
     }
 
     // Direct Supabase REST login fallback (handles sb_publishable_* keys cleanly)
-    async function directRestLogin(employeeId, pin) {
-      const cleanId = String(employeeId).trim();
-      const res = await fetch(
-        `${SUPABASE_URL}/rest/v1/members?employee_id=eq.${encodeURIComponent(cleanId)}&select=*`,
-        {
-          headers: {
-            apikey: SUPABASE_PUBLISHABLE_KEY,
-            Accept: "application/json",
-          },
-        }
-      );
-      if (!res.ok) {
-        const errText = await res.text();
-        throw new Error(`Database lookup failed (${res.status}): ${errText}`);
-      }
-      const rows = await res.json();
-      if (!rows || rows.length === 0) {
-        throw new Error(`Employee ID #${cleanId} was not found on the roster.`);
-      }
+    async function sha256Hex(str) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(str));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
 
-      // Prefer matching building_id if multiple rows exist, otherwise take first match
-      const member =
-        rows.find((m) => m.building_id === DEFAULT_BUILDING_ID) || rows[0];
+async function directRestLogin(employeeId, pin) {
+  const cleanId = String(employeeId).trim();
+  const cleanPin = String(pin).trim();
+  const res = await fetch(
+    `${SUPABASE_URL}/rest/v1/members?employee_id=eq.${encodeURIComponent(cleanId)}&select=*`,
+    { headers: { apikey: SUPABASE_PUBLISHABLE_KEY, Accept: "application/json" } }
+  );
+  if (!res.ok) throw new Error(`Database lookup failed (${res.status})`);
+  const rows = await res.json();
+  if (!rows.length) throw new Error(`Employee ID #${cleanId} was not found on the roster.`);
 
-      if (member.is_active === false) {
-        throw new Error("This roster profile is marked inactive. Contact your Steward.");
-      }
+  const member = rows.find((m) => m.building_id === DEFAULT_BUILDING_ID) || rows[0];
+  if (member.is_active === false) throw new Error("This roster profile is marked inactive.");
 
-      const storedPin = member.pin ?? member.pin_code ?? member.pin_hash ?? null;
-      if (!storedPin) {
-        throw new Error("No PIN is set on this account yet. Use 'Request PIN / SMS' to activate.");
-      }
-      if (String(storedPin).trim() !== String(pin).trim()) {
-        throw new Error("Incorrect 4-digit PIN.");
-      }
+  const storedPin = member.pin_hash ?? member.pin ?? null;
+  if (!storedPin || member.is_pin_active === false) {
+    throw new Error("No active PIN is set on this account yet. Use 'Request PIN / SMS'.");
+  }
 
-      return {
-        member: {
-          member_id: member.member_id || member.id,
-          employee_id: member.employee_id,
-          first_name: member.first_name || "",
-          last_name: member.last_name || "",
-          role: member.role || "member",
-          steward_label: member.steward_label || "",
-          work_group: member.work_group || member.classification || "",
-          building_id: member.building_id || DEFAULT_BUILDING_ID,
-          local_id: member.local_id || null,
-          phone_number: member.phone_number || "",
-        },
-      };
-    }
+  const hashedInput = await sha256Hex(cleanPin);
+  if (String(storedPin).trim() !== cleanPin && String(storedPin).trim().toLowerCase() !== hashedInput) {
+    throw new Error("Incorrect 4-digit PIN.");
+  }
+
+  return {
+    member: {
+      member_id: member.member_id,
+      employee_id: member.employee_id,
+      first_name: member.first_name || "",
+      last_name: member.last_name || "",
+      role: member.role || "member",
+      steward_label: member.steward_label || "",
+      legacy_steward_code: member.legacy_steward_code || "",
+      slic_code: member.slic_code || "",
+      ft_pt: member.ft_pt || "",
+      work_group: member.work_group || "",
+      building_id: member.building_id || DEFAULT_BUILDING_ID,
+      phone_number: member.phone_number || "",
+    },
+  };
+}
 
     async function callAuthGateway(payload) {
       try {
