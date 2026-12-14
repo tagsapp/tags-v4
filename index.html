@@ -372,6 +372,7 @@
     </section>
   </main>
 
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
     const TAGS_VERSION = "v4.0";
     const SUPABASE_URL = "https://yojbwzyrbcsbguouqucj.supabase.co";
@@ -379,6 +380,9 @@
     const DEFAULT_BUILDING_ID = "11111111-1111-4111-8111-111111111710";
     const SESSION_KEY = "tags_v4_member";
     const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_n93F_k_ZUJmpdAUPVqXhQg_e1ELH2We";
+
+    // Official Supabase client (handles sb_publishable_* keys without 401s)
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 
     document.getElementById("badgeVersion").textContent = TAGS_VERSION;
 
@@ -402,89 +406,93 @@
       }
     }
 
-    // Direct Supabase REST login fallback (handles sb_publishable_* keys cleanly)
     async function sha256Hex(str) {
-  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(str));
-  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
-}
+      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(str));
+      return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+    }
 
-async function directRestLogin(employeeId, pin) {
-  const cleanId = String(employeeId).trim();
-  const cleanPin = String(pin).trim();
-  const res = await fetch(
-    `${SUPABASE_URL}/rest/v1/members?employee_id=eq.${encodeURIComponent(cleanId)}&select=*`,
-    { headers: { apikey: SUPABASE_PUBLISHABLE_KEY, Accept: "application/json" } }
-  );
-  if (!res.ok) throw new Error(`Database lookup failed (${res.status})`);
-  const rows = await res.json();
-  if (!rows.length) throw new Error(`Employee ID #${cleanId} was not found on the roster.`);
+    async function directSdkLogin(employeeId, pin) {
+      const cleanId = String(employeeId).trim();
+      const cleanPin = String(pin).trim();
 
-  const member = rows.find((m) => m.building_id === DEFAULT_BUILDING_ID) || rows[0];
-  if (member.is_active === false) throw new Error("This roster profile is marked inactive.");
+      const { data: rows, error } = await sb
+        .from("members")
+        .select("*")
+        .eq("employee_id", cleanId);
 
-  const storedPin = member.pin_hash ?? member.pin ?? null;
-  if (!storedPin || member.is_pin_active === false) {
-    throw new Error("No active PIN is set on this account yet. Use 'Request PIN / SMS'.");
-  }
+      if (error) {
+        throw new Error(`Database lookup failed (${error.code || "err"}): ${error.message}`);
+      }
+      if (!rows || rows.length === 0) {
+        throw new Error(`Employee ID #${cleanId} was not found on the roster.`);
+      }
 
-  const hashedInput = await sha256Hex(cleanPin);
-  if (String(storedPin).trim() !== cleanPin && String(storedPin).trim().toLowerCase() !== hashedInput) {
-    throw new Error("Incorrect 4-digit PIN.");
-  }
+      const member = rows.find((m) => m.building_id === DEFAULT_BUILDING_ID) || rows[0];
+      if (member.is_active === false) {
+        throw new Error("This roster profile is marked inactive. Contact your Steward.");
+      }
 
-  return {
-    member: {
-      member_id: member.member_id,
-      employee_id: member.employee_id,
-      first_name: member.first_name || "",
-      last_name: member.last_name || "",
-      role: member.role || "member",
-      steward_label: member.steward_label || "",
-      legacy_steward_code: member.legacy_steward_code || "",
-      slic_code: member.slic_code || "",
-      ft_pt: member.ft_pt || "",
-      work_group: member.work_group || "",
-      building_id: member.building_id || DEFAULT_BUILDING_ID,
-      phone_number: member.phone_number || "",
-    },
-  };
-}
+      const storedPin = member.pin_hash ?? member.pin ?? null;
+      if (!storedPin || member.is_pin_active === false) {
+        throw new Error("No active PIN is set on this account yet. Use 'Request PIN / SMS'.");
+      }
+
+      const hashedInput = await sha256Hex(cleanPin);
+      if (String(storedPin).trim() !== cleanPin && String(storedPin).trim().toLowerCase() !== hashedInput) {
+        throw new Error("Incorrect 4-digit PIN.");
+      }
+
+      return {
+        member: {
+          member_id: member.member_id,
+          employee_id: member.employee_id,
+          first_name: member.first_name || "",
+          last_name: member.last_name || "",
+          role: member.role || "member",
+          steward_label: member.steward_label || "",
+          legacy_steward_code: member.legacy_steward_code || "",
+          slic_code: member.slic_code || "",
+          ft_pt: member.ft_pt || "",
+          work_group: member.work_group || "",
+          building_id: member.building_id || DEFAULT_BUILDING_ID,
+          phone_number: member.phone_number || "",
+        },
+      };
+    }
 
     async function callAuthGateway(payload) {
-      try {
-        const res = await fetch(AUTH_GATEWAY_URL, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            apikey: SUPABASE_PUBLISHABLE_KEY,
-          },
-          body: JSON.stringify({ building_id: DEFAULT_BUILDING_ID, ...payload }),
-        });
-
-        const text = await res.text();
-        let data = {};
+      if (payload.action === "login") {
+        // Try Edge Function first, fall back cleanly to SDK login
         try {
-          data = text ? JSON.parse(text) : {};
-        } catch {
-          data = { error: text };
+          const res = await fetch(AUTH_GATEWAY_URL, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              apikey: SUPABASE_PUBLISHABLE_KEY,
+            },
+            body: JSON.stringify({ building_id: DEFAULT_BUILDING_ID, ...payload }),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (res.ok && data.member) return data;
+        } catch (_) {
+          // Fall through to SDK login
         }
-
-        if (res.ok && !data.error) {
-          return data;
-        }
-
-        // If gateway fails due to JWT/deployment config and this is a login action, use REST fallback
-        if (payload.action === "login" && (res.status === 401 || res.status === 404 || res.status >= 500)) {
-          return await directRestLogin(payload.employee_id, payload.pin);
-        }
-
-        throw new Error(data.error || data.message || `Request failed (${res.status})`);
-      } catch (err) {
-        if (payload.action === "login") {
-          return await directRestLogin(payload.employee_id, payload.pin);
-        }
-        throw err;
+        return await directSdkLogin(payload.employee_id, payload.pin);
       }
+
+      const res = await fetch(AUTH_GATEWAY_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          apikey: SUPABASE_PUBLISHABLE_KEY,
+        },
+        body: JSON.stringify({ building_id: DEFAULT_BUILDING_ID, ...payload }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data.error) {
+        throw new Error(data.error || data.message || `Request failed (${res.status})`);
+      }
+      return data;
     }
 
     function showBanner(el, msg, type = "info") {
@@ -505,12 +513,8 @@ async function directRestLogin(employeeId, pin) {
       document.getElementById("sessionView").classList.remove("hidden");
 
       const roleUpper = (member.role || "member").toUpperCase();
-      const openDocketBtn = document.getElementById("openDocketBtn");
-      if (roleUpper === "MEMBER") {
-        openDocketBtn.textContent = "View My Grievances & Barn Info";
-      } else {
-        openDocketBtn.textContent = "Open Steward Grievance Docket";
-      }
+      document.getElementById("openDocketBtn").textContent =
+        roleUpper === "MEMBER" ? "View My Grievances & Barn Info" : "Open Steward Grievance Docket";
 
       document.getElementById("sessionDetails").innerHTML = `
         <strong>${member.first_name || ""} ${member.last_name || ""}</strong><br/>
@@ -589,8 +593,7 @@ async function directRestLogin(employeeId, pin) {
 
         document.getElementById("smsResultText").innerHTML =
           `Request <strong>${data.request_code}</strong> created for <strong>${data.member_name}</strong>.`;
-        const linkEl = document.getElementById("smsComposerLink");
-        linkEl.href = smsHref;
+        document.getElementById("smsComposerLink").href = smsHref;
         smsResultBox.classList.add("show");
         showBanner(authBanner, "Tap the green button below to open your Messages app.", "ok");
       } catch (err) {
@@ -692,3 +695,7 @@ async function directRestLogin(employeeId, pin) {
   </script>
 </body>
 </html>
+
+
+  
+  
