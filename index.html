@@ -1,55 +1,531 @@
-<script>
-  const AUTH_GATEWAY_URL = "https://yojbwzyrbcsbguouqucj.supabase.co/functions/v1/auth-gateway";
-  const DEFAULT_BUILDING_ID = "11111111-1111-4111-8111-111111111710";
-
-  async function callAuthGateway(payload) {
-    const res = await fetch(AUTH_GATEWAY_URL, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ building_id: DEFAULT_BUILDING_ID, ...payload }),
-    });
-    const data = await res.json();
-    if (!res.ok || data.error) {
-      throw new Error(data.error || `Request failed (${res.status})`);
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TAGS v4.0 — Member Sign-In &amp; Activation</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --card: #131a26;
+      --card-2: #192232;
+      --border: #263248;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-ink: #06131d;
+      --ok: #22c55e;
+      --warn: #eab308;
+      --err: #ef4444;
     }
-    return data;
-  }
 
-  // 1. Standard Sign-In (Employee ID + 4-digit PIN)
-  async function loginWithPin(employeeId, pin) {
-    const data = await callAuthGateway({ action: "login", employee_id: employeeId, pin });
-    localStorage.setItem("tags_v4_member", JSON.stringify(data.member));
-    return data.member;
-  }
+    * { box-sizing: border-box; }
 
-  // 2. Self-Serve Activation / PIN Reset -> Opens native SMS app with single link
-  async function requestPinActivation(employeeId, pin, requestType = "claim") {
-    const data = await callAuthGateway({
-      action: "request_activation",
-      employee_id: employeeId,
-      pin,
-      request_type: requestType,
-    });
-    if (data.steward_phone) {
-      const smsHref = `sms:${data.steward_phone}?body=${encodeURIComponent(data.sms_body)}`;
-      window.location.href = smsHref;
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #172338 0%, var(--bg) 60%);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
     }
-    return data;
-  }
 
-  // 3. Member Claims Steward Invite Link (?claim=710-...)
-  async function claimStewardInvite(claimToken, pin) {
-    return await callAuthGateway({ action: "claim_invite", claim_token: claimToken, pin });
-  }
+    .shell {
+      width: 100%;
+      max-width: 440px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
 
-  // 4. Steward Approves or Denies (?approve=REQ-...) & Saves Caller-ID Phone
-  async function reviewActivationRequest(requestCode, decision, phoneNumber, reviewerMemberId) {
-    return await callAuthGateway({
-      action: "review_request",
-      request_code: requestCode,
-      decision, // "approve" or "deny"
-      phone_number: phoneNumber || null,
-      reviewer_member_id: reviewerMemberId || null,
+    .brand {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+
+    .brand-title {
+      font-size: 1.2rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .barn-pill {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--accent);
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: var(--bg);
+      padding: 4px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      margin-bottom: 18px;
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 9px 10px;
+      border-radius: 7px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .field {
+      margin-bottom: 14px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 1rem;
+    }
+
+    input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .hint {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 5px;
+    }
+
+    .btn {
+      width: 100%;
+      padding: 12px 16px;
+      border-radius: 10px;
+      border: none;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 6px;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: var(--accent-ink);
+    }
+
+    .btn-secondary {
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-approve {
+      background: var(--ok);
+      color: #05160b;
+    }
+
+    .btn-deny {
+      background: rgba(239, 68, 68, 0.16);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.4);
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .banner {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      line-height: 1.4;
+      display: none;
+    }
+
+    .banner.show { display: block; }
+    .banner.err {
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      color: #fecaca;
+    }
+    .banner.ok {
+      background: rgba(34, 197, 94, 0.14);
+      border: 1px solid rgba(34, 197, 94, 0.45);
+      color: #bbf7d0;
+    }
+    .banner.info {
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: #bae6fd;
+    }
+
+    .sms-box {
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: 12px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      display: none;
+    }
+
+    .sms-box.show { display: block; }
+
+    .sms-link {
+      display: block;
+      text-align: center;
+      text-decoration: none;
+      background: var(--ok);
+      color: #05160b;
+      font-weight: 700;
+      padding: 12px;
+      border-radius: 10px;
+      margin-top: 10px;
+    }
+
+    .meta-card {
+      padding: 14px;
+      border-radius: 12px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      margin-bottom: 14px;
+      font-size: 0.9rem;
+      line-height: 1.5;
+    }
+
+    .row-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <div class="brand">
+      <div class="brand-title">TAGS v4.0</div>
+      <div class="barn-pill">Local 710 • FTW</div>
+    </div>
+
+    <!-- Signed-In Session Card -->
+    <section id="sessionView" class="hidden">
+      <div class="meta-card" id="sessionDetails"></div>
+      <button type="button" class="btn btn-secondary" id="logoutBtn">Sign Out</button>
+    </section>
+
+    <!-- Steward Approval View (?approve=REQ-...) -->
+    <section id="stewardApproveView" class="hidden">
+      <h2 style="margin: 0 0 8px; font-size: 1.05rem;">Steward Activation Review</h2>
+      <div id="requestSummary" class="meta-card">Loading request...</div>
+      <div class="field">
+        <label for="callerIdPhone">Caller-ID Cell Number (Optional)</label>
+        <input id="callerIdPhone" type="tel" placeholder="e.g. 260-555-0199" />
+        <div class="hint">Check your incoming text Caller ID and save to the roster on approval.</div>
+      </div>
+      <div class="row-actions">
+        <button type="button" class="btn btn-approve" id="approveBtn">Approve &amp; Save</button>
+        <button type="button" class="btn btn-deny" id="denyBtn">Deny</button>
+      </div>
+      <div id="approveBanner" class="banner"></div>
+    </section>
+
+    <!-- Direct Invite Claim View (?claim=710-...) -->
+    <section id="claimInviteView" class="hidden">
+      <h2 style="margin: 0 0 8px; font-size: 1.05rem;">Activate Your PIN</h2>
+      <p class="hint" style="margin-top: 0 0 14px;">Set a 4-digit PIN to complete your invite.</p>
+      <form id="claimForm">
+        <div class="field">
+          <label for="claimPin">Choose 4-Digit PIN</label>
+          <input id="claimPin" type="password" inputmode="numeric" maxlength="4" pattern="\d{4}" required placeholder="••••" />
+        </div>
+        <button type="submit" class="btn btn-primary" id="claimSubmit">Activate PIN</button>
+      </form>
+      <div id="claimBanner" class="banner"></div>
+    </section>
+
+    <!-- Standard Login & Self-Serve SMS Request Tabs -->
+    <section id="authTabsView">
+      <div class="tabs" role="tablist">
+        <button type="button" class="tab-btn active" id="tabLogin">Sign In</button>
+        <button type="button" class="tab-btn" id="tabActivate">Request PIN / SMS</button>
+      </div>
+
+      <form id="loginForm">
+        <div class="field">
+          <label for="loginEmpId">Employee ID</label>
+          <input id="loginEmpId" type="text" inputmode="numeric" required placeholder="e.g. 1293495" />
+        </div>
+        <div class="field">
+          <label for="loginPin">4-Digit PIN</label>
+          <input id="loginPin" type="password" inputmode="numeric" maxlength="4" pattern="\d{4}" required placeholder="••••" />
+        </div>
+        <button type="submit" class="btn btn-primary" id="loginSubmit">Sign In</button>
+      </form>
+
+      <form id="activateForm" class="hidden">
+        <div class="field">
+          <label for="actEmpId">Employee ID</label>
+          <input id="actEmpId" type="text" inputmode="numeric" required placeholder="e.g. 1293495" />
+        </div>
+        <div class="field">
+          <label for="actPin">Choose 4-Digit PIN</label>
+          <input id="actPin" type="password" inputmode="numeric" maxlength="4" pattern="\d{4}" required placeholder="••••" />
+          <div class="hint">No phone field needed—tap below to text your steward with a single approval link.</div>
+        </div>
+        <button type="submit" class="btn btn-primary" id="actSubmit">Generate Steward SMS Link</button>
+      </form>
+
+      <div id="smsResultBox" class="sms-box">
+        <div id="smsResultText" style="font-size: 0.88rem; line-height: 1.45;"></div>
+        <a id="smsComposerLink" class="sms-link" href="#">Text Steward for Approval</a>
+      </div>
+
+      <div id="authBanner" class="banner"></div>
+    </section>
+  </main>
+
+  <script>
+    const AUTH_GATEWAY_URL = "https://yojbwzyrbcsbguouqucj.supabase.co/functions/v1/auth-gateway";
+    const DEFAULT_BUILDING_ID = "11111111-1111-4111-8111-111111111710";
+    const SESSION_KEY = "tags_v4_member";
+
+    async function callAuthGateway(payload) {
+      const res = await fetch(AUTH_GATEWAY_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ building_id: DEFAULT_BUILDING_ID, ...payload }),
+      });
+      const data = await res.json();
+      if (!res.ok || data.error) {
+        throw new Error(data.error || `Request failed (${res.status})`);
+      }
+      return data;
+    }
+
+    function showBanner(el, msg, type = "info") {
+      el.textContent = msg;
+      el.className = `banner show ${type}`;
+    }
+
+    function hideBanner(el) {
+      el.className = "banner";
+      el.textContent = "";
+    }
+
+    function renderSession(member) {
+      document.getElementById("authTabsView").classList.add("hidden");
+      document.getElementById("stewardApproveView").classList.add("hidden");
+      document.getElementById("claimInviteView").classList.add("hidden");
+      document.getElementById("sessionView").classList.remove("hidden");
+
+      document.getElementById("sessionDetails").innerHTML = `
+        <strong>${member.first_name || ""} ${member.last_name || ""}</strong><br/>
+        Employee ID: <code>${member.employee_id}</code><br/>
+        Role: <code>${member.role}</code>${member.steward_label ? ` (${member.steward_label})` : ""}<br/>
+        Group: <code>${member.work_group || "N/A"}</code>
+      `;
+    }
+
+    // Tab switching
+    const tabLogin = document.getElementById("tabLogin");
+    const tabActivate = document.getElementById("tabActivate");
+    const loginForm = document.getElementById("loginForm");
+    const activateForm = document.getElementById("activateForm");
+    const authBanner = document.getElementById("authBanner");
+    const smsResultBox = document.getElementById("smsResultBox");
+
+    tabLogin.addEventListener("click", () => {
+      tabLogin.classList.add("active");
+      tabActivate.classList.remove("active");
+      loginForm.classList.remove("hidden");
+      activateForm.classList.add("hidden");
+      smsResultBox.classList.remove("show");
+      hideBanner(authBanner);
     });
-  }
-</script>
+
+    tabActivate.addEventListener("click", () => {
+      tabActivate.classList.add("active");
+      tabLogin.classList.remove("active");
+      activateForm.classList.remove("hidden");
+      loginForm.classList.add("hidden");
+      hideBanner(authBanner);
+    });
+
+    // Standard login
+    loginForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      hideBanner(authBanner);
+      const btn = document.getElementById("loginSubmit");
+      btn.disabled = true;
+      try {
+        const data = await callAuthGateway({
+          action: "login",
+          employee_id: document.getElementById("loginEmpId").value.trim(),
+          pin: document.getElementById("loginPin").value.trim(),
+        });
+        localStorage.setItem(SESSION_KEY, JSON.stringify(data.member));
+        renderSession(data.member);
+      } catch (err) {
+        showBanner(authBanner, err.message, "err");
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    // Self-serve SMS activation request
+    activateForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      hideBanner(authBanner);
+      smsResultBox.classList.remove("show");
+      const btn = document.getElementById("actSubmit");
+      btn.disabled = true;
+      try {
+        const data = await callAuthGateway({
+          action: "request_activation",
+          employee_id: document.getElementById("actEmpId").value.trim(),
+          pin: document.getElementById("actPin").value.trim(),
+          request_type: "claim",
+        });
+
+        const smsHref = data.steward_phone
+          ? `sms:${data.steward_phone}?body=${encodeURIComponent(data.sms_body)}`
+          : `sms:?body=${encodeURIComponent(data.sms_body)}`;
+
+        document.getElementById("smsResultText").innerHTML =
+          `Request <strong>${data.request_code}</strong> created for <strong>${data.member_name}</strong>.`;
+        const linkEl = document.getElementById("smsComposerLink");
+        linkEl.href = smsHref;
+        smsResultBox.classList.add("show");
+        showBanner(authBanner, "Tap the green button below to open your Messages app.", "ok");
+      } catch (err) {
+        showBanner(authBanner, err.message, "err");
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    // Sign out
+    document.getElementById("logoutBtn").addEventListener("click", () => {
+      localStorage.removeItem(SESSION_KEY);
+      window.location.reload();
+    });
+
+    // URL query routing (?approve=... or ?claim=...)
+    const params = new URLSearchParams(window.location.search);
+    const approveCode = params.get("approve");
+    const claimToken = params.get("claim");
+    const savedSession = localStorage.getItem(SESSION_KEY);
+
+    if (approveCode) {
+      document.getElementById("authTabsView").classList.add("hidden");
+      document.getElementById("stewardApproveView").classList.remove("hidden");
+
+      const summaryEl = document.getElementById("requestSummary");
+      const approveBanner = document.getElementById("approveBanner");
+      const phoneInput = document.getElementById("callerIdPhone");
+
+      callAuthGateway({ action: "get_request", request_code: approveCode })
+        .then((data) => {
+          const r = data.request;
+          const m = r.members || {};
+          if (m.phone_number) phoneInput.value = m.phone_number;
+          summaryEl.innerHTML = `
+            <strong>${m.first_name || ""} ${m.last_name || ""}</strong> (#${r.employee_id})<br/>
+            Code: <code>${r.request_code}</code> • Type: <code>${r.request_type}</code><br/>
+            Status: <strong>${r.status.toUpperCase()}</strong>
+          `;
+        })
+        .catch((err) => {
+          summaryEl.textContent = err.message;
+        });
+
+      async function handleReview(decision) {
+        hideBanner(approveBanner);
+        const reviewer = savedSession ? JSON.parse(savedSession)?.member_id : null;
+        try {
+          const res = await callAuthGateway({
+            action: "review_request",
+            request_code: approveCode,
+            decision,
+            phone_number: phoneInput.value.trim() || null,
+            reviewer_member_id: reviewer,
+          });
+          showBanner(
+            approveBanner,
+            `Request ${res.status}${res.phone_saved ? ` (phone ${res.phone_saved} saved)` : ""}.`,
+            "ok"
+          );
+        } catch (err) {
+          showBanner(approveBanner, err.message, "err");
+        }
+      }
+
+      document.getElementById("approveBtn").addEventListener("click", () => handleReview("approve"));
+      document.getElementById("denyBtn").addEventListener("click", () => handleReview("deny"));
+    } else if (claimToken) {
+      document.getElementById("authTabsView").classList.add("hidden");
+      document.getElementById("claimInviteView").classList.remove("hidden");
+
+      document.getElementById("claimForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const claimBanner = document.getElementById("claimBanner");
+        hideBanner(claimBanner);
+        try {
+          const res = await callAuthGateway({
+            action: "claim_invite",
+            claim_token: claimToken,
+            pin: document.getElementById("claimPin").value.trim(),
+          });
+          showBanner(
+            claimBanner,
+            `PIN activated for ${res.first_name} ${res.last_name} (#${res.employee_id}). Switch to Sign In.`,
+            "ok"
+          );
+        } catch (err) {
+          showBanner(claimBanner, err.message, "err");
+        }
+      });
+    } else if (savedSession) {
+      try {
+        renderSession(JSON.parse(savedSession));
+      } catch {
+        localStorage.removeItem(SESSION_KEY);
+      }
+    }
+  </script>
+</body>
+</html>
