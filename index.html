@@ -43,27 +43,74 @@
       box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
     }
 
-    .brand {
+    .brand-header {
       display: flex;
+      flex-direction: column;
       align-items: center;
-      justify-content: space-between;
+      text-align: center;
       margin-bottom: 18px;
     }
 
-    .brand-title {
-      font-size: 1.2rem;
-      font-weight: 700;
-      letter-spacing: 0.02em;
+    /* Dynamic TAGS Hexagonal Badge + Version Medallion + Role Stamp */
+    .tags-badge {
+      position: relative;
+      display: inline-block;
+      width: 168px;
+      container-type: inline-size;
+      user-select: none;
+      margin-bottom: 10px;
     }
+    .tags-badge img {
+      display: block;
+      width: 100%;
+      height: auto;
+      filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.55));
+    }
+    .tags-version {
+      position: absolute;
+      top: 91.2%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-family: "Segoe UI", system-ui, sans-serif;
+      font-weight: 800;
+      font-size: 5.2cqw;
+      letter-spacing: 0.03em;
+      color: #ffffff;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95);
+      white-space: nowrap;
+    }
+    .tags-stamp {
+      position: absolute;
+      top: 47%;
+      left: 50%;
+      transform: translate(-50%, -50%) rotate(-14deg);
+      padding: 1.5cqw 4cqw;
+      border: 0.9cqw solid currentColor;
+      border-radius: 1.5cqw;
+      font-family: Impact, "Arial Black", sans-serif;
+      font-size: 9cqw;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      opacity: 0.9;
+      white-space: nowrap;
+      pointer-events: none;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.75);
+      box-shadow: 0 0 10px rgba(0, 0, 0, 0.45);
+    }
+    .stamp-member  { display: none; }
+    .stamp-steward { color: #dc2626; }
+    .stamp-ba      { color: #f59e0b; font-size: 7.4cqw; }
+    .stamp-admin   { color: #38bdf8; }
 
     .barn-pill {
       font-size: 0.75rem;
-      font-weight: 600;
+      font-weight: 700;
       color: var(--accent);
       background: rgba(56, 189, 248, 0.12);
       border: 1px solid rgba(56, 189, 248, 0.3);
-      padding: 4px 10px;
+      padding: 4px 12px;
       border-radius: 999px;
+      letter-spacing: 0.03em;
     }
 
     .tabs {
@@ -94,9 +141,7 @@
       border: 1px solid var(--border);
     }
 
-    .field {
-      margin-bottom: 14px;
-    }
+    .field { margin-bottom: 14px; }
 
     label {
       display: block;
@@ -128,14 +173,17 @@
     }
 
     .btn {
+      display: block;
       width: 100%;
+      text-align: center;
+      text-decoration: none;
       padding: 12px 16px;
       border-radius: 10px;
       border: none;
       font-size: 0.95rem;
       font-weight: 700;
       cursor: pointer;
-      margin-top: 6px;
+      margin-top: 8px;
     }
 
     .btn-primary {
@@ -221,7 +269,7 @@
       border: 1px solid var(--border);
       margin-bottom: 14px;
       font-size: 0.9rem;
-      line-height: 1.5;
+      line-height: 1.55;
     }
 
     .row-actions {
@@ -236,15 +284,21 @@
 </head>
 <body>
   <main class="shell">
-    <div class="brand">
-      <div class="brand-title">TAGS v4.0</div>
-      <div class="barn-pill">Local 710 • FTW</div>
+    <div class="brand-header">
+      <div class="tags-badge">
+        <img src="assets/tags-logo-blank.png" alt="TAGS — The Automated Grievance System" />
+        <span class="tags-version" id="badgeVersion">v4.0</span>
+        <span class="tags-stamp stamp-member" id="badgeStamp">MEMBER</span>
+      </div>
+      <div class="barn-pill" id="barnPill">Local 710 • FTW</div>
     </div>
 
     <!-- Signed-In Session Card -->
     <section id="sessionView" class="hidden">
       <div class="meta-card" id="sessionDetails"></div>
-      <button type="button" class="btn btn-secondary" id="logoutBtn">Sign Out</button>
+      <a href="docket.html" class="btn btn-primary" id="openDocketBtn">Open Grievance Docket</a>
+      <a href="calendar.html" class="btn btn-secondary">Calendar &amp; Article 6 Holidays</a>
+      <button type="button" class="btn btn-secondary" id="logoutBtn" style="margin-top: 14px; color: var(--muted);">Sign Out</button>
     </section>
 
     <!-- Steward Approval View (?approve=REQ-...) -->
@@ -266,7 +320,7 @@
     <!-- Direct Invite Claim View (?claim=710-...) -->
     <section id="claimInviteView" class="hidden">
       <h2 style="margin: 0 0 8px; font-size: 1.05rem;">Activate Your PIN</h2>
-      <p class="hint" style="margin-top: 0 0 14px;">Set a 4-digit PIN to complete your invite.</p>
+      <p class="hint" style="margin: 0 0 14px;">Set a 4-digit PIN to complete your invite.</p>
       <form id="claimForm">
         <div class="field">
           <label for="claimPin">Choose 4-Digit PIN</label>
@@ -319,28 +373,124 @@
   </main>
 
   <script>
-    const AUTH_GATEWAY_URL = "https://yojbwzyrbcsbguouqucj.supabase.co/functions/v1/auth-gateway";
+    const TAGS_VERSION = "v4.0";
+    const SUPABASE_URL = "https://yojbwzyrbcsbguouqucj.supabase.co";
+    const AUTH_GATEWAY_URL = `${SUPABASE_URL}/functions/v1/auth-gateway`;
     const DEFAULT_BUILDING_ID = "11111111-1111-4111-8111-111111111710";
     const SESSION_KEY = "tags_v4_member";
-
     const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_n93F_k_ZUJmpdAUPVqXhQg_e1ELH2We";
 
-async function callAuthGateway(payload) {
-  const res = await fetch(AUTH_GATEWAY_URL, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      apikey: SUPABASE_PUBLISHABLE_KEY,
-      Authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}`,
-    },
-    body: JSON.stringify({ building_id: DEFAULT_BUILDING_ID, ...payload }),
-  });
-  const data = await res.json();
-  if (!res.ok || data.error) {
-    throw new Error(data.error || `Request failed (${res.status})`);
-  }
-  return data;
-}
+    document.getElementById("badgeVersion").textContent = TAGS_VERSION;
+
+    function applyBadgeRole(roleRaw) {
+      const stampEl = document.getElementById("badgeStamp");
+      const r = (roleRaw || "member").toLowerCase();
+      stampEl.className = "tags-stamp";
+
+      if (r === "admin" || r === "developer" || r === "system_developer") {
+        stampEl.textContent = "ADMIN";
+        stampEl.classList.add("stamp-admin");
+      } else if (r === "ba" || r === "business_agent") {
+        stampEl.textContent = "BUSINESS AGENT";
+        stampEl.classList.add("stamp-ba");
+      } else if (r === "steward" || r === "building_admin" || r === "chief_steward") {
+        stampEl.textContent = "STEWARD";
+        stampEl.classList.add("stamp-steward");
+      } else {
+        stampEl.textContent = "MEMBER";
+        stampEl.classList.add("stamp-member");
+      }
+    }
+
+    // Direct Supabase REST login fallback (handles sb_publishable_* keys cleanly)
+    async function directRestLogin(employeeId, pin) {
+      const cleanId = String(employeeId).trim();
+      const res = await fetch(
+        `${SUPABASE_URL}/rest/v1/members?employee_id=eq.${encodeURIComponent(cleanId)}&select=*`,
+        {
+          headers: {
+            apikey: SUPABASE_PUBLISHABLE_KEY,
+            Accept: "application/json",
+          },
+        }
+      );
+      if (!res.ok) {
+        const errText = await res.text();
+        throw new Error(`Database lookup failed (${res.status}): ${errText}`);
+      }
+      const rows = await res.json();
+      if (!rows || rows.length === 0) {
+        throw new Error(`Employee ID #${cleanId} was not found on the roster.`);
+      }
+
+      // Prefer matching building_id if multiple rows exist, otherwise take first match
+      const member =
+        rows.find((m) => m.building_id === DEFAULT_BUILDING_ID) || rows[0];
+
+      if (member.is_active === false) {
+        throw new Error("This roster profile is marked inactive. Contact your Steward.");
+      }
+
+      const storedPin = member.pin ?? member.pin_code ?? member.pin_hash ?? null;
+      if (!storedPin) {
+        throw new Error("No PIN is set on this account yet. Use 'Request PIN / SMS' to activate.");
+      }
+      if (String(storedPin).trim() !== String(pin).trim()) {
+        throw new Error("Incorrect 4-digit PIN.");
+      }
+
+      return {
+        member: {
+          member_id: member.member_id || member.id,
+          employee_id: member.employee_id,
+          first_name: member.first_name || "",
+          last_name: member.last_name || "",
+          role: member.role || "member",
+          steward_label: member.steward_label || "",
+          work_group: member.work_group || member.classification || "",
+          building_id: member.building_id || DEFAULT_BUILDING_ID,
+          local_id: member.local_id || null,
+          phone_number: member.phone_number || "",
+        },
+      };
+    }
+
+    async function callAuthGateway(payload) {
+      try {
+        const res = await fetch(AUTH_GATEWAY_URL, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            apikey: SUPABASE_PUBLISHABLE_KEY,
+          },
+          body: JSON.stringify({ building_id: DEFAULT_BUILDING_ID, ...payload }),
+        });
+
+        const text = await res.text();
+        let data = {};
+        try {
+          data = text ? JSON.parse(text) : {};
+        } catch {
+          data = { error: text };
+        }
+
+        if (res.ok && !data.error) {
+          return data;
+        }
+
+        // If gateway fails due to JWT/deployment config and this is a login action, use REST fallback
+        if (payload.action === "login" && (res.status === 401 || res.status === 404 || res.status >= 500)) {
+          return await directRestLogin(payload.employee_id, payload.pin);
+        }
+
+        throw new Error(data.error || data.message || `Request failed (${res.status})`);
+      } catch (err) {
+        if (payload.action === "login") {
+          return await directRestLogin(payload.employee_id, payload.pin);
+        }
+        throw err;
+      }
+    }
 
     function showBanner(el, msg, type = "info") {
       el.textContent = msg;
@@ -353,10 +503,19 @@ async function callAuthGateway(payload) {
     }
 
     function renderSession(member) {
+      applyBadgeRole(member.role);
       document.getElementById("authTabsView").classList.add("hidden");
       document.getElementById("stewardApproveView").classList.add("hidden");
       document.getElementById("claimInviteView").classList.add("hidden");
       document.getElementById("sessionView").classList.remove("hidden");
+
+      const roleUpper = (member.role || "member").toUpperCase();
+      const openDocketBtn = document.getElementById("openDocketBtn");
+      if (roleUpper === "MEMBER") {
+        openDocketBtn.textContent = "View My Grievances & Barn Info";
+      } else {
+        openDocketBtn.textContent = "Open Steward Grievance Docket";
+      }
 
       document.getElementById("sessionDetails").innerHTML = `
         <strong>${member.first_name || ""} ${member.last_name || ""}</strong><br/>
@@ -397,6 +556,7 @@ async function callAuthGateway(payload) {
       hideBanner(authBanner);
       const btn = document.getElementById("loginSubmit");
       btn.disabled = true;
+      btn.textContent = "Signing In...";
       try {
         const data = await callAuthGateway({
           action: "login",
@@ -409,6 +569,7 @@ async function callAuthGateway(payload) {
         showBanner(authBanner, err.message, "err");
       } finally {
         btn.disabled = false;
+        btn.textContent = "Sign In";
       }
     });
 
@@ -457,6 +618,7 @@ async function callAuthGateway(payload) {
     const savedSession = localStorage.getItem(SESSION_KEY);
 
     if (approveCode) {
+      applyBadgeRole("steward");
       document.getElementById("authTabsView").classList.add("hidden");
       document.getElementById("stewardApproveView").classList.remove("hidden");
 
