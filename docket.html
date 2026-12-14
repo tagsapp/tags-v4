@@ -389,17 +389,7 @@
   </div>
 
   <script>
-    let currentMember = null;
-try {
-  currentMember = JSON.parse(localStorage.getItem(SESSION_KEY) || "null");
-} catch {
-  currentMember = null;
-}
 
-if (!currentMember || !currentMember.employee_id) {
-  window.location.replace("./");
-}
-    
     const PROJECT_REF = "yojbwzyrbcsbguouqucj";
     const SUPABASE_URL = `https://${PROJECT_REF}.supabase.co`;
     const SCAN_URL = `${SUPABASE_URL}/functions/v1/scan-grievance`;
