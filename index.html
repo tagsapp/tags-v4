@@ -323,18 +323,24 @@
     const DEFAULT_BUILDING_ID = "11111111-1111-4111-8111-111111111710";
     const SESSION_KEY = "tags_v4_member";
 
-    async function callAuthGateway(payload) {
-      const res = await fetch(AUTH_GATEWAY_URL, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ building_id: DEFAULT_BUILDING_ID, ...payload }),
-      });
-      const data = await res.json();
-      if (!res.ok || data.error) {
-        throw new Error(data.error || `Request failed (${res.status})`);
-      }
-      return data;
-    }
+    aconst SUPABASE_PUBLISHABLE_KEY = "sb_publishable_n93F_k_ZUJmpdAUPVqXhQg_e1ELH2We";
+
+async function callAuthGateway(payload) {
+  const res = await fetch(AUTH_GATEWAY_URL, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      apikey: SUPABASE_PUBLISHABLE_KEY,
+      Authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}`,
+    },
+    body: JSON.stringify({ building_id: DEFAULT_BUILDING_ID, ...payload }),
+  });
+  const data = await res.json();
+  if (!res.ok || data.error) {
+    throw new Error(data.error || `Request failed (${res.status})`);
+  }
+  return data;
+}
 
     function showBanner(el, msg, type = "info") {
       el.textContent = msg;
