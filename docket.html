@@ -3,402 +3,1223 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TAGS v4.0 — Steward Grievance Docket &amp; Scanner</title>
+  <title>TAGS v4.0 — Local 710 Docket &amp; Workbench</title>
   <style>
     :root {
-      --bg: #0b0f17;
-      --card: #131a26;
-      --card-2: #192232;
-      --border: #263248;
-      --text: #f1f5f9;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
-      --accent-ink: #06131d;
-      --ok: #22c55e;
-      --warn: #eab308;
-      --err: #ef4444;
+      --bg-main: #121212;
+      --bg-card: #1e1e1e;
+      --bg-input: #262626;
+      --accent: #ffcc00;
+      --accent-green: #2ecc71;
+      --danger: #ff3333;
+      --warn: #fd7e14;
+      --border: #333333;
+      --text-main: #ffffff;
+      --text-muted: #888888;
     }
 
-    * { box-sizing: border-box; }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
 
     body {
-      margin: 0;
-      min-height: 100vh;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: radial-gradient(circle at top, #172338 0%, var(--bg) 55%);
-      color: var(--text);
-      padding: 18px;
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      padding: 15px;
+      padding-top: 145px;
     }
 
-    .wrap {
-      max-width: 1080px;
-      margin: 0 auto;
+    /* STICKY TWO-STORY HEADER */
+    .top-navbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      background: #1a1a1a;
+      border-bottom: 2px solid var(--accent);
+      padding: 12px 20px 14px;
+      z-index: 1000;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
     }
 
-    .topbar {
+    .header-top-row {
       display: flex;
-      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 14px 18px;
-      margin-bottom: 16px;
-    }
-
-    .brand-group {
-      display: flex;
-      align-items: center;
+      margin-bottom: 12px;
       gap: 10px;
-      flex-wrap: wrap;
     }
 
-    .brand-title {
-      font-size: 1.15rem;
-      font-weight: 700;
+    .header-title {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
     }
 
-    .pill {
-      font-size: 0.75rem;
-      font-weight: 600;
+    .header-sub {
+      font-size: 12px;
       color: var(--accent);
-      background: rgba(56, 189, 248, 0.12);
-      border: 1px solid rgba(56, 189, 248, 0.3);
-      padding: 4px 10px;
-      border-radius: 999px;
+      margin-top: 2px;
+      font-weight: 600;
     }
 
-    .nav-actions {
+    .header-actions {
       display: flex;
       align-items: center;
       gap: 8px;
-      flex-wrap: wrap;
+      position: relative;
     }
 
-    .btn, a.btn {
-      display: inline-flex;
+    .btn-scan-toggle {
+      background: var(--accent);
+      color: #111;
+      border: none;
+      border-radius: 6px;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-scan-toggle:active {
+      transform: scale(0.96);
+    }
+
+    .icon-btn {
+      background: none;
+      border: none;
+      color: var(--accent);
+      font-size: 26px;
+      cursor: pointer;
+      display: flex;
       align-items: center;
       justify-content: center;
-      padding: 9px 14px;
-      border-radius: 9px;
-      border: 1px solid transparent;
-      font-size: 0.88rem;
-      font-weight: 600;
-      text-decoration: none;
+      width: 38px;
+      height: 38px;
+    }
+
+    /* SMART SEARCH BAR */
+    .search-wrap {
+      position: relative;
+      width: 100%;
+    }
+
+    .search-bar {
+      width: 100%;
+      height: 44px;
+      background: var(--bg-input);
+      border: 1px solid #444;
+      color: var(--text-main);
+      border-radius: 6px;
+      padding: 0 42px 0 14px;
+      font-size: 15px;
+      outline: none;
+    }
+
+    .search-bar:focus {
+      border-color: var(--accent);
+    }
+
+    .search-help-btn {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #333;
+      border: 1px solid #555;
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 900;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .search-popover {
+      position: absolute;
+      top: 50px;
+      left: 0;
+      right: 0;
+      background: var(--bg-card);
+      border: 1px solid var(--accent);
+      border-radius: 8px;
+      padding: 12px 14px;
+      z-index: 1002;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.75);
+      display: none;
+    }
+
+    .search-popover.open {
+      display: block;
+    }
+
+    .sp-header {
+      font-size: 10px;
+      font-weight: 800;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 8px;
+    }
+
+    .sp-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 8px;
+    }
+
+    .sp-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg-input);
+      border: 1px solid #3a3a3a;
+      border-radius: 6px;
+      padding: 7px 10px;
       cursor: pointer;
     }
 
-    .btn-primary {
+    .sp-row:hover {
+      border-color: var(--accent);
+    }
+
+    .sp-label {
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .sp-pill {
+      background: rgba(255, 204, 0, 0.12);
+      color: var(--accent);
+      border: 1px solid var(--accent);
+      border-radius: 4px;
+      padding: 2px 7px;
+      font-family: monospace;
+      font-size: 12px;
+      font-weight: bold;
+    }
+
+    /* 3-DOT SETTINGS DROPDOWN */
+    .settings-dropdown {
+      position: absolute;
+      top: 46px;
+      right: 0;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.65);
+      z-index: 1001;
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+      min-width: 280px;
+      max-width: 92vw;
+    }
+
+    .settings-dropdown.open {
+      display: flex;
+    }
+
+    .settings-item {
+      padding: 13px 18px;
+      background: transparent;
+      border: none;
+      color: var(--text-main);
+      text-align: left;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .settings-item:last-child {
+      border-bottom: none;
+    }
+
+    .settings-item:hover {
+      background: rgba(255, 204, 0, 0.15);
+      color: var(--accent);
+    }
+
+    /* LIGHT MODE OVERRIDES */
+    body.light-mode {
+      --bg-main: #f0f2f5;
+      --bg-card: #ffffff;
+      --bg-input: #ffffff;
+      --text-main: #121212;
+      --text-muted: #555555;
+      --border: #d1d5db;
+      --accent: #cca300;
+    }
+
+    body.light-mode .top-navbar {
+      background: #ffffff;
+      border-color: #d1d5db;
+    }
+
+    body.light-mode .icon-btn {
+      color: #121212;
+    }
+
+    body.light-mode .stats-banner,
+    body.light-mode .scanner-panel,
+    body.light-mode .custom-modal {
+      background: #ffffff;
+      border-color: #d1d5db;
+    }
+
+    body.light-mode input,
+    body.light-mode select,
+    body.light-mode textarea {
+      background: #ffffff;
+      color: #111111;
+      border-color: #cccccc;
+    }
+
+    body.light-mode .header-sub,
+    body.light-mode .ctr-meta,
+    body.light-mode .group-header-title,
+    body.light-mode .stat-val,
+    body.light-mode .modal-title {
+      color: #b37700 !important;
+      font-weight: 900;
+    }
+
+    /* COLLAPSIBLE BATCH SCANNER PANEL */
+    .scanner-panel {
+      background: var(--bg-card);
+      border: 1px solid var(--accent);
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 18px;
+      display: none;
+    }
+
+    .scanner-panel.open {
+      display: block;
+    }
+
+    .scanner-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      align-items: end;
+      margin-top: 10px;
+    }
+
+    .scan-banner {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 700;
+      display: none;
+    }
+
+    .scan-banner.show {
+      display: block;
+    }
+
+    .scan-banner.ok {
+      background: rgba(46, 204, 113, 0.16);
+      border: 1px solid var(--accent-green);
+      color: var(--accent-green);
+    }
+
+    .scan-banner.err {
+      background: rgba(255, 51, 51, 0.16);
+      border: 1px solid var(--danger);
+      color: #ff8080;
+    }
+
+    /* KPI STATS BANNER */
+    .stats-banner {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+      gap: 10px;
+      margin-bottom: 18px;
+      background: #161616;
+      padding: 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    .stat-box {
+      text-align: center;
+      padding: 6px;
+    }
+
+    .stat-val {
+      font-size: 17px;
+      font-weight: 900;
+      color: var(--accent);
+    }
+
+    .stat-lbl {
+      font-size: 10px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      font-weight: 800;
+      margin-top: 2px;
+    }
+
+    /* FILTER TABS */
+    .quick-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+
+    .tab-pill {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .tab-pill.active {
       background: var(--accent);
-      color: var(--accent-ink);
+      color: #111;
+      border-color: var(--accent);
     }
 
-    .btn-ghost {
-      background: var(--card-2);
-      color: var(--text);
-      border-color: var(--border);
+    /* CARD ARCHITECTURE (PORTRAIT STACK -> LANDSCAPE SIDE-BY-SIDE) */
+    .record-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 18px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+      border-left: 5px solid var(--accent);
+      transition: all 0.2s ease;
     }
 
-    .btn-ok {
-      background: rgba(34, 197, 94, 0.16);
-      color: #86efac;
-      border-color: rgba(34, 197, 94, 0.4);
+    .record-card.needs-review-card {
+      border: 2px solid var(--danger);
+      border-left: 6px solid var(--danger);
     }
 
-    .btn-warn {
-      background: rgba(234, 179, 8, 0.16);
-      color: #fde047;
-      border-color: rgba(234, 179, 8, 0.4);
+    .record-card.settled-card {
+      border-color: var(--accent-green);
+      border-left: 6px solid var(--accent-green);
     }
 
-    .btn:disabled {
+    .card-content-wrapper {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .card-data-section {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .card-pdf-section {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .inline-pdf {
+      width: 100%;
+      height: 55vh;
+      min-height: 440px;
+      max-height: 760px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #222;
+    }
+
+    .missing-pdf-box {
+      padding: 36px 20px;
+      text-align: center;
+      color: var(--text-muted);
+      border: 1px dashed var(--border);
+      border-radius: 6px;
+      font-weight: bold;
+      background: rgba(0, 0, 0, 0.2);
+    }
+
+    /* MAGIC RESPONSIVE SWITCH FOR TABLET / PC LANDSCAPE */
+    @media (min-width: 900px) {
+      .record-card.needs-review-card .card-content-wrapper {
+        flex-direction: row;
+      }
+
+      .record-card.needs-review-card .card-pdf-section {
+        flex: 1;
+        order: 1;
+        padding-right: 22px;
+      }
+
+      .record-card.needs-review-card .card-data-section {
+        flex: 1;
+        max-width: 48%;
+        order: 2;
+        border-left: 1px dashed var(--border);
+        padding-left: 22px;
+      }
+
+      .inline-pdf {
+        height: 100%;
+        min-height: 580px;
+      }
+    }
+
+    .card-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+    }
+
+    .ctr-name {
+      font-size: 20px;
+      font-weight: 900;
+      color: var(--text-main);
+      margin: 0;
+    }
+
+    .ctr-amt {
+      font-size: 20px;
+      font-weight: 900;
+      color: var(--danger);
+      margin: 0;
+    }
+
+    .ctr-meta {
+      display: flex;
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      flex: 1 1 100%;
+      order: 3;
+      margin-top: 8px;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    @media (min-width: 650px) {
+      .ctr-meta {
+        flex: 1;
+        order: 0;
+        margin-top: 0;
+        justify-content: center;
+        gap: 20px;
+      }
+    }
+
+    .edit-btn {
+      background: #222;
+      border: 1px solid #444;
+      border-radius: 6px;
+      color: white;
+      padding: 4px 8px;
+      cursor: pointer;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .card-split-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 14px;
+      margin-top: 8px;
+      align-items: flex-start;
+    }
+
+    .intake-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 8px;
+      align-items: flex-start;
+    }
+
+    .input-wrapper {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      position: relative;
+    }
+
+    .input-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+
+    input,
+    select,
+    textarea {
+      width: 100%;
+      height: 42px;
+      background: var(--bg-input);
+      border: 1px solid #444;
+      color: var(--text-main);
+      border-radius: 6px;
+      padding: 0 12px;
+      font-size: 14px;
+      outline: none;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      border-color: var(--accent);
+    }
+
+    .sys-id-display-box {
+      background: transparent;
+      color: var(--text-muted);
+      border: 1px dashed #444;
+      padding: 0 12px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-family: monospace;
+      font-weight: bold;
+      width: 100%;
+      height: 42px;
+      display: flex;
+      align-items: center;
+    }
+
+    .audit-flag-strip {
+      background: rgba(255, 51, 51, 0.14);
+      border: 1px solid rgba(255, 51, 51, 0.45);
+      color: #ff9999;
+      border-radius: 6px;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 12px;
+      line-height: 1.4;
+    }
+
+    .alert-missing-date {
+      border: 2px solid var(--danger) !important;
+      background-color: rgba(255, 51, 51, 0.15) !important;
+    }
+
+    .alert-wild-amount {
+      border: 2px solid var(--warn) !important;
+      background-color: rgba(253, 126, 20, 0.15) !important;
+      color: var(--warn) !important;
+    }
+
+    .hold-reason-input {
+      background: #201a00;
+      border-color: #665200;
+      margin-top: 8px;
+    }
+
+    /* 3D BUTTONS */
+    .btn-3d {
+      width: 100%;
+      height: 42px;
+      border: none;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #000;
+      transition: all 0.1s;
+    }
+
+    .btn-3d:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #000;
+    }
+
+    .btn-3d:disabled {
       opacity: 0.55;
       cursor: not-allowed;
     }
 
-    .grid-2 {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
-      gap: 16px;
-      margin-bottom: 16px;
+    .btn-approve,
+    .btn-settle {
+      background-color: var(--accent-green);
+      color: #111;
     }
 
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 18px;
+    .btn-review {
+      background-color: #333;
+      color: #fff;
+      border: 1px solid #555;
     }
 
-    .card h2 {
-      margin: 0 0 12px;
-      font-size: 1rem;
+    .btn-delete {
+      background-color: #330000;
+      color: var(--danger);
+      border: 1px solid var(--danger);
     }
 
-    .field {
-      margin-bottom: 12px;
-    }
-
-    label {
-      display: block;
-      font-size: 0.82rem;
-      font-weight: 600;
-      color: var(--muted);
-      margin-bottom: 5px;
-    }
-
-    input, select {
+    /* RIGHT SIDE PDF / AUDIT DRAWER */
+    .side-drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
       width: 100%;
-      padding: 10px 12px;
-      border-radius: 9px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      color: var(--text);
-      font-size: 0.92rem;
+      max-width: 720px;
+      background: #161616;
+      border-left: 2px solid var(--accent);
+      z-index: 3000;
+      transform: translateX(100%);
+      transition: transform 0.3s ease;
+      box-shadow: -10px 0 30px rgba(0, 0, 0, 0.75);
+      display: flex;
+      flex-direction: column;
     }
 
-    .stats {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
+    .side-drawer.open {
+      transform: translateX(0);
     }
 
-    .stat-box {
-      background: var(--card-2);
-      border: 1px solid var(--border);
-      border-radius: 10px;
+    .drawer-header {
+      padding: 18px 20px;
+      background: #222;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .drawer-body {
+      padding: 18px 20px;
+      flex: 1;
+      overflow-y: auto;
+    }
+
+    .pdf-frame {
+      width: 100%;
+      height: calc(100vh - 230px);
+      min-height: 480px;
+      border-radius: 6px;
+      border: 1px solid #333;
+      margin-top: 10px;
+      background: #222;
+    }
+
+    /* MODALS */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.82);
+      backdrop-filter: blur(3px);
+      z-index: 4000;
+      display: none;
+      align-items: center;
+      justify-content: center;
       padding: 12px;
     }
 
-    .stat-label {
-      font-size: 0.75rem;
-      color: var(--muted);
+    .custom-modal {
+      background: #1a1a1a;
+      border: 1px solid var(--accent);
+      border-radius: 8px;
+      width: 95%;
+      max-width: 540px;
+      padding: 22px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.85);
+      max-height: 90vh;
+      overflow-y: auto;
     }
 
-    .stat-val {
-      font-size: 1.25rem;
-      font-weight: 700;
-      margin-top: 4px;
+    .modal-title {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--text-main);
+      margin-bottom: 10px;
     }
 
-    .flagged-box {
-      background: rgba(234, 179, 8, 0.1);
-      border: 1px solid rgba(234, 179, 8, 0.45);
-      border-radius: 12px;
-      padding: 14px 16px;
-      margin-bottom: 16px;
-      display: none;
+    .modal-text {
+      font-size: 13px;
+      color: #bbb;
+      margin-bottom: 18px;
+      line-height: 1.5;
     }
 
-    .flagged-box.show { display: block; }
-
-    .toolbar {
+    .modal-btn-row {
       display: flex;
-      flex-wrap: wrap;
       gap: 10px;
-      margin-bottom: 14px;
-      align-items: center;
-      justify-content: space-between;
     }
 
-    .filters {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
+    .btn-modal-yes {
+      background: var(--accent);
+      color: #111;
       flex: 1;
+      height: 42px;
+      border: none;
+      border-radius: 6px;
+      font-weight: 800;
+      cursor: pointer;
     }
 
-    .filters input { max-width: 260px; }
-    .filters select { max-width: 190px; }
-
-    .table-wrap {
-      overflow-x: auto;
-      border: 1px solid var(--border);
-      border-radius: 12px;
+    .btn-modal-no {
+      background: #333;
+      color: white;
+      border: 1px solid #555;
+      flex: 1;
+      height: 42px;
+      border-radius: 6px;
+      font-weight: 800;
+      cursor: pointer;
     }
 
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.86rem;
-    }
+    /* PRINT BOARD MODE */
+    @media print {
+      @page {
+        size: landscape;
+        margin: 0.45in;
+      }
 
-    th, td {
-      padding: 10px 12px;
-      border-bottom: 1px solid var(--border);
-      text-align: left;
-      vertical-align: top;
-    }
+      body {
+        background: white !important;
+        color: black !important;
+        padding: 0 !important;
+      }
 
-    th {
-      background: var(--card-2);
-      color: var(--muted);
-      font-weight: 600;
-      white-space: nowrap;
-    }
+      .top-navbar,
+      .scanner-panel,
+      .stats-banner,
+      .quick-tabs,
+      #data-display,
+      #side-drawer,
+      .modal-overlay {
+        display: none !important;
+      }
 
-    tr:last-child td { border-bottom: none; }
+      #print-section {
+        display: block !important;
+        width: 100%;
+      }
 
-    .badge {
-      display: inline-block;
-      padding: 2px 8px;
-      border-radius: 999px;
-      font-size: 0.74rem;
-      font-weight: 600;
-      background: var(--card-2);
-      border: 1px solid var(--border);
-    }
+      .print-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-family: sans-serif;
+        font-size: 11px;
+        margin-top: 12px;
+        table-layout: fixed;
+      }
 
-    .badge.flag {
-      background: rgba(234, 179, 8, 0.16);
-      border-color: rgba(234, 179, 8, 0.45);
-      color: #fde047;
-    }
+      .print-table th,
+      .print-table td {
+        border: 1px solid #000;
+        padding: 7px 6px;
+        text-align: left;
+        vertical-align: top;
+        word-wrap: break-word;
+      }
 
-    .badge.settled {
-      background: rgba(34, 197, 94, 0.15);
-      border-color: rgba(34, 197, 94, 0.4);
-      color: #86efac;
-    }
+      .print-table th {
+        background-color: #ddd !important;
+        font-weight: bold;
+        border-bottom: 2px solid #000;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+        text-transform: uppercase;
+        font-size: 10px;
+      }
 
-    .row-btns {
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
+      .print-header {
+        text-align: center;
+        font-size: 19px;
+        font-weight: bold;
+        color: black;
+      }
 
-    .btn-sm {
-      padding: 5px 9px;
-      font-size: 0.78rem;
-      border-radius: 7px;
-    }
-
-    .banner {
-      margin-top: 12px;
-      padding: 10px 12px;
-      border-radius: 9px;
-      font-size: 0.85rem;
-      display: none;
-    }
-
-    .banner.show { display: block; }
-    .banner.ok {
-      background: rgba(34, 197, 94, 0.14);
-      border: 1px solid rgba(34, 197, 94, 0.45);
-      color: #bbf7d0;
-    }
-    .banner.err {
-      background: rgba(239, 68, 68, 0.14);
-      border: 1px solid rgba(239, 68, 68, 0.45);
-      color: #fecaca;
+      .print-meta {
+        text-align: center;
+        font-size: 12px;
+        color: #333;
+        margin-bottom: 10px;
+      }
     }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <header class="topbar">
-      <div class="brand-group">
-        <span class="brand-title">TAGS v4.0 Docket</span>
-        <span class="pill">Local 710 • FTW</span>
-        <span class="pill" id="userBadge">Guest</span>
+  <script>
+    if (localStorage.getItem("tags_theme") === "light") {
+      document.body.classList.add("light-mode");
+    }
+  </script>
+
+  <datalist id="global-disposition-list">
+    <option value="Claim Allowed"></option>
+    <option value="Settled"></option>
+    <option value="Settled for Half"></option>
+    <option value="Withdrawn"></option>
+    <option value="Denied / Deadlocked"></option>
+    <option value="Hold / Step 2"></option>
+    <option value="Panel / Arbitration"></option>
+  </datalist>
+  <datalist id="master-seniority-list"></datalist>
+
+  <!-- STICKY HEADER -->
+  <div class="top-navbar">
+    <div class="header-top-row">
+      <div>
+        <div class="header-title">TAGS v4.0 • Local 710 Docket</div>
+        <div id="steward-info" class="header-sub">Loading building docket...</div>
       </div>
-      <div class="nav-actions">
-        <a class="btn btn-ghost" href="./">Sign In / PIN</a>
-        <button type="button" class="btn btn-ghost" id="refreshBtn">Refresh Docket</button>
-        <button type="button" class="btn btn-ghost" id="signOutBtn">Sign Out</button>
-      </div>
-    </header>
 
-    <div id="flaggedBox" class="flagged-box"></div>
+      <div class="header-actions">
+        <button type="button" class="btn-scan-toggle" onclick="toggleScannerPanel()">+ Scan Batch</button>
+        <button type="button" class="icon-btn" onclick="toggleSettingsMenu()" title="Menu">⋮</button>
 
-    <div class="grid-2">
-      <section class="card">
-        <h2>Scan Grievance (PDF / Photo)</h2>
-        <form id="scanForm">
-          <div class="field">
-            <label for="scanFile">Grievance PDFs or Images (Multiple Allowed)</label>
-            <input id="scanFile" type="file" accept=".pdf,image/jpeg,image/png,image/webp" multiple required />
-          </div>
-          <div class="field">
-            <label for="stewardCode">Steward of Record</label>
-            <select id="stewardCode">
-              <option value="K_Owens">K_Owens (Kris Owens)</option>
-              <option value="D_Small">D_Small (Diana Small)</option>
-              <option value="D_Gerardot">D_Gerardot (Derek Gerardot)</option>
-              <option value="R_Hicks">R_Hicks (Ronald Hicks)</option>
-            </select>
-          </div>
-          <button type="submit" class="btn btn-primary" id="scanSubmit">Upload &amp; Scan with Gemini</button>
-        </form>
-        <div id="scanBanner" class="banner"></div>
-      </section>
+        <div id="settings-overlay" onclick="toggleSettingsMenu()" style="display: none; position: fixed; inset: 0; z-index: 1000;"></div>
 
-      <section class="card">
-        <h2>Building Snapshot</h2>
-        <div class="stats">
-          <div class="stat-box">
-            <div class="stat-label">Total Logged</div>
-            <div class="stat-val" id="statTotal">—</div>
+        <div id="settings-dropdown" class="settings-dropdown">
+          <button class="settings-item" onclick="generatePrintLayout()" style="color: var(--accent-green);">🖨️ Print Active Board</button>
+          <button class="settings-item" onclick="refreshAllData()">↻ Refresh Live Data</button>
+
+          <div style="padding: 9px 16px; background: var(--bg-main); font-size: 11px; font-weight: 800; color: var(--text-muted); text-transform: uppercase;">
+            Display Options
           </div>
-          <div class="stat-box">
-            <div class="stat-label">Needs Review</div>
-            <div class="stat-val" id="statFlagged">—</div>
+
+          <label class="settings-item" style="justify-content: space-between;">
+            Hide Settled Cases
+            <input type="checkbox" id="toggle-hide-settled" onchange="applyFilters()" style="width: 18px; height: 18px; accent-color: var(--accent);" />
+          </label>
+
+          <label class="settings-item" style="justify-content: space-between;">
+            Group by Steward
+            <input type="checkbox" id="toggle-group-steward" checked onchange="applyFilters()" style="width: 18px; height: 18px; accent-color: var(--accent);" />
+          </label>
+
+          <div style="padding: 9px 16px; background: var(--bg-main); font-size: 11px; font-weight: 800; color: var(--text-muted); text-transform: uppercase;">
+            Coverage Roster
           </div>
-          <div class="stat-box">
-            <div class="stat-label">Claimed ($)</div>
-            <div class="stat-val" id="statClaimed">—</div>
+
+          <div id="coverage-checkboxes" style="max-height: 210px; overflow-y: auto; padding: 8px 16px; display: flex; flex-direction: column; gap: 6px; border-bottom: 1px solid var(--border);">
+            <label style="display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 700; cursor: pointer; padding: 4px 0;">
+              <input type="checkbox" class="steward-filter-chk" value="K_Owens" data-name="Kris Owens" checked onchange="applyFilters()" style="width: 17px; height: 17px; accent-color: var(--accent);" />
+              Kris Owens (K_Owens)
+            </label>
+            <label style="display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 700; cursor: pointer; padding: 4px 0;">
+              <input type="checkbox" class="steward-filter-chk" value="D_Small" data-name="Diana Small" checked onchange="applyFilters()" style="width: 17px; height: 17px; accent-color: var(--accent);" />
+              Diana Small (D_Small)
+            </label>
+            <label style="display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 700; cursor: pointer; padding: 4px 0;">
+              <input type="checkbox" class="steward-filter-chk" value="D_Gerardot" data-name="Derek Gerardot" checked onchange="applyFilters()" style="width: 17px; height: 17px; accent-color: var(--accent);" />
+              Derek Gerardot (D_Gerardot)
+            </label>
+            <label style="display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 700; cursor: pointer; padding: 4px 0;">
+              <input type="checkbox" class="steward-filter-chk" value="R_Hicks" data-name="Ronald Hicks" checked onchange="applyFilters()" style="width: 17px; height: 17px; accent-color: var(--accent);" />
+              Ronald Hicks (R_Hicks)
+            </label>
+            <label style="display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 700; cursor: pointer; padding: 4px 0;">
+              <input type="checkbox" class="steward-filter-chk" value="UNASSIGNED" data-name="Unassigned" checked onchange="applyFilters()" style="width: 17px; height: 17px; accent-color: var(--accent);" />
+              Unassigned / Other
+            </label>
           </div>
+
+          <button class="settings-item" onclick="toggleTheme()">🌗 Day/Night Mode</button>
         </div>
-      </section>
+      </div>
     </div>
 
-    <section class="card">
-      <div class="toolbar">
-        <h2 style="margin: 0;">Grievances</h2>
-        <div class="filters">
-          <input id="searchInput" type="search" placeholder="Filter driver, ID, article, or text..." />
-          <select id="statusFilter">
-            <option value="all">All Statuses</option>
-            <option value="flagged">Needs Review</option>
-            <option value="open">Unsettled</option>
-            <option value="settled">Settled / Allowed</option>
+    <div class="search-wrap">
+      <input
+        type="text"
+        id="global-search-input"
+        class="search-bar"
+        placeholder="🔍 Search driver, ID, article... (or art:9.5, mgr:, body:, id:)"
+        oninput="handleSmartSearchInput()"
+      />
+      <button type="button" class="search-help-btn" onclick="toggleSearchLegend()" title="Search Specific Category">?</button>
+      <div id="hub-search-popover" class="search-popover"></div>
+    </div>
+  </div>
+
+  <!-- COLLAPSIBLE MULTI-FILE BATCH SCANNER -->
+  <section id="scanner-panel" class="scanner-panel">
+    <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px dashed var(--border); padding-bottom: 8px;">
+      <span style="color: var(--accent); font-size: 13px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.5px;">
+        Batch Grievance Scanner (PDF / Photos)
+      </span>
+      <button type="button" onclick="toggleScannerPanel()" style="background: transparent; border: none; color: var(--text-muted); font-size: 18px; cursor: pointer;">✕</button>
+    </div>
+
+    <form id="scanForm" class="scanner-grid">
+      <div class="input-wrapper">
+        <span class="input-label">Grievance PDFs or Images (Multiple Allowed)</span>
+        <input id="scanFile" type="file" accept=".pdf,image/jpeg,image/png,image/webp" multiple required style="padding-top: 8px;" />
+      </div>
+
+      <div class="input-wrapper">
+        <span class="input-label">Steward of Record</span>
+        <select id="stewardCode">
+          <option value="K_Owens">K_Owens (Kris Owens)</option>
+          <option value="D_Small">D_Small (Diana Small)</option>
+          <option value="D_Gerardot">D_Gerardot (Derek Gerardot)</option>
+          <option value="R_Hicks">R_Hicks (Ronald Hicks)</option>
+        </select>
+      </div>
+
+      <div class="input-wrapper">
+        <span class="input-label">&nbsp;</span>
+        <button type="submit" class="btn-3d btn-approve" id="scanSubmit">Upload &amp; Scan Batch</button>
+      </div>
+    </form>
+    <div id="scanBanner" class="scan-banner"></div>
+  </section>
+
+  <!-- KPI STATS BANNER -->
+  <div class="stats-banner">
+    <div class="stat-box">
+      <div id="metric-review-cases" class="stat-val" style="color: var(--danger);">0</div>
+      <div class="stat-lbl">Needs Review</div>
+    </div>
+    <div class="stat-box">
+      <div id="metric-open-cases" class="stat-val">0</div>
+      <div class="stat-lbl">Open / Pending</div>
+    </div>
+    <div class="stat-box">
+      <div id="metric-liability" class="stat-val">$0.00</div>
+      <div class="stat-lbl">Open Claimed</div>
+    </div>
+    <div class="stat-box" style="border-left: 1px dashed var(--border);">
+      <div id="metric-settled-count" class="stat-val" style="color: var(--accent-green);">0</div>
+      <div class="stat-lbl">Settled Cases</div>
+    </div>
+    <div class="stat-box">
+      <div id="metric-settled-paid" class="stat-val" style="color: var(--accent-green);">$0.00</div>
+      <div class="stat-lbl">Total Paid Out</div>
+    </div>
+  </div>
+
+  <!-- QUICK VIEW TABS -->
+  <div class="quick-tabs">
+    <button type="button" class="tab-pill active" data-tab="all" onclick="setActiveTab('all', this)">All Active</button>
+    <button type="button" class="tab-pill" data-tab="review" onclick="setActiveTab('review', this)">⚠️ Needs Review</button>
+    <button type="button" class="tab-pill" data-tab="open" onclick="setActiveTab('open', this)">Ready to Process</button>
+    <button type="button" class="tab-pill" data-tab="settled" onclick="setActiveTab('settled', this)">Settled</button>
+  </div>
+
+  <!-- MAIN CARD STREAM -->
+  <div id="data-display">
+    <div style="text-align: center; padding: 40px; color: var(--text-muted); font-weight: bold;">
+      ↻ Loading Building Docket...
+    </div>
+  </div>
+
+  <!-- RIGHT SLIDE-OVER PDF & VAULT DRAWER (FOR VERIFIED CARDS) -->
+  <div id="side-drawer" class="side-drawer">
+    <div class="drawer-header">
+      <h3 id="drawer-title" style="color: var(--accent); font-size: 16px;">Case Details</h3>
+      <button type="button" onclick="closeDrawer()" style="background: #2a2a2a; border: 1px solid #444; color: white; padding: 8px 14px; font-size: 12px; font-weight: bold; border-radius: 6px; cursor: pointer;">✕ Close</button>
+    </div>
+    <div id="drawer-main-content" class="drawer-body"></div>
+  </div>
+
+  <!-- EDIT MODAL (FOR VERIFIED CARDS PENCIL ICON) -->
+  <div id="edit-modal-overlay" class="modal-overlay">
+    <div class="custom-modal">
+      <h3 class="modal-title" style="border-bottom: 1px dashed var(--border); padding-bottom: 10px;">Edit Grievance Record</h3>
+      <input type="hidden" id="edit-tracking-id" />
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px;">
+        <div class="input-wrapper" style="grid-column: span 2;">
+          <span class="input-label">Member Name</span>
+          <input type="text" id="edit-gr-fullname" list="master-seniority-list" oninput="handleModalRosterSelection(this)" />
+        </div>
+
+        <div class="input-wrapper">
+          <span class="input-label">Driver ID</span>
+          <input type="text" id="edit-gr-empid" style="font-family: monospace; font-weight: bold;" maxlength="7" />
+        </div>
+
+        <div class="input-wrapper">
+          <span class="input-label">Claim Amount ($)</span>
+          <input type="number" step="0.01" id="edit-gr-amount" />
+        </div>
+
+        <div class="input-wrapper">
+          <span class="input-label">Violation Date</span>
+          <input type="date" id="edit-gr-vdate" />
+        </div>
+
+        <div class="input-wrapper">
+          <span class="input-label">File Date</span>
+          <input type="date" id="edit-gr-fdate" />
+        </div>
+
+        <div class="input-wrapper">
+          <span class="input-label">Violation Type</span>
+          <select id="edit-gr-vtype">
+            <option value="Discharge">Discharge</option>
+            <option value="Suspension">Suspension</option>
+            <option value="Pay Claim">Pay Claim</option>
+            <option value="Protest">Protest</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+
+        <div class="input-wrapper">
+          <span class="input-label">Sub Violation</span>
+          <select id="edit-gr-subtype" onchange="toggleCustomSubInput('edit-gr-subtype', 'edit-gr-custom-subtype')">
+            <option value="">None</option>
+            <option value="9.5">9.5</option>
+            <option value="Supervisors Working">Supervisors Working</option>
+            <option value="Seniority">Seniority</option>
+            <option value="Stewards Protest">Stewards Protest</option>
+            <option value="8-Hour Request">8-Hour Request</option>
+            <option value="Pay Shortage">Pay Shortage</option>
+            <option value="Over Dispatch">Over Dispatch</option>
+            <option value="First Note">First Note</option>
+            <option value="CUSTOM_OTHER">✍️ Type Custom...</option>
+          </select>
+          <input type="text" id="edit-gr-custom-subtype" style="display: none; margin-top: 6px;" placeholder="Custom sub-violation..." />
+        </div>
+
+        <div class="input-wrapper">
+          <span class="input-label">Supervisor</span>
+          <select id="edit-gr-supervisor"></select>
+        </div>
+
+        <div class="input-wrapper">
+          <span class="input-label">Article #</span>
+          <input type="text" id="edit-gr-article" placeholder="e.g. Art. 37" />
+        </div>
+
+        <div class="input-wrapper" style="grid-column: span 2;">
+          <span class="input-label">Steward of Record</span>
+          <select id="edit-gr-steward">
+            <option value="K_Owens">K_Owens (Kris Owens)</option>
+            <option value="D_Small">D_Small (Diana Small)</option>
+            <option value="D_Gerardot">D_Gerardot (Derek Gerardot)</option>
+            <option value="R_Hicks">R_Hicks (Ronald Hicks)</option>
           </select>
         </div>
       </div>
 
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>ID / Dates</th>
-              <th>Driver</th>
-              <th>Type / Article</th>
-              <th>Claimed / Paid</th>
-              <th>Audit / Status</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody id="docketBody">
-            <tr><td colspan="6">Loading docket...</td></tr>
-          </tbody>
-        </table>
+      <div class="modal-btn-row" style="margin-top: 20px;">
+        <button type="button" id="btn-delete-gr" onclick="deleteGrievanceFromModal()" style="width: 50px; flex: 0 0 auto; background: #330000; color: var(--danger); border: 1px solid var(--danger); border-radius: 6px; cursor: pointer; font-size: 18px;" title="Delete Record">🗑️</button>
+        <button type="button" onclick="closeEditModal()" class="btn-modal-no">Cancel</button>
+        <button type="button" id="btn-save-gr" onclick="saveModalEdits()" class="btn-modal-yes">💾 Save</button>
       </div>
-    </section>
+    </div>
   </div>
+
+  <!-- ADD NEW MEMBER TO ROSTER MODAL -->
+  <div id="new-member-modal-overlay" class="modal-overlay">
+    <div class="custom-modal">
+      <h3 class="modal-title" style="color: var(--accent); border-bottom: 1px dashed var(--border); padding-bottom: 10px;">
+        ⚠️ Unrecognized ID: Add to Building Roster
+      </h3>
+      <input type="hidden" id="pending-approve-tracking-id" />
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px;">
+        <div class="input-wrapper">
+          <span class="input-label">First Name *</span>
+          <input type="text" id="add-fname" />
+        </div>
+        <div class="input-wrapper">
+          <span class="input-label">Last Name *</span>
+          <input type="text" id="add-lname" />
+        </div>
+        <div class="input-wrapper">
+          <span class="input-label">Employee ID *</span>
+          <input type="text" id="add-empid" maxlength="7" style="font-family: monospace; font-weight: bold; color: var(--accent);" />
+        </div>
+        <div class="input-wrapper">
+          <span class="input-label">Phone</span>
+          <input type="text" id="add-phone" placeholder="260-555-0199" />
+        </div>
+        <div class="input-wrapper">
+          <span class="input-label">Work Group</span>
+          <select id="add-workgroup">
+            <option value="EAST">EAST</option>
+            <option value="WEST">WEST</option>
+            <option value="PART-TIME">PART-TIME</option>
+            <option value="FT-COMBO">FT-COMBO</option>
+            <option value="UNASSIGNED">UNASSIGNED</option>
+          </select>
+        </div>
+        <div class="input-wrapper">
+          <span class="input-label">FT / PT</span>
+          <select id="add-ftpt">
+            <option value="F">Full-Time (F)</option>
+            <option value="P">Part-Time (P)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="modal-btn-row" style="margin-top: 20px;">
+        <button type="button" onclick="closeNewMemberModal()" class="btn-modal-no">Cancel</button>
+        <button type="button" id="btn-save-new-member" onclick="saveNewMemberToRoster()" class="btn-modal-yes">💾 Save to Roster</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MISSING SETTLEMENT NOTE CONFIRMATION MODAL -->
+  <div id="note-modal-overlay" class="modal-overlay">
+    <div class="custom-modal" style="text-align: center;">
+      <div class="modal-title">Missing Settlement Notes</div>
+      <div class="modal-text">You selected a negotiated settlement without typing terms. Save anyway?</div>
+      <div class="modal-btn-row">
+        <button type="button" id="btn-note-no" class="btn-modal-no">No, Go Back</button>
+        <button type="button" id="btn-note-yes" class="btn-modal-yes">Yes, Save Anyway</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="print-section" style="display: none;"></div>
 
   <script>
     const PROJECT_REF = "yojbwzyrbcsbguouqucj";
     const SUPABASE_URL = `https://${PROJECT_REF}.supabase.co`;
     const SCAN_URL = `${SUPABASE_URL}/functions/v1/scan-grievance`;
     const BUILDING_ID = "11111111-1111-4111-8111-111111111710";
-    // Replace with your Supabase project anon/publishable key from Project Settings -> API Keys
     const SUPABASE_ANON_KEY = "sb_publishable_n93F_k_ZUJmpdAUPVqXhQg_e1ELH2We";
     const SESSION_KEY = "tags_v4_member";
 
-    let allRows = [];
+    let allGrievances = [];
+    let filteredGrievances = [];
+    let masterRoster = [];
+    let activeSupervisors = [];
+    let signedUrlCache = {};
     let currentMember = null;
+    let currentStewardName = "Steward";
+    let activeTab = "all";
+    let lastUndoSnapshot = null;
+    let undoTimer = null;
 
     try {
       currentMember = JSON.parse(localStorage.getItem(SESSION_KEY) || "null");
@@ -406,189 +1227,1324 @@
       currentMember = null;
     }
 
-    const badgeEl = document.getElementById("userBadge");
     if (currentMember) {
-      badgeEl.textContent = `${currentMember.first_name || ""} ${currentMember.last_name || ""} (${currentMember.role})`;
+      currentStewardName = `${currentMember.first_name || ""} ${currentMember.last_name || ""}`.trim() || "Steward";
       if (currentMember.legacy_steward_code) {
         document.getElementById("stewardCode").value = currentMember.legacy_steward_code;
       }
     }
 
-    document.getElementById("signOutBtn").addEventListener("click", () => {
-      localStorage.removeItem(SESSION_KEY);
-      window.location.href = "./";
-    });
-
-    function restHeaders() {
+    function restHeaders(prefer = "return=representation") {
       return {
         apikey: SUPABASE_ANON_KEY,
         Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
         "Content-Type": "application/json",
-        Prefer: "return=representation",
+        Prefer: prefer,
       };
     }
 
-    function showBanner(el, msg, type = "ok") {
-      el.textContent = msg;
-      el.className = `banner show ${type}`;
+    const formatToUsDate = (isoString) => {
+      if (!isoString || isoString === "N/A") return "N/A";
+      const parts = isoString.split("T")[0].split("-");
+      if (parts.length === 3) return `${parts[1]}/${parts[2]}/${parts[0]}`;
+      return isoString;
+    };
+
+    const getTodayIso = () => {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    };
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
     }
 
-    async function loadGrievances() {
-      if (!SUPABASE_ANON_KEY || SUPABASE_ANON_KEY === "YOUR_SUPABASE_ANON_KEY") {
-        document.getElementById("docketBody").innerHTML =
-          `<tr><td colspan="6">Set <code>SUPABASE_ANON_KEY</code> in <code>docket.html</code> to load live rows.</td></tr>`;
+    function toggleScannerPanel() {
+      document.getElementById("scanner-panel").classList.toggle("open");
+    }
+
+    function toggleSettingsMenu() {
+      const dropdown = document.getElementById("settings-dropdown");
+      const overlay = document.getElementById("settings-overlay");
+      dropdown.classList.toggle("open");
+      overlay.style.display = dropdown.classList.contains("open") ? "block" : "none";
+    }
+
+    function toggleTheme() {
+      document.body.classList.toggle("light-mode");
+      localStorage.setItem("tags_theme", document.body.classList.contains("light-mode") ? "light" : "dark");
+      toggleSettingsMenu();
+    }
+
+    function setActiveTab(tab, btn) {
+      activeTab = tab;
+      document.querySelectorAll(".tab-pill").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      applyFilters();
+    }
+
+    /* LOAD ROSTER, SUPERVISORS & GRIEVANCES */
+    async function refreshAllData() {
+      try {
+        const [grievRes, supRes, memRes] = await Promise.all([
+          fetch(`${SUPABASE_URL}/rest/v1/grievances?building_id=eq.${BUILDING_ID}&order=violation_date.desc.nullslast,created_at.desc&limit=500`, {
+            headers: restHeaders(),
+          }),
+          fetch(`${SUPABASE_URL}/rest/v1/supervisors?building_id=eq.${BUILDING_ID}&is_active=eq.true&order=name.asc`, {
+            headers: restHeaders(),
+          }),
+          fetch(`${SUPABASE_URL}/rest/v1/members?building_id=eq.${BUILDING_ID}&select=member_id,employee_id,first_name,last_name,work_group&order=last_name.asc&limit=1000`, {
+            headers: restHeaders(),
+          }),
+        ]);
+
+        if (!grievRes.ok) throw new Error(`Failed to load grievances (${grievRes.status})`);
+
+        allGrievances = await grievRes.json();
+        activeSupervisors = supRes.ok ? await supRes.json() : [];
+        masterRoster = memRes.ok ? await memRes.json() : [];
+
+        populateRosterDatalist();
+        populateModalSupervisorSelect();
+        applyFilters();
+      } catch (err) {
+        document.getElementById("data-display").innerHTML = `
+          <div style="text-align: center; padding: 40px; color: var(--danger); font-weight: bold;">
+            ${escapeHtml(err.message)}
+          </div>`;
+      }
+    }
+
+    function populateRosterDatalist() {
+      const dl = document.getElementById("master-seniority-list");
+      dl.innerHTML = masterRoster
+        .map((m) => {
+          const full = `${m.first_name || ""} ${m.last_name || ""}`.trim();
+          return full ? `<option value="${escapeHtml(full)}"></option>` : "";
+        })
+        .join("");
+    }
+
+    function populateModalSupervisorSelect() {
+      const sel = document.getElementById("edit-gr-supervisor");
+      sel.innerHTML =
+        `<option value="">— Unassigned —</option>` +
+        activeSupervisors
+          .map((s) => `<option value="${escapeHtml(s.supervisor_id)}">${escapeHtml(s.name)}</option>`)
+          .join("");
+    }
+
+    function buildSupervisorSelectHtml(selectedId, fallbackName) {
+      let opts = `<option value="">— Select Supervisor —</option>`;
+      let matched = false;
+      activeSupervisors.forEach((s) => {
+        const isSel =
+          (selectedId && s.supervisor_id === selectedId) ||
+          (!selectedId && fallbackName && s.name.toLowerCase() === fallbackName.trim().toLowerCase());
+        if (isSel) matched = true;
+        opts += `<option value="${escapeHtml(s.supervisor_id)}" ${isSel ? "selected" : ""}>${escapeHtml(s.name)}</option>`;
+      });
+      if (!matched && fallbackName) {
+        opts += `<option value="RAW:${escapeHtml(fallbackName)}" selected>⚠️ ${escapeHtml(fallbackName)} (Unmatched)</option>`;
+      }
+      return opts;
+    }
+
+    /* SIGNED PDF URL LOADER (SUPABASE STORAGE) */
+    async function getSignedPdfUrl(storagePath) {
+      if (!storagePath) return null;
+      if (signedUrlCache[storagePath] && signedUrlCache[storagePath].expires > Date.now()) {
+        return signedUrlCache[storagePath].url;
+      }
+
+      const cleanPath = storagePath.replace(/^\/+/, "");
+      const res = await fetch(`${SUPABASE_URL}/storage/v1/object/sign/grievance-pdfs/${cleanPath}`, {
+        method: "POST",
+        headers: restHeaders(),
+        body: JSON.stringify({ expiresIn: 3600 }),
+      });
+
+      if (!res.ok) return null;
+      const data = await res.json();
+      if (!data.signedURL) return null;
+
+      const fullUrl = data.signedURL.startsWith("http")
+        ? data.signedURL
+        : `${SUPABASE_URL}/storage/v1${data.signedURL}`;
+
+      signedUrlCache[storagePath] = {
+        url: fullUrl,
+        expires: Date.now() + 50 * 60 * 1000,
+      };
+      return fullUrl;
+    }
+
+    async function hydrateInlinePdfs() {
+      const holders = document.querySelectorAll(".inline-pdf-holder[data-path]");
+      for (const holder of holders) {
+        const path = holder.getAttribute("data-path");
+        if (!path || holder.getAttribute("data-loaded") === "1") continue;
+        holder.setAttribute("data-loaded", "1");
+
+        const url = await getSignedPdfUrl(path);
+        if (url) {
+          const isImg = /\.(png|jpe?g|webp)$/i.test(path);
+          holder.innerHTML = isImg
+            ? `<img src="${url}" style="width:100%;max-height:720px;object-fit:contain;border-radius:6px;border:1px solid var(--border);background:#222;" alt="Scanned Grievance" />`
+            : `<iframe src="${url}" class="inline-pdf" loading="lazy" frameborder="0"></iframe>`;
+        } else {
+          holder.innerHTML = `<div class="missing-pdf-box">Could not load attached scan (${escapeHtml(path)})</div>`;
+        }
+      }
+    }
+
+    /* SMART SEARCH POPOVER (art:, mgr:, body:, id:) */
+    const SMART_SEARCH_TAGS = [
+      { tag: "art:", label: "Article #", triggers: ["art", "article"] },
+      { tag: "mgr:", label: "Supervisor", triggers: ["mgr", "man", "manager", "sup"] },
+      { tag: "body:", label: "Complaint", triggers: ["body", "comp", "complaint", "griev"] },
+      { tag: "id:", label: "Emp / Sys ID", triggers: ["id", "emp", "sys"] },
+    ];
+
+    function renderSearchPopover(tagsToShow, isAutofill) {
+      const pop = document.getElementById("hub-search-popover");
+      if (!pop || !tagsToShow.length) {
+        pop?.classList.remove("open");
         return;
       }
-
-      const url = `${SUPABASE_URL}/rest/v1/grievances?building_id=eq.${BUILDING_ID}&order=file_date.desc.nullslast,created_at.desc&limit=200`;
-      const res = await fetch(url, { headers: restHeaders() });
-      if (!res.ok) {
-        throw new Error(`Failed to load grievances (${res.status})`);
-      }
-      allRows = await res.json();
-      updateStatsAndFlags();
-      renderTable();
+      const title = isAutofill ? "Tap to Autofill Category:" : "Search Specific Category:";
+      pop.innerHTML = `
+        <div class="sp-header">${title}</div>
+        <div class="sp-grid">
+          ${tagsToShow
+            .map(
+              (t) => `
+            <div class="sp-row" onmousedown="event.preventDefault(); insertSmartTag('${t.tag}', ${isAutofill})">
+              <span class="sp-label">${t.label}</span>
+              <span class="sp-pill">${t.tag}</span>
+            </div>`
+            )
+            .join("")}
+        </div>`;
+      pop.classList.add("open");
     }
 
-    function updateStatsAndFlags() {
-      const flagged = allRows.filter((r) => r.needs_review);
-      const totalClaimed = allRows.reduce((sum, r) => sum + (Number(r.amount_claimed) || 0), 0);
-
-      document.getElementById("statTotal").textContent = String(allRows.length);
-      document.getElementById("statFlagged").textContent = String(flagged.length);
-      document.getElementById("statClaimed").textContent = `$${totalClaimed.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-
-      const flaggedBox = document.getElementById("flaggedBox");
-      if (flagged.length > 0) {
-        flaggedBox.innerHTML = `<strong>${flagged.length} Flagged Scan(s) Need Steward Review:</strong> ` +
-          flagged.slice(0, 5).map((f) =>
-            `<code>${f.tracking_id}</code> (${f.first_name || ""} ${f.last_name || ""}) — ${Array.isArray(f.audit_reasons) ? f.audit_reasons.join("; ") : "Flagged"}`
-          ).join(" • ");
-        flaggedBox.classList.add("show");
+    function toggleSearchLegend() {
+      const pop = document.getElementById("hub-search-popover");
+      if (pop.classList.contains("open")) {
+        pop.classList.remove("open");
       } else {
-        flaggedBox.classList.remove("show");
+        renderSearchPopover(SMART_SEARCH_TAGS, false);
       }
     }
 
-    function renderTable() {
-      const q = document.getElementById("searchInput").value.trim().toLowerCase();
-      const status = document.getElementById("statusFilter").value;
+    function handleSmartSearchInput() {
+      const val = document.getElementById("global-search-input").value;
+      const lastChunk = val.split(/[\s,]+/).pop().toLowerCase();
 
-      const filtered = allRows.filter((r) => {
-        if (status === "flagged" && !r.needs_review) return false;
-        if (status === "open" && r.settled_date) return false;
-        if (status === "settled" && !r.settled_date) return false;
+      if (lastChunk.length >= 2 && !lastChunk.includes(":")) {
+        const matches = SMART_SEARCH_TAGS.filter((t) => t.triggers.some((trig) => trig.startsWith(lastChunk)));
+        if (matches.length) {
+          renderSearchPopover(matches, true);
+        } else {
+          document.getElementById("hub-search-popover").classList.remove("open");
+        }
+      } else {
+        document.getElementById("hub-search-popover").classList.remove("open");
+      }
 
-        if (!q) return true;
-        const hay = [
-          r.tracking_id,
-          r.employee_id,
-          r.first_name,
-          r.last_name,
-          r.claim_type,
-          r.sub_violation,
-          r.article_number,
-          r.manager_name,
-          r.short_summary,
-          r.grievance_body,
-        ].filter(Boolean).join(" ").toLowerCase();
-        return hay.includes(q);
+      applyFilters();
+    }
+
+    function insertSmartTag(tag, replaceLastWord) {
+      const input = document.getElementById("global-search-input");
+      let val = input.value;
+      if (replaceLastWord) {
+        val = val.replace(/[^\s,]+$/, "") + tag;
+      } else {
+        const needsSpace = val.length > 0 && !/[\s,]$/.test(val);
+        val = val + (needsSpace ? " " : "") + tag;
+      }
+      input.value = val;
+      document.getElementById("hub-search-popover").classList.remove("open");
+      input.focus();
+      applyFilters();
+    }
+
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest(".search-wrap")) {
+        document.querySelectorAll(".search-popover").forEach((p) => p.classList.remove("open"));
+      }
+    });
+
+    function matchesSmartSearch(item, rawSearch) {
+      if (!rawSearch) return true;
+      const cleaned = rawSearch.replace(/:\s+/g, ":").replace(/,/g, " ");
+      const tokens = cleaned.match(/(?:[^\s"]+|"[^"]*")+/g) || [];
+
+      const allFieldsText = [
+        item.first_name,
+        item.last_name,
+        item.raw_ocr_name,
+        item.employee_id,
+        item.tracking_id,
+        item.claim_type,
+        item.sub_violation,
+        item.article_number,
+        item.manager_name,
+        item.short_summary,
+        item.grievance_body,
+        item.steward_of_record,
+        item.notes_public,
+        item.notes_private,
+        item.timeline_history,
+        item.disposition,
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+
+      return tokens.every((token) => {
+        const cleanToken = token.replace(/^"|"$/g, "").toLowerCase();
+        if (!cleanToken) return true;
+
+        if (cleanToken.startsWith("art:") || cleanToken.startsWith("article:")) {
+          const val = cleanToken.replace(/^art(icle)?:/, "");
+          return !val || `${item.article_number || ""}`.toLowerCase().includes(val);
+        }
+        if (cleanToken.startsWith("mgr:") || cleanToken.startsWith("manager:")) {
+          const val = cleanToken.replace(/^m(anage)?r:/, "");
+          return !val || `${item.manager_name || ""}`.toLowerCase().includes(val);
+        }
+        if (cleanToken.startsWith("body:") || cleanToken.startsWith("complaint:")) {
+          const val = cleanToken.replace(/^(body|complaint):/, "");
+          return !val || `${item.grievance_body || ""} ${item.short_summary || ""}`.toLowerCase().includes(val);
+        }
+        if (cleanToken.startsWith("id:")) {
+          const val = cleanToken.replace(/^id:/, "");
+          return !val || `${item.employee_id || ""} ${item.tracking_id || ""}`.toLowerCase().includes(val);
+        }
+
+        return allFieldsText.includes(cleanToken);
+      });
+    }
+
+    /* FILTER & METRICS */
+    function applyFilters() {
+      const checkedStewards = Array.from(document.querySelectorAll(".steward-filter-chk:checked")).map((c) => c.value);
+      const hideSettled = document.getElementById("toggle-hide-settled").checked;
+      const rawSearch = (document.getElementById("global-search-input").value || "").trim();
+
+      filteredGrievances = allGrievances.filter((item) => {
+        const stCode = (item.steward_of_record || "").trim();
+        const stewardMatch = stCode ? checkedStewards.includes(stCode) : checkedStewards.includes("UNASSIGNED");
+        if (!stewardMatch) return false;
+
+        const isSettled = Boolean(item.disposition || item.settled_date);
+        const isReview = Boolean(item.needs_review);
+
+        if (hideSettled && isSettled && !isReview) return false;
+
+        if (activeTab === "review" && !isReview) return false;
+        if (activeTab === "open" && (isReview || isSettled)) return false;
+        if (activeTab === "settled" && !isSettled) return false;
+
+        return matchesSmartSearch(item, rawSearch);
       });
 
-      const tbody = document.getElementById("docketBody");
-      if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6">No matching grievances.</td></tr>`;
+      updateStats();
+      renderCards();
+    }
+
+    function updateStats() {
+      let reviewCount = 0;
+      let openCount = 0;
+      let openClaimed = 0;
+      let settledCount = 0;
+      let settledPaid = 0;
+
+      filteredGrievances.forEach((item) => {
+        const isSettled = Boolean(item.disposition || item.settled_date);
+        if (item.needs_review) reviewCount++;
+        if (isSettled) {
+          settledCount++;
+          settledPaid += Number(item.amount_paid || 0);
+        } else {
+          openCount++;
+          openClaimed += Number(item.amount_claimed || 0);
+        }
+      });
+
+      document.getElementById("metric-review-cases").textContent = String(reviewCount);
+      document.getElementById("metric-open-cases").textContent = String(openCount);
+      document.getElementById("metric-liability").textContent = `$${openClaimed.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      document.getElementById("metric-settled-count").textContent = String(settledCount);
+      document.getElementById("metric-settled-paid").textContent = `$${settledPaid.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+      document.getElementById("steward-info").textContent =
+        `${reviewCount} Needs Review • ${openCount} Open • ${settledCount} Settled`;
+    }
+
+    /* DUAL-MODE CARD RENDERER (NEEDS REVIEW = INLINE PDF + EDIT | VERIFIED = PROCESSING CARD) */
+    function renderCards() {
+      const display = document.getElementById("data-display");
+      display.style.paddingBottom = "120px";
+
+      if (filteredGrievances.length === 0) {
+        display.innerHTML = `
+          <div style="color: var(--text-muted); padding: 45px 20px; text-align: center; font-size: 14px; font-weight: bold;">
+            ✓ No matching grievances in this view.
+          </div>`;
         return;
       }
 
-      tbody.innerHTML = filtered.slice(0, 75).map((r) => {
-        const auditList = Array.isArray(r.audit_reasons) ? r.audit_reasons : [];
-        const statusBadge = r.settled_date
-          ? `<span class="badge settled">${r.disposition || "Settled"} (${r.settled_date})</span>`
-          : r.needs_review
-          ? `<span class="badge flag">Needs Review</span>`
-          : `<span class="badge">Open</span>`;
+      const isGrouped = document.getElementById("toggle-group-steward").checked;
+      const grouped = {};
 
-        const auditHtml = auditList.length
-          ? `<div style="margin-top:6px;color:#fde047;font-size:0.78rem;">${auditList.join(" • ")}</div>`
-          : "";
+      if (isGrouped) {
+        filteredGrievances.forEach((item) => {
+          const stCode = (item.steward_of_record || "").trim();
+          let stLabel = stCode || "Unassigned";
+          const chk = document.querySelector(`.steward-filter-chk[value="${stCode}"]`);
+          if (chk) stLabel = chk.getAttribute("data-name");
+          if (!grouped[stLabel]) grouped[stLabel] = [];
+          grouped[stLabel].push(item);
+        });
+      } else {
+        grouped["All Selected Grievances"] = [...filteredGrievances];
+      }
 
-        const summaryHtml = r.short_summary
-          ? `<div style="margin-top:4px;color:var(--accent);font-size:0.78rem;">${r.short_summary}</div>`
-          : "";
+      let html = "";
+      const groupKeys = Object.keys(grouped).sort();
 
-        return `
-          <tr>
-            <td>
-              <code>${r.tracking_id}</code><br/>
-              <span style="color:var(--muted);font-size:0.78rem;">Viol: ${r.violation_date || "—"}<br/>Filed: ${r.file_date || "—"}</span>
-            </td>
-            <td>
-              <strong>${r.first_name || ""} ${r.last_name || ""}</strong><br/>
-              <span style="color:var(--muted);font-size:0.78rem;">ID: ${r.employee_id || "—"}</span>
-            </td>
-            <td>
-              ${r.claim_type || "—"}${r.sub_violation ? ` • ${r.sub_violation}` : ""}<br/>
-              <span style="color:var(--muted);font-size:0.78rem;">Art: ${r.article_number || "—"} • Supv: ${r.manager_name || "—"}</span>
-              ${summaryHtml}
-            </td>
-            <td>
-              Claim: <strong>$${Number(r.amount_claimed || 0).toFixed(2)}</strong><br/>
-              Paid: <strong>$${Number(r.amount_paid || 0).toFixed(2)}</strong>
-            </td>
-            <td>
-              ${statusBadge}
-              ${auditHtml}
-            </td>
-            <td>
-              <div class="row-btns">
-                <button type="button" class="btn btn-ok btn-sm" onclick="allowClaim('${r.tracking_id}', ${Number(r.amount_claimed || 0)})">Claim Allowed</button>
-                <button type="button" class="btn btn-warn btn-sm" onclick="settlePartial('${r.tracking_id}')">Settled</button>
-              </div>
-            </td>
-          </tr>
-        `;
-      }).join("");
+      for (const groupName of groupKeys) {
+        const items = grouped[groupName];
+
+        // Put Needs Review items first within each group, then sort by Last Name -> Violation Date
+        items.sort((a, b) => {
+          const revA = a.needs_review ? 0 : 1;
+          const revB = b.needs_review ? 0 : 1;
+          if (revA !== revB) return revA - revB;
+
+          const lastA = (a.last_name || a.raw_ocr_name || "").trim();
+          const lastB = (b.last_name || b.raw_ocr_name || "").trim();
+          const cmpLast = lastA.localeCompare(lastB, undefined, { sensitivity: "base" });
+          if (cmpLast !== 0) return cmpLast;
+
+          const firstA = (a.first_name || "").trim();
+          const firstB = (b.first_name || "").trim();
+          const cmpFirst = firstA.localeCompare(firstB, undefined, { sensitivity: "base" });
+          if (cmpFirst !== 0) return cmpFirst;
+
+          return (b.violation_date || "").localeCompare(a.violation_date || "");
+        });
+
+        html += `
+          <div style="margin: 22px 0 14px 0; border-bottom: 1px solid var(--accent); padding-bottom: 5px; display: flex; justify-content: space-between; align-items: flex-end;">
+            <span class="group-header-title" style="color: var(--accent); font-size: 13px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.8px;">
+              ${isGrouped ? "Steward: " + escapeHtml(groupName) : escapeHtml(groupName)}
+            </span>
+            <span style="color: var(--text-muted); font-size: 11px; font-weight: 800;">${items.length} CASE${items.length === 1 ? "" : "S"}</span>
+          </div>`;
+
+        items.forEach((item) => {
+          const tid = item.tracking_id;
+          const empName = `${item.first_name || ""} ${item.last_name || ""}`.trim() || item.raw_ocr_name || "Unknown Driver";
+          const empId = (item.employee_id || "").trim();
+          const fDate = item.file_date ? item.file_date.split("T")[0] : "";
+          const vDate = item.violation_date ? item.violation_date.split("T")[0] : "";
+          const vDateDisplay = formatToUsDate(vDate || "N/A");
+          const fDateDisplay = formatToUsDate(fDate || "N/A");
+          const claimType = item.claim_type || "Other";
+          const subViol = item.sub_violation || "";
+          const cleanMeta = subViol ? `${claimType} — ${subViol}` : claimType;
+          const origAmt = Number(item.amount_claimed || 0).toFixed(2);
+          const isReview = Boolean(item.needs_review);
+          const isSettled = Boolean(item.disposition || item.settled_date);
+          const auditReasons = Array.isArray(item.audit_reasons) ? item.audit_reasons : [];
+
+          if (isReview) {
+            /* MODE 1: INTAKE / NEEDS REVIEW CARD (AUTO-DISPLAYS INLINE PDF BELOW / SIDE-BY-SIDE) */
+            const dateAlertF = !fDate ? "alert-missing-date" : "";
+            const dateAlertV = !vDate ? "alert-missing-date" : "";
+            const amtNum = Number(item.amount_claimed || 0);
+            const amtAlert = claimType === "Pay Claim" && (amtNum < 10 || amtNum > 1000) ? "alert-wild-amount" : "";
+
+            const pdfSectionHtml = item.pdf_storage_path
+              ? `<div class="inline-pdf-holder" data-path="${escapeHtml(item.pdf_storage_path)}">
+                   <div class="missing-pdf-box">↻ Loading scanned document...</div>
+                 </div>`
+              : `<div class="missing-pdf-box">No scanned document attached to this legacy row</div>`;
+
+            const auditHtml = auditReasons.length
+              ? `<div class="audit-flag-strip">⚠️ ${auditReasons.map(escapeHtml).join(" • ")}</div>`
+              : `<div class="audit-flag-strip">⚠️ Flagged for Steward Verification</div>`;
+
+            html += `
+              <div class="record-card needs-review-card" id="card-${escapeHtml(tid)}">
+                <div class="card-content-wrapper">
+                  <div class="card-data-section">
+                    <div class="card-top-row">
+                      <h4 class="ctr-name">${escapeHtml(empName)}</h4>
+                      <div class="ctr-meta">
+                        <span>${vDateDisplay}</span>
+                        <span>${escapeHtml(cleanMeta)}</span>
+                      </div>
+                      <div class="ctr-amt">$${origAmt}</div>
+                    </div>
+
+                    ${auditHtml}
+
+                    <div style="display: flex; gap: 12px; margin-bottom: 12px;">
+                      <div class="input-wrapper" style="flex: 1;">
+                        <span class="input-label">Member Name</span>
+                        <input type="text" class="rv-name" value="${escapeHtml(empName)}" list="master-seniority-list" oninput="handleInlineRosterLookup('${escapeHtml(tid)}', this)" />
+                      </div>
+                      <div class="input-wrapper" style="width: 112px; flex-shrink: 0;">
+                        <span class="input-label">Emp ID</span>
+                        <input type="text" class="rv-empid" value="${escapeHtml(empId)}" maxlength="7" placeholder="-------" style="font-family: monospace; font-weight: bold; text-align: center;" />
+                      </div>
+                    </div>
+
+                    <div class="intake-grid">
+                      <div class="input-wrapper">
+                        <span class="input-label">File Date</span>
+                        <input type="date" class="rv-fdate ${dateAlertF}" value="${fDate}" />
+                      </div>
+                      <div class="input-wrapper">
+                        <span class="input-label">Violation Date</span>
+                        <input type="date" class="rv-vdate ${dateAlertV}" value="${vDate}" />
+                      </div>
+
+                      <div class="input-wrapper">
+                        <span class="input-label">Claim Type</span>
+                        <select class="rv-type">
+                          ${["Discharge", "Suspension", "Pay Claim", "Protest", "Other"]
+                            .map((t) => `<option value="${t}" ${claimType === t ? "selected" : ""}>${t}</option>`)
+                            .join("")}
+                        </select>
+                      </div>
+
+                      <div class="input-wrapper">
+                        <span class="input-label">Sub Violation</span>
+                        <select class="rv-subtype" onchange="toggleCardCustomSub('${escapeHtml(tid)}', this)">
+                          <option value="">None</option>
+                          ${["9.5", "Supervisors Working", "Seniority", "Stewards Protest", "8-Hour Request", "Pay Shortage", "Over Dispatch", "First Note"]
+                            .map((s) => `<option value="${s}" ${subViol === s ? "selected" : ""}>${s}</option>`)
+                            .join("")}
+                          ${
+                            subViol &&
+                            !["9.5", "Supervisors Working", "Seniority", "Stewards Protest", "8-Hour Request", "Pay Shortage", "Over Dispatch", "First Note"].includes(subViol)
+                              ? `<option value="${escapeHtml(subViol)}" selected>${escapeHtml(subViol)}</option>`
+                              : ""
+                          }
+                          <option value="CUSTOM_OTHER">✍️ Type Custom...</option>
+                        </select>
+                        <input type="text" class="rv-custom-sub" style="display: none; margin-top: 6px;" placeholder="Type custom..." />
+                      </div>
+
+                      <div class="input-wrapper">
+                        <span class="input-label">Supervisor</span>
+                        <select class="rv-supervisor">
+                          ${buildSupervisorSelectHtml(item.supervisor_id, item.manager_name)}
+                        </select>
+                      </div>
+
+                      <div class="input-wrapper">
+                        <span class="input-label">Article #</span>
+                        <input type="text" class="rv-article" value="${escapeHtml(item.article_number || "")}" placeholder="e.g. Art. 37" />
+                      </div>
+
+                      <div class="input-wrapper">
+                        <span class="input-label">Claim Amt ($)</span>
+                        <input type="number" step="0.01" class="rv-amt ${amtAlert}" value="${origAmt}" />
+                      </div>
+
+                      <div class="input-wrapper">
+                        <span class="input-label">Tracking ID</span>
+                        <div class="sys-id-display-box">${escapeHtml(tid)}</div>
+                      </div>
+
+                      <div class="input-wrapper">
+                        <span class="input-label">&nbsp;</span>
+                        <button type="button" class="btn-3d btn-delete" onclick="deleteGrievanceCard('${escapeHtml(tid)}', this)">🗑️ Delete</button>
+                      </div>
+
+                      <div class="input-wrapper">
+                        <span class="input-label">&nbsp;</span>
+                        <button type="button" class="btn-3d btn-approve" onclick="verifyAndApproveCard('${escapeHtml(tid)}', this)">✓ Verify &amp; Approve</button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="card-pdf-section">
+                    <span class="input-label" style="display: block; margin-bottom: 6px;">Scanned Document (Auto-Preview)</span>
+                    ${pdfSectionHtml}
+                  </div>
+                </div>
+              </div>`;
+          } else {
+            /* MODE 2: VERIFIED / PROCESSING WORKBENCH CARD (PDF ON CLICK VIA VIEW FILE) */
+            const settledAmtVal = item.amount_paid !== null && item.amount_paid !== undefined ? Number(item.amount_paid).toFixed(2) : "";
+            const settledDateVal = item.settled_date ? item.settled_date.split("T")[0] : "";
+            const showSettlementFields = isSettled ? "flex" : "none";
+
+            const timelineHtml = item.timeline_history
+              ? `<div style="margin-top: 12px; padding-top: 10px; border-top: 1px dashed #333; font-size: 12px; color: #b3b3b3; line-height: 1.5;">
+                   <b style="color: var(--accent); text-transform: uppercase; font-size: 10px; letter-spacing: 0.5px; display: block; margin-bottom: 4px;">Case Timeline History:</b>
+                   <div style="white-space: pre-wrap;">${escapeHtml(item.timeline_history)}</div>
+                 </div>`
+              : "";
+
+            const privateNotesHtml = item.notes_private
+              ? `<div style="margin-top: 10px; padding: 10px; background: #1a1a1a; border: 1px dashed #555; border-radius: 6px; font-size: 12px; color: #ccc; line-height: 1.5;">
+                   <b style="color: #ff9900; text-transform: uppercase; font-size: 10px; letter-spacing: 0.5px; display: block; margin-bottom: 4px;">🔒 Private Steward Ledger:</b>
+                   <div style="white-space: pre-wrap;">${escapeHtml(item.notes_private)}</div>
+                 </div>`
+              : "";
+
+            const summaryHtml = item.short_summary
+              ? `<div style="font-size: 12px; color: #bbb; margin-bottom: 10px;">${escapeHtml(item.short_summary)}</div>`
+              : "";
+
+            html += `
+              <div class="record-card ${isSettled ? "settled-card" : ""}" id="card-${escapeHtml(tid)}" data-orig-amt="${origAmt}">
+                <div class="card-top-row">
+                  <h4 class="ctr-name">${escapeHtml(empName)}</h4>
+                  <div class="ctr-meta">
+                    <span>${vDateDisplay}</span>
+                    <span>${escapeHtml(cleanMeta)}</span>
+                  </div>
+                  <div style="display: flex; align-items: center; gap: 8px;">
+                    <div class="ctr-amt">$${origAmt}</div>
+                    <button type="button" class="edit-btn" onclick="openEditModal('${escapeHtml(tid)}')" title="Edit Record" ${isSettled ? 'style="display:none;"' : ""}>✏️</button>
+                  </div>
+                </div>
+
+                <div style="display: flex; gap: 14px; font-size: 11px; color: var(--text-muted); font-weight: bold; text-transform: uppercase; margin-bottom: 10px; flex-wrap: wrap;">
+                  <span>ID: <span style="color: #bbb;">${escapeHtml(empId || "—")}</span></span>
+                  <span>Sys: <span style="color: #bbb;">${escapeHtml(tid)}</span></span>
+                  <span>Filed: <span style="color: #bbb;">${fDateDisplay}</span></span>
+                  <span>Supv: <span style="color: #bbb;">${escapeHtml(item.manager_name || "—")}</span></span>
+                  ${item.article_number ? `<span>Art: <span style="color: #bbb;">${escapeHtml(item.article_number)}</span></span>` : ""}
+                </div>
+
+                ${summaryHtml}
+
+                <div class="card-split-grid">
+                  <div class="input-wrapper">
+                    <span class="input-label">Action / Disposition</span>
+                    <input
+                      type="text"
+                      list="global-disposition-list"
+                      class="status-select"
+                      value="${escapeHtml(item.disposition || "")}"
+                      placeholder="Select or type..."
+                      oninput="handleDispositionChange('${escapeHtml(tid)}', this)"
+                      ${isSettled ? "disabled" : ""}
+                    />
+                    <input
+                      type="text"
+                      class="hold-reason-input"
+                      style="display: none;"
+                      placeholder="Type settlement terms or hold note..."
+                      maxlength="200"
+                    />
+                    <div style="display: flex; gap: 12px; margin-top: 8px; font-size: 10px; font-weight: bold; color: var(--text-muted);">
+                      <label style="display: flex; align-items: center; gap: 4px; cursor: pointer;">
+                        <input type="checkbox" class="chk-bofpi" ${item.bofpitic ? "checked" : ""} ${isSettled ? "disabled" : ""} style="width: 13px; height: 13px; accent-color: var(--accent);" />
+                        B.O.F.P.I.T.I.C.
+                      </label>
+                      <label style="display: flex; align-items: center; gap: 4px; cursor: pointer;">
+                        <input type="checkbox" class="chk-nps" ${item.nps ? "checked" : ""} ${isSettled ? "disabled" : ""} style="width: 13px; height: 13px; accent-color: var(--accent);" />
+                        N.P.S.
+                      </label>
+                    </div>
+                  </div>
+
+                  <div class="input-wrapper settlement-fields" style="display: ${showSettlementFields};">
+                    <span class="input-label">Date Settled</span>
+                    <input type="date" class="settled-date-input" value="${settledDateVal}" ${isSettled ? "disabled" : ""} />
+                  </div>
+
+                  <div class="input-wrapper settlement-fields" style="display: ${showSettlementFields};">
+                    <span class="input-label">Final Paid Amt ($)</span>
+                    <input type="number" step="0.01" class="final-amt-input" value="${settledAmtVal}" ${isSettled ? "disabled" : ""} />
+                  </div>
+
+                  <div class="input-wrapper">
+                    <span class="input-label">&nbsp;</span>
+                    <div style="display: flex; gap: 8px;">
+                      <button type="button" class="btn-3d btn-review" style="flex: 1;" onclick="openAuditDrawer('${escapeHtml(tid)}')">View File</button>
+                      ${
+                        isSettled
+                          ? `<button type="button" class="btn-3d" style="flex: 1.4; background: var(--accent); color: #111;" onclick="unlockSettledCard('${escapeHtml(tid)}')">Edit / Unlock</button>`
+                          : `<button type="button" class="btn-3d btn-settle" style="flex: 1.4;" onclick="commitDisposition('${escapeHtml(tid)}')">Submit Box</button>`
+                      }
+                    </div>
+                  </div>
+                </div>
+
+                <div class="input-wrapper" style="margin-top: 12px;">
+                  <span class="input-label">Steward Notes (Private)</span>
+                  <div style="display: flex; gap: 8px; margin-top: 4px;">
+                    <input type="text" class="worksheet-notes-input" placeholder="Append a private steward note..." style="flex: 1;" />
+                    <button type="button" class="btn-3d" style="width: 48px; flex-shrink: 0; background: #333; color: var(--accent); border: 1px solid #555; font-size: 16px;" onclick="saveQuickPrivateNote('${escapeHtml(tid)}', this)">💾</button>
+                  </div>
+                  ${privateNotesHtml}
+                </div>
+
+                ${timelineHtml}
+              </div>`;
+          }
+        });
+      }
+
+      display.innerHTML = html;
+      hydrateInlinePdfs();
     }
 
-    window.allowClaim = async function(trackingId, claimedAmt) {
-      const today = new Date().toISOString().slice(0, 10);
-      const res = await fetch(`${SUPABASE_URL}/rest/v1/grievances?building_id=eq.${BUILDING_ID}&tracking_id=eq.${trackingId}`, {
-        method: "PATCH",
+    /* INTAKE / NEEDS REVIEW HANDLERS */
+    function handleInlineRosterLookup(tid, inputElem) {
+      const card = document.getElementById(`card-${tid}`);
+      if (!card) return;
+      const typed = inputElem.value.trim().toLowerCase();
+      const match = masterRoster.find(
+        (m) => `${m.first_name || ""} ${m.last_name || ""}`.trim().toLowerCase() === typed
+      );
+      if (match) {
+        card.querySelector(".rv-empid").value = match.employee_id || "";
+      }
+    }
+
+    function toggleCardCustomSub(tid, selectElem) {
+      const card = document.getElementById(`card-${tid}`);
+      if (!card) return;
+      const custom = card.querySelector(".rv-custom-sub");
+      if (selectElem.value === "CUSTOM_OTHER") {
+        custom.style.display = "block";
+        custom.focus();
+      } else {
+        custom.style.display = "none";
+      }
+    }
+
+    async function verifyAndApproveCard(tid, btnElem) {
+      const card = document.getElementById(`card-${tid}`);
+      if (!card) return;
+
+      const fullName = card.querySelector(".rv-name").value.trim();
+      const empIdRaw = card.querySelector(".rv-empid").value.trim();
+      const empId = /^\d+$/.test(empIdRaw) && empIdRaw.length < 7 ? empIdRaw.padStart(7, "0") : empIdRaw;
+      const fDate = card.querySelector(".rv-fdate").value || null;
+      const vDate = card.querySelector(".rv-vdate").value || null;
+      const claimType = card.querySelector(".rv-type").value;
+      let subViol = card.querySelector(".rv-subtype").value;
+      if (subViol === "CUSTOM_OTHER") {
+        subViol = card.querySelector(".rv-custom-sub").value.trim();
+      }
+      const supVal = card.querySelector(".rv-supervisor").value;
+      const article = card.querySelector(".rv-article").value.trim() || null;
+      const amtClaimed = Number(card.querySelector(".rv-amt").value) || 0;
+
+      if (!empId) {
+        alert("Approval Blocked: Enter a valid Employee ID before verifying.");
+        return;
+      }
+
+      const rosterMember = masterRoster.find((m) => (m.employee_id || "").trim() === empId);
+      if (!rosterMember && masterRoster.length > 0) {
+        openNewMemberModal(tid, fullName, empId);
+        return;
+      }
+
+      const nameParts = fullName.split(/\s+/);
+      const firstName = rosterMember?.first_name || nameParts[0] || "";
+      const lastName = rosterMember?.last_name || nameParts.slice(1).join(" ") || "";
+
+      let supervisorId = null;
+      let managerName = null;
+      if (supVal && !supVal.startsWith("RAW:")) {
+        const supObj = activeSupervisors.find((s) => s.supervisor_id === supVal);
+        supervisorId = supVal;
+        managerName = supObj?.name || null;
+      } else if (supVal.startsWith("RAW:")) {
+        managerName = supVal.slice(4);
+      }
+
+      const originalItem = allGrievances.find((g) => g.tracking_id === tid);
+      lastUndoSnapshot = originalItem ? { ...originalItem } : null;
+
+      btnElem.disabled = true;
+      btnElem.textContent = "↻ Saving...";
+
+      const patchBody = {
+        member_id: rosterMember?.member_id || null,
+        employee_id: empId,
+        first_name: firstName,
+        last_name: lastName,
+        file_date: fDate,
+        violation_date: vDate,
+        claim_type: claimType,
+        sub_violation: subViol || null,
+        supervisor_id: supervisorId,
+        manager_name: managerName,
+        article_number: article,
+        amount_claimed: amtClaimed,
+        needs_review: false,
+        steward_verified: true,
+        audit_reasons: [],
+      };
+
+      const res = await fetch(
+        `${SUPABASE_URL}/rest/v1/grievances?building_id=eq.${BUILDING_ID}&tracking_id=eq.${encodeURIComponent(tid)}`,
+        {
+          method: "PATCH",
+          headers: restHeaders(),
+          body: JSON.stringify(patchBody),
+        }
+      );
+
+      if (!res.ok) {
+        alert(`Failed to verify record (${res.status})`);
+        btnElem.disabled = false;
+        btnElem.textContent = "✓ Verify & Approve";
+        return;
+      }
+
+      const updatedRows = await res.json();
+      if (updatedRows[0]) {
+        const idx = allGrievances.findIndex((g) => g.tracking_id === tid);
+        if (idx >= 0) allGrievances[idx] = updatedRows[0];
+      }
+
+      applyFilters();
+      showUndoToast(tid);
+    }
+
+    function showUndoToast(tid) {
+      clearTimeout(undoTimer);
+      let toast = document.getElementById("undo-toast-banner");
+      if (!toast) {
+        toast = document.createElement("div");
+        toast.id = "undo-toast-banner";
+        toast.style.cssText =
+          "position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#222;border:1px solid var(--accent);padding:12px 22px;border-radius:8px;display:flex;align-items:center;gap:18px;z-index:9999;box-shadow:0 8px 24px rgba(0,0,0,0.7);font-size:14px;font-weight:bold;";
+        document.body.appendChild(toast);
+      }
+      toast.innerHTML = `
+        <span style="color:#fff;">Verified &amp; Moved to Docket</span>
+        <button type="button" onclick="undoLastVerify()" style="background:transparent;border:none;color:var(--accent);font-weight:900;text-transform:uppercase;cursor:pointer;font-size:14px;">↩ Undo</button>
+      `;
+      toast.style.display = "flex";
+      undoTimer = setTimeout(() => {
+        toast.style.display = "none";
+        lastUndoSnapshot = null;
+      }, 6000);
+    }
+
+    async function undoLastVerify() {
+      if (!lastUndoSnapshot) return;
+      const snap = lastUndoSnapshot;
+      lastUndoSnapshot = null;
+      clearTimeout(undoTimer);
+      const toast = document.getElementById("undo-toast-banner");
+      if (toast) toast.style.display = "none";
+
+      const res = await fetch(
+        `${SUPABASE_URL}/rest/v1/grievances?building_id=eq.${BUILDING_ID}&tracking_id=eq.${encodeURIComponent(snap.tracking_id)}`,
+        {
+          method: "PATCH",
+          headers: restHeaders(),
+          body: JSON.stringify({
+            needs_review: true,
+            steward_verified: false,
+            audit_reasons: snap.audit_reasons || ["Restored to review"],
+          }),
+        }
+      );
+      if (res.ok) {
+        const rows = await res.json();
+        if (rows[0]) {
+          const idx = allGrievances.findIndex((g) => g.tracking_id === snap.tracking_id);
+          if (idx >= 0) allGrievances[idx] = rows[0];
+        }
+        applyFilters();
+      }
+    }
+
+    async function deleteGrievanceCard(tid, btnElem) {
+      if (!confirm("Permanently delete this grievance record? This cannot be undone.")) return;
+      btnElem.disabled = true;
+      btnElem.textContent = "⏳";
+
+      const res = await fetch(
+        `${SUPABASE_URL}/rest/v1/grievances?building_id=eq.${BUILDING_ID}&tracking_id=eq.${encodeURIComponent(tid)}`,
+        { method: "DELETE", headers: restHeaders("return=minimal") }
+      );
+
+      if (res.ok) {
+        allGrievances = allGrievances.filter((g) => g.tracking_id !== tid);
+        applyFilters();
+      } else {
+        alert("Delete failed.");
+        btnElem.disabled = false;
+        btnElem.textContent = "🗑️ Delete";
+      }
+    }
+
+    /* VERIFIED CARD DISPOSITION / SETTLEMENT WORKFLOW */
+    function isHoldDisposition(text) {
+      const lower = text.toLowerCase();
+      return lower.includes("hold") || lower.includes("step") || lower.includes("panel") || lower.includes("arbitration");
+    }
+
+    function isNegotiatedSettlement(text) {
+      const lower = text.toLowerCase();
+      return lower.includes("settled") && lower !== "claim allowed";
+    }
+
+    function handleDispositionChange(tid, inputElem) {
+      const card = document.getElementById(`card-${tid}`);
+      if (!card) return;
+      const val = inputElem.value.trim();
+      const origAmt = card.getAttribute("data-orig-amt") || "0.00";
+      const fields = card.querySelectorAll(".settlement-fields");
+      const dateInput = card.querySelector(".settled-date-input");
+      const paidInput = card.querySelector(".final-amt-input");
+      const noteInput = card.querySelector(".hold-reason-input");
+
+      if (!val) {
+        fields.forEach((f) => (f.style.display = "none"));
+        noteInput.style.display = "none";
+        return;
+      }
+
+      if (isHoldDisposition(val)) {
+        fields.forEach((f) => (f.style.display = "none"));
+        noteInput.style.display = "block";
+        noteInput.placeholder = "Type hold / escalation note (case stays open)...";
+        return;
+      }
+
+      fields.forEach((f) => (f.style.display = "flex"));
+      if (!dateInput.value) dateInput.value = getTodayIso();
+
+      if (val.toLowerCase() === "claim allowed") {
+        paidInput.value = origAmt;
+        noteInput.style.display = "none";
+      } else if (val.toLowerCase() === "settled for half") {
+        paidInput.value = (Number(origAmt) / 2).toFixed(2);
+        noteInput.style.display = "block";
+        noteInput.placeholder = "Type settlement terms...";
+      } else if (isNegotiatedSettlement(val)) {
+        noteInput.style.display = "block";
+        noteInput.placeholder = "REQUIRED: Type final settlement terms...";
+      } else {
+        paidInput.value = "0.00";
+        noteInput.style.display = "none";
+      }
+    }
+
+    function commitDisposition(tid) {
+      const card = document.getElementById(`card-${tid}`);
+      if (!card) return;
+      const statusText = card.querySelector(".status-select").value.trim();
+      const noteText = card.querySelector(".hold-reason-input").value.trim();
+
+      if (!statusText) {
+        alert("Select or type an Action / Disposition first.");
+        return;
+      }
+
+      if (isNegotiatedSettlement(statusText) && !noteText) {
+        const modal = document.getElementById("note-modal-overlay");
+        modal.style.display = "flex";
+        document.getElementById("btn-note-yes").onclick = () => {
+          modal.style.display = "none";
+          executeDispositionPatch(tid, statusText, noteText);
+        };
+        document.getElementById("btn-note-no").onclick = () => {
+          modal.style.display = "none";
+        };
+        return;
+      }
+
+      executeDispositionPatch(tid, statusText, noteText);
+    }
+
+    async function executeDispositionPatch(tid, statusText, noteText) {
+      const card = document.getElementById(`card-${tid}`);
+      const item = allGrievances.find((g) => g.tracking_id === tid);
+      if (!card || !item) return;
+
+      const bofpitic = card.querySelector(".chk-bofpi").checked;
+      const nps = card.querySelector(".chk-nps").checked;
+      const privateNoteDraft = card.querySelector(".worksheet-notes-input").value.trim();
+      const stamp = `${currentStewardName} (${new Date().toLocaleDateString("en-US")})`;
+
+      let updatedTimeline = item.timeline_history || "";
+      const timelineEntry = `[${stamp}] ${statusText}${noteText ? ` — ${noteText}` : ""}`;
+      updatedTimeline = updatedTimeline ? `${timelineEntry}\n${updatedTimeline}` : timelineEntry;
+
+      let updatedPrivate = item.notes_private || "";
+      if (privateNoteDraft) {
+        const privEntry = `[${stamp}] ${privateNoteDraft}`;
+        updatedPrivate = updatedPrivate ? `${privEntry}\n${updatedPrivate}` : privEntry;
+      }
+
+      const holdOnly = isHoldDisposition(statusText);
+      const settledDate = holdOnly ? null : card.querySelector(".settled-date-input").value || getTodayIso();
+      const paidAmt = holdOnly ? 0 : Number(card.querySelector(".final-amt-input").value) || 0;
+
+      const patchBody = {
+        disposition: holdOnly ? null : statusText,
+        settled_date: settledDate,
+        amount_paid: paidAmt,
+        notes_public: noteText || item.notes_public || null,
+        timeline_history: updatedTimeline,
+        notes_private: updatedPrivate || null,
+        bofpitic,
+        nps,
+        steward_verified: true,
+        needs_review: false,
+      };
+
+      const res = await fetch(
+        `${SUPABASE_URL}/rest/v1/grievances?building_id=eq.${BUILDING_ID}&tracking_id=eq.${encodeURIComponent(tid)}`,
+        {
+          method: "PATCH",
+          headers: restHeaders(),
+          body: JSON.stringify(patchBody),
+        }
+      );
+
+      if (!res.ok) {
+        alert(`Failed to update case (${res.status})`);
+        return;
+      }
+
+      const rows = await res.json();
+      if (rows[0]) {
+        const idx = allGrievances.findIndex((g) => g.tracking_id === tid);
+        if (idx >= 0) allGrievances[idx] = rows[0];
+      }
+      applyFilters();
+    }
+
+    async function unlockSettledCard(tid) {
+      const res = await fetch(
+        `${SUPABASE_URL}/rest/v1/grievances?building_id=eq.${BUILDING_ID}&tracking_id=eq.${encodeURIComponent(tid)}`,
+        {
+          method: "PATCH",
+          headers: restHeaders(),
+          body: JSON.stringify({
+            disposition: null,
+            settled_date: null,
+          }),
+        }
+      );
+      if (res.ok) {
+        const rows = await res.json();
+        if (rows[0]) {
+          const idx = allGrievances.findIndex((g) => g.tracking_id === tid);
+          if (idx >= 0) allGrievances[idx] = rows[0];
+        }
+        applyFilters();
+      }
+    }
+
+    async function saveQuickPrivateNote(tid, btnElem) {
+      const card = document.getElementById(`card-${tid}`);
+      const item = allGrievances.find((g) => g.tracking_id === tid);
+      if (!card || !item) return;
+
+      const input = card.querySelector(".worksheet-notes-input");
+      const text = input.value.trim();
+      if (!text) return;
+
+      const stamp = `${currentStewardName} (${new Date().toLocaleDateString("en-US")})`;
+      const entry = `[${stamp}] ${text}`;
+      const combined = item.notes_private ? `${entry}\n${item.notes_private}` : entry;
+
+      btnElem.disabled = true;
+      btnElem.textContent = "⏳";
+
+      const res = await fetch(
+        `${SUPABASE_URL}/rest/v1/grievances?building_id=eq.${BUILDING_ID}&tracking_id=eq.${encodeURIComponent(tid)}`,
+        {
+          method: "PATCH",
+          headers: restHeaders(),
+          body: JSON.stringify({ notes_private: combined }),
+        }
+      );
+
+      if (res.ok) {
+        const rows = await res.json();
+        if (rows[0]) {
+          const idx = allGrievances.findIndex((g) => g.tracking_id === tid);
+          if (idx >= 0) allGrievances[idx] = rows[0];
+        }
+        applyFilters();
+      } else {
+        alert("Failed to save note.");
+        btnElem.disabled = false;
+        btnElem.textContent = "💾";
+      }
+    }
+
+    /* SLIDE-OVER PDF / CASE VAULT DRAWER (ON CLICK FOR VERIFIED CARDS) */
+    async function openAuditDrawer(tid) {
+      const item = allGrievances.find((g) => g.tracking_id === tid);
+      if (!item) return;
+
+      document.getElementById("drawer-title").textContent = `Case Vault: ${tid}`;
+      const container = document.getElementById("drawer-main-content");
+      container.innerHTML = `<div style="padding:20px;color:var(--text-muted);font-weight:bold;">↻ Loading document &amp; narrative...</div>`;
+      document.getElementById("side-drawer").classList.add("open");
+
+      const signedUrl = await getSignedPdfUrl(item.pdf_storage_path);
+      const isImg = item.pdf_storage_path && /\.(png|jpe?g|webp)$/i.test(item.pdf_storage_path);
+
+      const mediaHtml = signedUrl
+        ? isImg
+          ? `<img src="${signedUrl}" style="width:100%;max-height:70vh;object-fit:contain;border-radius:6px;border:1px solid #333;margin-top:10px;" />`
+          : `<iframe src="${signedUrl}" class="pdf-frame" frameborder="0"></iframe>`
+        : `<div class="missing-pdf-box" style="margin-top:10px;">No PDF/image file stored for this record.</div>`;
+
+      container.innerHTML = `
+        <div style="background:#222;padding:12px;border-radius:6px;border:1px solid var(--border);margin-bottom:14px;font-size:13px;line-height:1.5;">
+          <p><b>Driver:</b> ${escapeHtml(`${item.first_name || ""} ${item.last_name || ""}`.trim())} (${escapeHtml(item.employee_id || "—")})</p>
+          <p><b>Filed:</b> ${formatToUsDate(item.file_date || "N/A")} &nbsp;|&nbsp; <b>Violation:</b> ${formatToUsDate(item.violation_date || "N/A")}</p>
+          <p><b>Supervisor:</b> ${escapeHtml(item.manager_name || "—")} &nbsp;|&nbsp; <b>Article:</b> ${escapeHtml(item.article_number || "—")}</p>
+          ${item.grievance_body ? `<p style="margin-top:8px;padding-top:8px;border-top:1px dashed #444;white-space:pre-wrap;"><b>Complaint:</b> ${escapeHtml(item.grievance_body)}</p>` : ""}
+        </div>
+        <label class="input-label">Scanned Evidence Document</label>
+        ${mediaHtml}
+      `;
+    }
+
+    function closeDrawer() {
+      document.getElementById("side-drawer").classList.remove("open");
+    }
+
+    /* EDIT MODAL FOR VERIFIED CARDS */
+    function openEditModal(tid) {
+      const item = allGrievances.find((g) => g.tracking_id === tid);
+      if (!item) return;
+
+      document.getElementById("edit-tracking-id").value = tid;
+      document.getElementById("edit-gr-fullname").value =
+        `${item.first_name || ""} ${item.last_name || ""}`.trim() || item.raw_ocr_name || "";
+      document.getElementById("edit-gr-empid").value = item.employee_id || "";
+      document.getElementById("edit-gr-amount").value = Number(item.amount_claimed || 0).toFixed(2);
+      document.getElementById("edit-gr-vdate").value = item.violation_date ? item.violation_date.split("T")[0] : "";
+      document.getElementById("edit-gr-fdate").value = item.file_date ? item.file_date.split("T")[0] : "";
+      document.getElementById("edit-gr-vtype").value = item.claim_type || "Other";
+      document.getElementById("edit-gr-article").value = item.article_number || "";
+      document.getElementById("edit-gr-steward").value = item.steward_of_record || "K_Owens";
+
+      const subSel = document.getElementById("edit-gr-subtype");
+      const customSub = document.getElementById("edit-gr-custom-subtype");
+      const stdSubs = Array.from(subSel.options).map((o) => o.value);
+      if (item.sub_violation && !stdSubs.includes(item.sub_violation)) {
+        subSel.value = "CUSTOM_OTHER";
+        customSub.style.display = "block";
+        customSub.value = item.sub_violation;
+      } else {
+        subSel.value = item.sub_violation || "";
+        customSub.style.display = "none";
+        customSub.value = "";
+      }
+
+      const supSel = document.getElementById("edit-gr-supervisor");
+      if (item.supervisor_id) {
+        supSel.value = item.supervisor_id;
+      } else if (item.manager_name) {
+        const match = activeSupervisors.find((s) => s.name.toLowerCase() === item.manager_name.trim().toLowerCase());
+        supSel.value = match ? match.supervisor_id : "";
+      } else {
+        supSel.value = "";
+      }
+
+      document.getElementById("edit-modal-overlay").style.display = "flex";
+    }
+
+    function closeEditModal() {
+      document.getElementById("edit-modal-overlay").style.display = "none";
+    }
+
+    function toggleCustomSubInput(selId, inputId) {
+      const sel = document.getElementById(selId);
+      const inp = document.getElementById(inputId);
+      if (sel.value === "CUSTOM_OTHER") {
+        inp.style.display = "block";
+        inp.focus();
+      } else {
+        inp.style.display = "none";
+      }
+    }
+
+    function handleModalRosterSelection(inputElem) {
+      const typed = inputElem.value.trim().toLowerCase();
+      const match = masterRoster.find(
+        (m) => `${m.first_name || ""} ${m.last_name || ""}`.trim().toLowerCase() === typed
+      );
+      if (match) {
+        document.getElementById("edit-gr-empid").value = match.employee_id || "";
+      }
+    }
+
+    async function saveModalEdits() {
+      const tid = document.getElementById("edit-tracking-id").value;
+      const fullName = document.getElementById("edit-gr-fullname").value.trim();
+      const empIdRaw = document.getElementById("edit-gr-empid").value.trim();
+      const empId = /^\d+$/.test(empIdRaw) && empIdRaw.length < 7 ? empIdRaw.padStart(7, "0") : empIdRaw;
+
+      if (!fullName || !empId) {
+        alert("Member Name and Driver ID are required.");
+        return;
+      }
+
+      const parts = fullName.split(/\s+/);
+      const firstName = parts[0] || "";
+      const lastName = parts.slice(1).join(" ") || "";
+      let subViol = document.getElementById("edit-gr-subtype").value;
+      if (subViol === "CUSTOM_OTHER") {
+        subViol = document.getElementById("edit-gr-custom-subtype").value.trim();
+      }
+
+      const supId = document.getElementById("edit-gr-supervisor").value || null;
+      const supObj = activeSupervisors.find((s) => s.supervisor_id === supId);
+      const rosterMember = masterRoster.find((m) => (m.employee_id || "").trim() === empId);
+
+      const btn = document.getElementById("btn-save-gr");
+      btn.disabled = true;
+      btn.textContent = "⏳ Saving...";
+
+      const res = await fetch(
+        `${SUPABASE_URL}/rest/v1/grievances?building_id=eq.${BUILDING_ID}&tracking_id=eq.${encodeURIComponent(tid)}`,
+        {
+          method: "PATCH",
+          headers: restHeaders(),
+          body: JSON.stringify({
+            member_id: rosterMember?.member_id || null,
+            employee_id: empId,
+            first_name: firstName,
+            last_name: lastName,
+            amount_claimed: Number(document.getElementById("edit-gr-amount").value) || 0,
+            violation_date: document.getElementById("edit-gr-vdate").value || null,
+            file_date: document.getElementById("edit-gr-fdate").value || null,
+            claim_type: document.getElementById("edit-gr-vtype").value,
+            sub_violation: subViol || null,
+            supervisor_id: supId,
+            manager_name: supObj?.name || null,
+            article_number: document.getElementById("edit-gr-article").value.trim() || null,
+            steward_of_record: document.getElementById("edit-gr-steward").value,
+          }),
+        }
+      );
+
+      btn.disabled = false;
+      btn.textContent = "💾 Save";
+
+      if (res.ok) {
+        const rows = await res.json();
+        if (rows[0]) {
+          const idx = allGrievances.findIndex((g) => g.tracking_id === tid);
+          if (idx >= 0) allGrievances[idx] = rows[0];
+        }
+        closeEditModal();
+        applyFilters();
+      } else {
+        alert(`Save failed (${res.status})`);
+      }
+    }
+
+    async function deleteGrievanceFromModal() {
+      const tid = document.getElementById("edit-tracking-id").value;
+      if (!confirm("Permanently delete this grievance record?")) return;
+
+      const res = await fetch(
+        `${SUPABASE_URL}/rest/v1/grievances?building_id=eq.${BUILDING_ID}&tracking_id=eq.${encodeURIComponent(tid)}`,
+        { method: "DELETE", headers: restHeaders("return=minimal") }
+      );
+
+      if (res.ok) {
+        allGrievances = allGrievances.filter((g) => g.tracking_id !== tid);
+        closeEditModal();
+        applyFilters();
+      } else {
+        alert("Delete failed.");
+      }
+    }
+
+    /* ADD MISSING MEMBER MODAL */
+    function openNewMemberModal(tid, fullName, empId) {
+      document.getElementById("pending-approve-tracking-id").value = tid;
+      const parts = (fullName || "").trim().split(/\s+/);
+      document.getElementById("add-fname").value = parts[0] || "";
+      document.getElementById("add-lname").value = parts.slice(1).join(" ") || "";
+      document.getElementById("add-empid").value = empId || "";
+      document.getElementById("new-member-modal-overlay").style.display = "flex";
+    }
+
+    function closeNewMemberModal() {
+      document.getElementById("new-member-modal-overlay").style.display = "none";
+    }
+
+    async function saveNewMemberToRoster() {
+      const firstName = document.getElementById("add-fname").value.trim();
+      const lastName = document.getElementById("add-lname").value.trim();
+      const empIdRaw = document.getElementById("add-empid").value.trim();
+      const empId = /^\d+$/.test(empIdRaw) && empIdRaw.length < 7 ? empIdRaw.padStart(7, "0") : empIdRaw;
+
+      if (!firstName || !lastName || !empId) {
+        alert("First Name, Last Name, and Employee ID are required.");
+        return;
+      }
+
+      const btn = document.getElementById("btn-save-new-member");
+      btn.disabled = true;
+      btn.textContent = "⏳ Saving...";
+
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/members`, {
+        method: "POST",
         headers: restHeaders(),
         body: JSON.stringify({
-          disposition: "Claim Allowed",
-          settled_date: today,
-          amount_paid: claimedAmt,
-          needs_review: false,
-          steward_verified: true,
+          building_id: BUILDING_ID,
+          employee_id: empId,
+          first_name: firstName,
+          last_name: lastName,
+          phone: document.getElementById("add-phone").value.trim() || null,
+          work_group: document.getElementById("add-workgroup").value,
+          ft_pt: document.getElementById("add-ftpt").value,
+          is_active: true,
         }),
       });
-      if (res.ok) await loadGrievances();
-    };
 
-    window.settlePartial = async function(trackingId) {
-      const paidRaw = prompt("Enter agreed amount paid ($):", "0.00");
-      if (paidRaw === null) return;
-      const note = prompt("Enter settlement note (e.g. Settled for half):");
-      if (!note) return;
+      btn.disabled = false;
+      btn.textContent = "💾 Save to Roster";
 
-      const today = new Date().toISOString().slice(0, 10);
-      const res = await fetch(`${SUPABASE_URL}/rest/v1/grievances?building_id=eq.${BUILDING_ID}&tracking_id=eq.${trackingId}`, {
-        method: "PATCH",
-        headers: restHeaders(),
-        body: JSON.stringify({
-          disposition: "Settled",
-          settled_date: today,
-          amount_paid: Number(paidRaw) || 0,
-          notes_public: note,
-          needs_review: false,
-          steward_verified: true,
-        }),
-      });
-      if (res.ok) await loadGrievances();
-    };
+      if (!res.ok) {
+        alert(`Failed to add member (${res.status})`);
+        return;
+      }
 
+      const inserted = await res.json();
+      if (inserted[0]) {
+        masterRoster.push(inserted[0]);
+        populateRosterDatalist();
+      }
+      closeNewMemberModal();
+      alert("Member added to roster! Tap Verify & Approve again.");
+    }
+
+    /* MULTI-FILE BATCH SCANNER */
     document.getElementById("scanForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const banner = document.getElementById("scanBanner");
@@ -599,7 +2555,7 @@
 
       const stewardCode = document.getElementById("stewardCode").value;
       btn.disabled = true;
-      banner.className = "banner";
+      banner.className = "scan-banner";
 
       let loggedCount = 0;
       let flaggedCount = 0;
@@ -608,7 +2564,8 @@
       try {
         for (let i = 0; i < files.length; i++) {
           const file = files[i];
-          showBanner(banner, `Scanning ${i + 1} of ${files.length}: ${file.name}...`, "ok");
+          banner.textContent = `↻ Scanning ${i + 1} of ${files.length}: ${file.name}...`;
+          banner.className = "scan-banner show ok";
 
           try {
             const fd = new FormData();
@@ -633,25 +2590,81 @@
         }
 
         fileInput.value = "";
-        await loadGrievances();
+        await refreshAllData();
 
-        const summary = `Batch complete: ${loggedCount} of ${files.length} logged` +
+        banner.textContent =
+          `Batch complete: ${loggedCount} of ${files.length} logged` +
           (flaggedCount ? ` (${flaggedCount} flagged for review)` : "") +
           (errors.length ? ` • ${errors.length} failed: ${errors.join(" | ")}` : ".");
-
-        showBanner(banner, summary, errors.length || flaggedCount ? "err" : "ok");
+        banner.className = `scan-banner show ${errors.length || flaggedCount ? "err" : "ok"}`;
       } finally {
         btn.disabled = false;
       }
     });
 
-    document.getElementById("refreshBtn").addEventListener("click", loadGrievances);
-    document.getElementById("searchInput").addEventListener("input", renderTable);
-    document.getElementById("statusFilter").addEventListener("change", renderTable);
+    /* PRINT BOARDROOM LAYOUT */
+    function generatePrintLayout() {
+      toggleSettingsMenu();
+      if (!filteredGrievances.length) {
+        alert("Nothing to print in the current filtered view.");
+        return;
+      }
 
-    loadGrievances().catch((err) => {
-      document.getElementById("docketBody").innerHTML = `<tr><td colspan="6">${err.message}</td></tr>`;
-    });
+      let html = `
+        <div class="print-header">Local 710 Grievance Docket — Active Board</div>
+        <div class="print-meta">Generated: ${new Date().toLocaleString("en-US")} | Cases: ${filteredGrievances.length}</div>
+        <table class="print-table">
+          <thead>
+            <tr>
+              <th style="width:16%;">Member Name</th>
+              <th style="width:9%;">File Date</th>
+              <th style="width:9%;">Viol. Date</th>
+              <th style="width:14%;">Type / Article</th>
+              <th style="width:10%;">Steward</th>
+              <th style="width:9%;">Claimed $</th>
+              <th style="width:33%;">Status &amp; Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+      `;
+
+      filteredGrievances.forEach((item) => {
+        const empName = `${item.first_name || ""} ${item.last_name || ""}`.trim() || item.raw_ocr_name || "Unknown";
+        const fDate = formatToUsDate(item.file_date || "N/A");
+        const vDate = formatToUsDate(item.violation_date || "N/A");
+        const typeStr = [item.claim_type, item.sub_violation, item.article_number].filter(Boolean).join(" • ");
+        const origAmt = Number(item.amount_claimed || 0).toFixed(2);
+        const paidAmt = Number(item.amount_paid || 0).toFixed(2);
+
+        let statusLine = "";
+        if (item.disposition) {
+          statusLine += `<strong>${escapeHtml(item.disposition)}</strong>`;
+          if (item.settled_date) statusLine += ` (${formatToUsDate(item.settled_date)})`;
+          statusLine += ` — Paid $${paidAmt}<br/>`;
+        } else if (item.needs_review) {
+          statusLine += `<strong>NEEDS REVIEW</strong><br/>`;
+        }
+        if (item.timeline_history) statusLine += `${escapeHtml(item.timeline_history)}<br/>`;
+        if (item.notes_private) statusLine += `<em>Private: ${escapeHtml(item.notes_private)}</em>`;
+
+        html += `
+          <tr>
+            <td><strong>${escapeHtml(empName)}</strong><br/>ID: ${escapeHtml(item.employee_id || "—")}</td>
+            <td>${fDate}</td>
+            <td>${vDate}</td>
+            <td>${escapeHtml(typeStr || "—")}</td>
+            <td>${escapeHtml(item.steward_of_record || "—")}</td>
+            <td><strong>$${origAmt}</strong></td>
+            <td style="font-size:10px;white-space:pre-wrap;line-height:1.3;">${statusLine}</td>
+          </tr>`;
+      });
+
+      html += `</tbody></table>`;
+      document.getElementById("print-section").innerHTML = html;
+      window.print();
+    }
+
+    refreshAllData();
   </script>
 </body>
 </html>
