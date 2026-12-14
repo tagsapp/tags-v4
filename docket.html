@@ -318,8 +318,8 @@
         <h2>Scan Grievance (PDF / Photo)</h2>
         <form id="scanForm">
           <div class="field">
-            <label for="scanFile">Grievance PDF or Image</label>
-            <input id="scanFile" type="file" accept=".pdf,image/jpeg,image/png,image/webp" required />
+            <label for="scanFile">Grievance PDFs or Images (Multiple Allowed)</label>
+            <input id="scanFile" type="file" accept=".pdf,image/jpeg,image/png,image/webp" multiple required />
           </div>
           <div class="field">
             <label for="stewardCode">Steward of Record</label>
@@ -389,7 +389,6 @@
   </div>
 
   <script>
-
     const PROJECT_REF = "yojbwzyrbcsbguouqucj";
     const SUPABASE_URL = `https://${PROJECT_REF}.supabase.co`;
     const SCAN_URL = `${SUPABASE_URL}/functions/v1/scan-grievance`;
@@ -595,35 +594,52 @@
       const banner = document.getElementById("scanBanner");
       const btn = document.getElementById("scanSubmit");
       const fileInput = document.getElementById("scanFile");
-      if (!fileInput.files.length) return;
+      const files = Array.from(fileInput.files || []);
+      if (!files.length) return;
 
+      const stewardCode = document.getElementById("stewardCode").value;
       btn.disabled = true;
       banner.className = "banner";
+
+      let loggedCount = 0;
+      let flaggedCount = 0;
+      const errors = [];
+
       try {
-        const fd = new FormData();
-        fd.append("file", fileInput.files[0]);
-        fd.append("building_id", BUILDING_ID);
-        fd.append("steward_of_record", document.getElementById("stewardCode").value);
-        if (currentMember?.member_id) {
-          fd.append("assigned_steward_id", currentMember.member_id);
+        for (let i = 0; i < files.length; i++) {
+          const file = files[i];
+          showBanner(banner, `Scanning ${i + 1} of ${files.length}: ${file.name}...`, "ok");
+
+          try {
+            const fd = new FormData();
+            fd.append("file", file);
+            fd.append("building_id", BUILDING_ID);
+            fd.append("steward_of_record", stewardCode);
+            if (currentMember?.member_id) {
+              fd.append("assigned_steward_id", currentMember.member_id);
+            }
+
+            const res = await fetch(SCAN_URL, { method: "POST", body: fd });
+            const data = await res.json();
+            if (!res.ok || data.error) {
+              throw new Error(data.error || `Scan failed (${res.status})`);
+            }
+
+            loggedCount += 1;
+            if (data.grievance?.needs_review) flaggedCount += 1;
+          } catch (fileErr) {
+            errors.push(`${file.name}: ${fileErr.message}`);
+          }
         }
 
-        const res = await fetch(SCAN_URL, { method: "POST", body: fd });
-        const data = await res.json();
-        if (!res.ok || data.error) {
-          throw new Error(data.error || `Scan failed (${res.status})`);
-        }
-
-        const g = data.grievance;
-        showBanner(
-          banner,
-          `Logged ${g.tracking_id} for ${g.first_name || ""} ${g.last_name || ""}${g.needs_review ? " — Flagged for review." : " — Clean scan."}`,
-          g.needs_review ? "err" : "ok"
-        );
         fileInput.value = "";
         await loadGrievances();
-      } catch (err) {
-        showBanner(banner, err.message, "err");
+
+        const summary = `Batch complete: ${loggedCount} of ${files.length} logged` +
+          (flaggedCount ? ` (${flaggedCount} flagged for review)` : "") +
+          (errors.length ? ` • ${errors.length} failed: ${errors.join(" | ")}` : ".");
+
+        showBanner(banner, summary, errors.length || flaggedCount ? "err" : "ok");
       } finally {
         btn.disabled = false;
       }
