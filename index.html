@@ -1,0 +1,55 @@
+<script>
+  const AUTH_GATEWAY_URL = "https://yojbwzyrbcsbguouqucj.supabase.co/functions/v1/auth-gateway";
+  const DEFAULT_BUILDING_ID = "11111111-1111-4111-8111-111111111710";
+
+  async function callAuthGateway(payload) {
+    const res = await fetch(AUTH_GATEWAY_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ building_id: DEFAULT_BUILDING_ID, ...payload }),
+    });
+    const data = await res.json();
+    if (!res.ok || data.error) {
+      throw new Error(data.error || `Request failed (${res.status})`);
+    }
+    return data;
+  }
+
+  // 1. Standard Sign-In (Employee ID + 4-digit PIN)
+  async function loginWithPin(employeeId, pin) {
+    const data = await callAuthGateway({ action: "login", employee_id: employeeId, pin });
+    localStorage.setItem("tags_v4_member", JSON.stringify(data.member));
+    return data.member;
+  }
+
+  // 2. Self-Serve Activation / PIN Reset -> Opens native SMS app with single link
+  async function requestPinActivation(employeeId, pin, requestType = "claim") {
+    const data = await callAuthGateway({
+      action: "request_activation",
+      employee_id: employeeId,
+      pin,
+      request_type: requestType,
+    });
+    if (data.steward_phone) {
+      const smsHref = `sms:${data.steward_phone}?body=${encodeURIComponent(data.sms_body)}`;
+      window.location.href = smsHref;
+    }
+    return data;
+  }
+
+  // 3. Member Claims Steward Invite Link (?claim=710-...)
+  async function claimStewardInvite(claimToken, pin) {
+    return await callAuthGateway({ action: "claim_invite", claim_token: claimToken, pin });
+  }
+
+  // 4. Steward Approves or Denies (?approve=REQ-...) & Saves Caller-ID Phone
+  async function reviewActivationRequest(requestCode, decision, phoneNumber, reviewerMemberId) {
+    return await callAuthGateway({
+      action: "review_request",
+      request_code: requestCode,
+      decision, // "approve" or "deny"
+      phone_number: phoneNumber || null,
+      reviewer_member_id: reviewerMemberId || null,
+    });
+  }
+</script>
