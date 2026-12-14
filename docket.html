@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TAGS v4.0 — Steward Grievance Docket &amp; Scanner</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --card: #131a26;
+      --card-2: #192232;
+      --border: #263248;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-ink: #06131d;
+      --ok: #22c55e;
+      --warn: #eab308;
+      --err: #ef4444;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #172338 0%, var(--bg) 55%);
+      color: var(--text);
+      padding: 18px;
+    }
+
+    .wrap {
+      max-width: 1080px;
+      margin: 0 auto;
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 18px;
+      margin-bottom: 16px;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .brand-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+
+    .pill {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--accent);
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn, a.btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 9px 14px;
+      border-radius: 9px;
+      border: 1px solid transparent;
+      font-size: 0.88rem;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: var(--accent-ink);
+    }
+
+    .btn-ghost {
+      background: var(--card-2);
+      color: var(--text);
+      border-color: var(--border);
+    }
+
+    .btn-ok {
+      background: rgba(34, 197, 94, 0.16);
+      color: #86efac;
+      border-color: rgba(34, 197, 94, 0.4);
+    }
+
+    .btn-warn {
+      background: rgba(234, 179, 8, 0.16);
+      color: #fde047;
+      border-color: rgba(234, 179, 8, 0.4);
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+    }
+
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 1rem;
+    }
+
+    .field {
+      margin-bottom: 12px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.92rem;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .stat-box {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+    }
+
+    .stat-label {
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .stat-val {
+      font-size: 1.25rem;
+      font-weight: 700;
+      margin-top: 4px;
+    }
+
+    .flagged-box {
+      background: rgba(234, 179, 8, 0.1);
+      border: 1px solid rgba(234, 179, 8, 0.45);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+      display: none;
+    }
+
+    .flagged-box.show { display: block; }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      flex: 1;
+    }
+
+    .filters input { max-width: 260px; }
+    .filters select { max-width: 190px; }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+    }
+
+    th, td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: var(--card-2);
+      color: var(--muted);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    tr:last-child td { border-bottom: none; }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+    }
+
+    .badge.flag {
+      background: rgba(234, 179, 8, 0.16);
+      border-color: rgba(234, 179, 8, 0.45);
+      color: #fde047;
+    }
+
+    .badge.settled {
+      background: rgba(34, 197, 94, 0.15);
+      border-color: rgba(34, 197, 94, 0.4);
+      color: #86efac;
+    }
+
+    .row-btns {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .btn-sm {
+      padding: 5px 9px;
+      font-size: 0.78rem;
+      border-radius: 7px;
+    }
+
+    .banner {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 9px;
+      font-size: 0.85rem;
+      display: none;
+    }
+
+    .banner.show { display: block; }
+    .banner.ok {
+      background: rgba(34, 197, 94, 0.14);
+      border: 1px solid rgba(34, 197, 94, 0.45);
+      color: #bbf7d0;
+    }
+    .banner.err {
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      color: #fecaca;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <div class="brand-group">
+        <span class="brand-title">TAGS v4.0 Docket</span>
+        <span class="pill">Local 710 • FTW</span>
+        <span class="pill" id="userBadge">Guest</span>
+      </div>
+      <div class="nav-actions">
+        <a class="btn btn-ghost" href="./">Sign In / PIN</a>
+        <button type="button" class="btn btn-ghost" id="refreshBtn">Refresh Docket</button>
+        <button type="button" class="btn btn-ghost" id="signOutBtn">Sign Out</button>
+      </div>
+    </header>
+
+    <div id="flaggedBox" class="flagged-box"></div>
+
+    <div class="grid-2">
+      <section class="card">
+        <h2>Scan Grievance (PDF / Photo)</h2>
+        <form id="scanForm">
+          <div class="field">
+            <label for="scanFile">Grievance PDF or Image</label>
+            <input id="scanFile" type="file" accept=".pdf,image/jpeg,image/png,image/webp" required />
+          </div>
+          <div class="field">
+            <label for="stewardCode">Steward of Record</label>
+            <select id="stewardCode">
+              <option value="K_Owens">K_Owens (Kris Owens)</option>
+              <option value="D_Small">D_Small (Diana Small)</option>
+              <option value="D_Gerardot">D_Gerardot (Derek Gerardot)</option>
+              <option value="R_Hicks">R_Hicks (Ronald Hicks)</option>
+            </select>
+          </div>
+          <button type="submit" class="btn btn-primary" id="scanSubmit">Upload &amp; Scan with Gemini</button>
+        </form>
+        <div id="scanBanner" class="banner"></div>
+      </section>
+
+      <section class="card">
+        <h2>Building Snapshot</h2>
+        <div class="stats">
+          <div class="stat-box">
+            <div class="stat-label">Total Logged</div>
+            <div class="stat-val" id="statTotal">—</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Needs Review</div>
+            <div class="stat-val" id="statFlagged">—</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Claimed ($)</div>
+            <div class="stat-val" id="statClaimed">—</div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <section class="card">
+      <div class="toolbar">
+        <h2 style="margin: 0;">Grievances</h2>
+        <div class="filters">
+          <input id="searchInput" type="search" placeholder="Filter driver, ID, article, or text..." />
+          <select id="statusFilter">
+            <option value="all">All Statuses</option>
+            <option value="flagged">Needs Review</option>
+            <option value="open">Unsettled</option>
+            <option value="settled">Settled / Allowed</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID / Dates</th>
+              <th>Driver</th>
+              <th>Type / Article</th>
+              <th>Claimed / Paid</th>
+              <th>Audit / Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="docketBody">
+            <tr><td colspan="6">Loading docket...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const PROJECT_REF = "yojbwzyrbcsbguouqucj";
+    const SUPABASE_URL = `https://${PROJECT_REF}.supabase.co`;
+    const SCAN_URL = `${SUPABASE_URL}/functions/v1/scan-grievance`;
+    const BUILDING_ID = "11111111-1111-4111-8111-111111111710";
+    // Replace with your Supabase project anon/publishable key from Project Settings -> API Keys
+    const SUPABASE_ANON_KEY = "9557d4ce2d35bd78e3573d2b1835f8db5eac36683715020f7456748cbd8244c8";
+    const SESSION_KEY = "tags_v4_member";
+
+    let allRows = [];
+    let currentMember = null;
+
+    try {
+      currentMember = JSON.parse(localStorage.getItem(SESSION_KEY) || "null");
+    } catch {
+      currentMember = null;
+    }
+
+    const badgeEl = document.getElementById("userBadge");
+    if (currentMember) {
+      badgeEl.textContent = `${currentMember.first_name || ""} ${currentMember.last_name || ""} (${currentMember.role})`;
+      if (currentMember.legacy_steward_code) {
+        document.getElementById("stewardCode").value = currentMember.legacy_steward_code;
+      }
+    }
+
+    document.getElementById("signOutBtn").addEventListener("click", () => {
+      localStorage.removeItem(SESSION_KEY);
+      window.location.href = "./";
+    });
+
+    function restHeaders() {
+      return {
+        apikey: SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+        "Content-Type": "application/json",
+        Prefer: "return=representation",
+      };
+    }
+
+    function showBanner(el, msg, type = "ok") {
+      el.textContent = msg;
+      el.className = `banner show ${type}`;
+    }
+
+    async function loadGrievances() {
+      if (!SUPABASE_ANON_KEY || SUPABASE_ANON_KEY === "YOUR_SUPABASE_ANON_KEY") {
+        document.getElementById("docketBody").innerHTML =
+          `<tr><td colspan="6">Set <code>SUPABASE_ANON_KEY</code> in <code>docket.html</code> to load live rows.</td></tr>`;
+        return;
+      }
+
+      const url = `${SUPABASE_URL}/rest/v1/grievances?building_id=eq.${BUILDING_ID}&order=file_date.desc.nullslast,created_at.desc&limit=200`;
+      const res = await fetch(url, { headers: restHeaders() });
+      if (!res.ok) {
+        throw new Error(`Failed to load grievances (${res.status})`);
+      }
+      allRows = await res.json();
+      updateStatsAndFlags();
+      renderTable();
+    }
+
+    function updateStatsAndFlags() {
+      const flagged = allRows.filter((r) => r.needs_review);
+      const totalClaimed = allRows.reduce((sum, r) => sum + (Number(r.amount_claimed) || 0), 0);
+
+      document.getElementById("statTotal").textContent = String(allRows.length);
+      document.getElementById("statFlagged").textContent = String(flagged.length);
+      document.getElementById("statClaimed").textContent = `$${totalClaimed.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+      const flaggedBox = document.getElementById("flaggedBox");
+      if (flagged.length > 0) {
+        flaggedBox.innerHTML = `<strong>${flagged.length} Flagged Scan(s) Need Steward Review:</strong> ` +
+          flagged.slice(0, 5).map((f) =>
+            `<code>${f.tracking_id}</code> (${f.first_name || ""} ${f.last_name || ""}) — ${Array.isArray(f.audit_reasons) ? f.audit_reasons.join("; ") : "Flagged"}`
+          ).join(" • ");
+        flaggedBox.classList.add("show");
+      } else {
+        flaggedBox.classList.remove("show");
+      }
+    }
+
+    function renderTable() {
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      const status = document.getElementById("statusFilter").value;
+
+      const filtered = allRows.filter((r) => {
+        if (status === "flagged" && !r.needs_review) return false;
+        if (status === "open" && r.settled_date) return false;
+        if (status === "settled" && !r.settled_date) return false;
+
+        if (!q) return true;
+        const hay = [
+          r.tracking_id,
+          r.employee_id,
+          r.first_name,
+          r.last_name,
+          r.claim_type,
+          r.sub_violation,
+          r.article_number,
+          r.manager_name,
+          r.short_summary,
+          r.grievance_body,
+        ].filter(Boolean).join(" ").toLowerCase();
+        return hay.includes(q);
+      });
+
+      const tbody = document.getElementById("docketBody");
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6">No matching grievances.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.slice(0, 75).map((r) => {
+        const auditList = Array.isArray(r.audit_reasons) ? r.audit_reasons : [];
+        const statusBadge = r.settled_date
+          ? `<span class="badge settled">${r.disposition || "Settled"} (${r.settled_date})</span>`
+          : r.needs_review
+          ? `<span class="badge flag">Needs Review</span>`
+          : `<span class="badge">Open</span>`;
+
+        const auditHtml = auditList.length
+          ? `<div style="margin-top:6px;color:#fde047;font-size:0.78rem;">${auditList.join(" • ")}</div>`
+          : "";
+
+        const summaryHtml = r.short_summary
+          ? `<div style="margin-top:4px;color:var(--accent);font-size:0.78rem;">${r.short_summary}</div>`
+          : "";
+
+        return `
+          <tr>
+            <td>
+              <code>${r.tracking_id}</code><br/>
+              <span style="color:var(--muted);font-size:0.78rem;">Viol: ${r.violation_date || "—"}<br/>Filed: ${r.file_date || "—"}</span>
+            </td>
+            <td>
+              <strong>${r.first_name || ""} ${r.last_name || ""}</strong><br/>
+              <span style="color:var(--muted);font-size:0.78rem;">ID: ${r.employee_id || "—"}</span>
+            </td>
+            <td>
+              ${r.claim_type || "—"}${r.sub_violation ? ` • ${r.sub_violation}` : ""}<br/>
+              <span style="color:var(--muted);font-size:0.78rem;">Art: ${r.article_number || "—"} • Supv: ${r.manager_name || "—"}</span>
+              ${summaryHtml}
+            </td>
+            <td>
+              Claim: <strong>$${Number(r.amount_claimed || 0).toFixed(2)}</strong><br/>
+              Paid: <strong>$${Number(r.amount_paid || 0).toFixed(2)}</strong>
+            </td>
+            <td>
+              ${statusBadge}
+              ${auditHtml}
+            </td>
+            <td>
+              <div class="row-btns">
+                <button type="button" class="btn btn-ok btn-sm" onclick="allowClaim('${r.tracking_id}', ${Number(r.amount_claimed || 0)})">Claim Allowed</button>
+                <button type="button" class="btn btn-warn btn-sm" onclick="settlePartial('${r.tracking_id}')">Settled</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    window.allowClaim = async function(trackingId, claimedAmt) {
+      const today = new Date().toISOString().slice(0, 10);
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/grievances?building_id=eq.${BUILDING_ID}&tracking_id=eq.${trackingId}`, {
+        method: "PATCH",
+        headers: restHeaders(),
+        body: JSON.stringify({
+          disposition: "Claim Allowed",
+          settled_date: today,
+          amount_paid: claimedAmt,
+          needs_review: false,
+          steward_verified: true,
+        }),
+      });
+      if (res.ok) await loadGrievances();
+    };
+
+    window.settlePartial = async function(trackingId) {
+      const paidRaw = prompt("Enter agreed amount paid ($):", "0.00");
+      if (paidRaw === null) return;
+      const note = prompt("Enter settlement note (e.g. Settled for half):");
+      if (!note) return;
+
+      const today = new Date().toISOString().slice(0, 10);
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/grievances?building_id=eq.${BUILDING_ID}&tracking_id=eq.${trackingId}`, {
+        method: "PATCH",
+        headers: restHeaders(),
+        body: JSON.stringify({
+          disposition: "Settled",
+          settled_date: today,
+          amount_paid: Number(paidRaw) || 0,
+          notes_public: note,
+          needs_review: false,
+          steward_verified: true,
+        }),
+      });
+      if (res.ok) await loadGrievances();
+    };
+
+    document.getElementById("scanForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const banner = document.getElementById("scanBanner");
+      const btn = document.getElementById("scanSubmit");
+      const fileInput = document.getElementById("scanFile");
+      if (!fileInput.files.length) return;
+
+      btn.disabled = true;
+      banner.className = "banner";
+      try {
+        const fd = new FormData();
+        fd.append("file", fileInput.files[0]);
+        fd.append("building_id", BUILDING_ID);
+        fd.append("steward_of_record", document.getElementById("stewardCode").value);
+        if (currentMember?.member_id) {
+          fd.append("assigned_steward_id", currentMember.member_id);
+        }
+
+        const res = await fetch(SCAN_URL, { method: "POST", body: fd });
+        const data = await res.json();
+        if (!res.ok || data.error) {
+          throw new Error(data.error || `Scan failed (${res.status})`);
+        }
+
+        const g = data.grievance;
+        showBanner(
+          banner,
+          `Logged ${g.tracking_id} for ${g.first_name || ""} ${g.last_name || ""}${g.needs_review ? " — Flagged for review." : " — Clean scan."}`,
+          g.needs_review ? "err" : "ok"
+        );
+        fileInput.value = "";
+        await loadGrievances();
+      } catch (err) {
+        showBanner(banner, err.message, "err");
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    document.getElementById("refreshBtn").addEventListener("click", loadGrievances);
+    document.getElementById("searchInput").addEventListener("input", renderTable);
+    document.getElementById("statusFilter").addEventListener("change", renderTable);
+
+    loadGrievances().catch((err) => {
+      document.getElementById("docketBody").innerHTML = `<tr><td colspan="6">${err.message}</td></tr>`;
+    });
+  </script>
+</body>
+</html>
