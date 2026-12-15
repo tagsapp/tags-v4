@@ -1,0 +1,1819 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>TAGS v4.0 — Calendar &amp; Article 6 Holidays</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --surface: #111827;
+      --card: #131a26;
+      --card-2: #192232;
+      --border: #263248;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-ink: #06131d;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --err: #ef4444;
+      --purple: #a855f7;
+      --gold: #eab308;
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #172338 0%, var(--bg) 55%);
+      color: var(--text);
+      padding-bottom: calc(88px + var(--safe-bottom));
+    }
+
+    /* ---------- Top App Bar ---------- */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      background: rgba(11, 15, 23, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .icon-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      font-size: 1.25rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .icon-btn:active { transform: scale(0.95); }
+
+    .topbar-center {
+      flex: 1;
+      min-width: 0;
+      text-align: center;
+    }
+
+    .topbar-title {
+      font-size: 1rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .topbar-sub {
+      font-size: 0.72rem;
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    /* ---------- Left Slide-Out Drawer ---------- */
+    .backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      z-index: 60;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    .backdrop.open { opacity: 1; pointer-events: auto; }
+
+    .drawer {
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: min(300px, 84vw);
+      background: var(--card);
+      border-right: 1px solid var(--border);
+      z-index: 70;
+      transform: translateX(-105%);
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      display: flex;
+      flex-direction: column;
+      padding: 18px 16px calc(20px + var(--safe-bottom));
+      overflow-y: auto;
+    }
+    .drawer.open { transform: translateX(0); }
+
+    .drawer-brand {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+
+    /* Shared Dynamic TAGS Badge + Weathered Role Stamp */
+    .tags-badge {
+      position: relative;
+      display: inline-block;
+      width: 146px;
+      container-type: inline-size;
+      user-select: none;
+      margin-bottom: 8px;
+    }
+    .tags-badge img {
+      display: block;
+      width: 100%;
+      height: auto;
+      filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.55));
+    }
+    .tags-version {
+      position: absolute;
+      top: 91.2%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-family: "Segoe UI", system-ui, sans-serif;
+      font-weight: 800;
+      font-size: 5.2cqw;
+      letter-spacing: 0.03em;
+      color: #ffffff;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95);
+      white-space: nowrap;
+    }
+    .tags-stamp {
+      position: absolute;
+      top: 50.5%;
+      left: 50%;
+      transform: translate(-50%, -50%) rotate(-15deg) scaleY(1.16);
+      padding: 1.5cqw 3.2cqw 1cqw;
+      border: 1.8cqw solid currentColor;
+      border-radius: 2.2cqw;
+      background: transparent;
+      font-family: "Black Ops One", Impact, "Arial Black", sans-serif;
+      font-weight: 400;
+      font-size: 14.2cqw;
+      line-height: 0.95;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      opacity: 0.92;
+      white-space: nowrap;
+      pointer-events: none;
+      filter: url(#stamp-grunge);
+    }
+    .stamp-member  { display: none; }
+    .stamp-steward { color: #d91414; }
+    .stamp-ba      { color: #f59e0b; font-size: 8.6cqw; }
+    .stamp-admin   { color: #38bdf8; font-size: 15cqw; }
+
+    .drawer-user {
+      text-align: center;
+      font-size: 0.85rem;
+      line-height: 1.35;
+    }
+    .drawer-user strong { display: block; font-size: 0.95rem; }
+    .drawer-user span { color: var(--muted); font-size: 0.78rem; }
+
+    .nav-section-label {
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin: 12px 6px 6px;
+    }
+
+    .nav-link {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text);
+      text-decoration: none;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: left;
+      margin-bottom: 4px;
+    }
+    .nav-link:hover, .nav-link:active {
+      background: var(--card-2);
+      border-color: var(--border);
+    }
+    .nav-link.active {
+      background: rgba(56, 189, 248, 0.14);
+      border-color: rgba(56, 189, 248, 0.35);
+      color: var(--accent);
+    }
+
+    .drawer-footer {
+      margin-top: auto;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    /* ---------- Right Three-Dot View Popover ---------- */
+    .view-menu {
+      position: fixed;
+      top: 60px;
+      right: 12px;
+      width: 260px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.6);
+      z-index: 65;
+      display: none;
+    }
+    .view-menu.open { display: block; }
+
+    .view-menu-title {
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin: 2px 4px 8px;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 6px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+    .toggle-row:active { background: var(--card-2); }
+    .toggle-row input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    /* ---------- Main Content Container ---------- */
+    .container {
+      width: 100%;
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 14px;
+    }
+
+    /* Segmented View Tabs */
+    .seg-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 4px;
+      margin-bottom: 14px;
+    }
+    .seg-btn {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      padding: 9px 6px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .seg-btn.active {
+      background: var(--card-2);
+      color: var(--text);
+      border-color: var(--border);
+    }
+
+    /* Next Hearing / Next Holiday Anchor Strip */
+    .anchor-strip {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .anchor-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      cursor: pointer;
+    }
+    .anchor-card:active { border-color: var(--accent); }
+    .anchor-label {
+      font-size: 0.68rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+    .anchor-value {
+      font-size: 0.9rem;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .anchor-sub {
+      font-size: 0.74rem;
+      color: var(--muted);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Month Calendar Card */
+    .cal-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .cal-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .cal-month-title {
+      font-size: 1.05rem;
+      font-weight: 800;
+      text-align: center;
+      flex: 1;
+    }
+    .cal-nav-btn {
+      height: 36px;
+      min-width: 36px;
+      padding: 0 10px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .weekdays {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+      margin-bottom: 6px;
+      text-align: center;
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    .days-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 5px;
+    }
+
+    .day-cell {
+      position: relative;
+      min-height: 48px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: rgba(25, 34, 50, 0.45);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 5px 2px 4px;
+      cursor: pointer;
+      font-size: 0.84rem;
+      font-weight: 600;
+    }
+    .day-cell.other-month { opacity: 0.28; }
+    .day-cell.is-today {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.14);
+    }
+    .day-cell.is-selected {
+      border-color: #ffffff;
+      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.4);
+      background: var(--card-2);
+    }
+    .day-cell.in-blackout {
+      background: repeating-linear-gradient(
+        -45deg,
+        rgba(245, 158, 11, 0.14),
+        rgba(245, 158, 11, 0.14) 5px,
+        rgba(25, 34, 50, 0.45) 5px,
+        rgba(25, 34, 50, 0.45) 10px
+      );
+    }
+    .day-cell.is-no-work {
+      border-color: rgba(239, 68, 68, 0.75);
+      background: rgba(239, 68, 68, 0.18);
+    }
+
+    .dots-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 3px;
+      margin-top: auto;
+      padding-top: 3px;
+    }
+    .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+    }
+    .dot-holiday  { background: var(--ok); }
+    .dot-nowork   { background: var(--err); }
+    .dot-blackout { background: var(--warn); }
+    .dot-hearing  { background: var(--accent); }
+    .dot-canceled { background: var(--err); opacity: 0.55; }
+    .dot-union    { background: var(--purple); }
+    .dot-steward  { background: var(--gold); }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+    .legend-item { display: inline-flex; align-items: center; gap: 5px; }
+
+    /* ---------- Event / Agenda Cards ---------- */
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 14px 2px 8px;
+    }
+    .section-head h2 {
+      margin: 0;
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .link-btn {
+      background: none;
+      border: none;
+      color: var(--accent);
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 4px 6px;
+    }
+
+    .event-card {
+      position: relative;
+      overflow: hidden;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 14px;
+      padding: 13px 14px;
+      margin-bottom: 10px;
+    }
+    .event-card.type-paid_holiday    { border-left-color: var(--ok); }
+    .event-card.type-no_work         { border-left-color: var(--err); background: linear-gradient(135deg, rgba(239, 68, 68, 0.12), var(--card) 60%); }
+    .event-card.type-blackout_window { border-left-color: var(--warn); }
+    .event-card.type-local_hearing   { border-left-color: var(--accent); }
+    .event-card.type-union_meeting,
+    .event-card.type-hall_closure,
+    .event-card.type-bid_deadline    { border-left-color: var(--purple); }
+    .event-card.type-steward_note    { border-left-color: var(--gold); }
+    .event-card.is-canceled          { opacity: 0.86; border-left-color: var(--err); }
+
+    /* Tilted Weathered CANCELED Ink Stamp */
+    .canceled-stamp {
+      position: absolute;
+      top: 50%;
+      right: 16px;
+      transform: translateY(-50%) rotate(-14deg);
+      padding: 4px 12px;
+      border: 3px solid #dc2626;
+      border-radius: 6px;
+      color: #dc2626;
+      font-family: "Black Ops One", Impact, sans-serif;
+      font-size: 1.3rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      opacity: 0.88;
+      pointer-events: none;
+      filter: url(#stamp-grunge);
+    }
+
+    .event-top {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      font-size: 0.68rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+    }
+    .pill-holiday  { background: rgba(34, 197, 94, 0.15); color: #86efac; border-color: rgba(34, 197, 94, 0.35); }
+    .pill-nowork   { background: rgba(239, 68, 68, 0.22); color: #fecaca; border-color: rgba(239, 68, 68, 0.55); }
+    .pill-blackout { background: rgba(245, 158, 11, 0.16); color: #fde68a; border-color: rgba(245, 158, 11, 0.4); }
+    .pill-hearing  { background: rgba(56, 189, 248, 0.16); color: #bae6fd; border-color: rgba(56, 189, 248, 0.4); }
+    .pill-union    { background: rgba(168, 85, 247, 0.16); color: #e9d5ff; border-color: rgba(168, 85, 247, 0.4); }
+    .pill-steward  { background: rgba(234, 179, 8, 0.16); color: #fef08a; border-color: rgba(234, 179, 8, 0.4); }
+
+    .event-date-txt {
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-weight: 700;
+      margin-left: auto;
+    }
+
+    .event-title {
+      font-size: 0.98rem;
+      font-weight: 800;
+      margin: 0 0 4px;
+      line-height: 1.3;
+    }
+    .event-card.is-canceled .event-title {
+      text-decoration: line-through;
+      color: var(--muted);
+    }
+
+    .event-meta {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .event-rule {
+      font-size: 0.82rem;
+      line-height: 1.45;
+      color: #cbd5e1;
+      background: rgba(11, 15, 23, 0.5);
+      border: 1px solid rgba(38, 50, 72, 0.7);
+      border-radius: 8px;
+      padding: 8px 10px;
+      margin-top: 6px;
+    }
+
+    .card-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .chip-btn {
+      padding: 7px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .chip-btn.primary {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: rgba(56, 189, 248, 0.4);
+      color: var(--accent);
+    }
+    .chip-btn.danger {
+      background: rgba(239, 68, 68, 0.14);
+      border-color: rgba(239, 68, 68, 0.4);
+      color: #fca5a5;
+    }
+    .chip-btn.ok {
+      background: rgba(34, 197, 94, 0.14);
+      border-color: rgba(34, 197, 94, 0.4);
+      color: #86efac;
+    }
+
+    /* ---------- Article 6 Pocket Rules Tab ---------- */
+    .rule-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 15px;
+      margin-bottom: 12px;
+    }
+    .rule-card h3 {
+      margin: 0 0 8px;
+      font-size: 0.96rem;
+      color: var(--accent);
+    }
+    .rule-card p, .rule-card li {
+      font-size: 0.86rem;
+      line-height: 1.5;
+      color: #cbd5e1;
+    }
+    .rule-card ul { margin: 6px 0 0; padding-left: 18px; }
+    .rule-card li { margin-bottom: 5px; }
+
+    .holiday-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+      margin-top: 8px;
+    }
+    .holiday-table th, .holiday-table td {
+      text-align: left;
+      padding: 8px 6px;
+      border-bottom: 1px solid var(--border);
+    }
+    .holiday-table th {
+      color: var(--muted);
+      font-size: 0.72rem;
+      text-transform: uppercase;
+    }
+
+    /* ---------- FAB & Modal ---------- */
+    .fab {
+      position: fixed;
+      right: 18px;
+      bottom: calc(20px + var(--safe-bottom));
+      width: 56px;
+      height: 56px;
+      border-radius: 16px;
+      border: none;
+      background: var(--accent);
+      color: var(--accent-ink);
+      font-size: 1.8rem;
+      font-weight: 800;
+      box-shadow: 0 10px 28px rgba(56, 189, 248, 0.4);
+      cursor: pointer;
+      z-index: 45;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .fab:active { transform: scale(0.94); }
+
+    .modal-wrap {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      z-index: 80;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 12px;
+    }
+    .modal-wrap.open { display: flex; }
+
+    .modal {
+      width: 100%;
+      max-width: 480px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      margin-bottom: var(--safe-bottom);
+    }
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .modal-head h3 { margin: 0; font-size: 1.02rem; }
+
+    .field { margin-bottom: 12px; }
+    .field label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+    .field input, .field select, .field textarea {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.95rem;
+      font-family: inherit;
+    }
+    .field textarea { min-height: 76px; resize: vertical; }
+    .field-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .btn-full {
+      width: 100%;
+      padding: 12px;
+      border-radius: 10px;
+      border: none;
+      font-size: 0.94rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .btn-primary { background: var(--accent); color: var(--accent-ink); }
+    .btn-secondary { background: var(--card-2); color: var(--text); border: 1px solid var(--border); }
+
+    .empty-state {
+      text-align: center;
+      padding: 26px 16px;
+      color: var(--muted);
+      font-size: 0.88rem;
+      background: var(--card);
+      border: 1px dashed var(--border);
+      border-radius: 14px;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(86px + var(--safe-bottom));
+      transform: translateX(-50%) translateY(20px);
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid var(--accent);
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      z-index: 95;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s ease;
+      max-width: 90vw;
+      text-align: center;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <!-- Weathered Ink Rubber-Stamp SVG Filter -->
+  <svg width="0" height="0" style="position: absolute; pointer-events: none;" aria-hidden="true">
+    <defs>
+      <filter id="stamp-grunge" x="-15%" y="-15%" width="130%" height="130%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.14" numOctaves="3" seed="7" result="noise" />
+        <feColorMatrix type="matrix" values="
+          0 0 0 0 0
+          0 0 0 0 0
+          0 0 0 0 0
+          0 0 0 10 -6.8" in="noise" result="specks" />
+        <feComposite in="SourceGraphic" in2="specks" operator="out" result="distressed" />
+        <feDropShadow dx="0" dy="1.5" stdDeviation="1.4" flood-color="#000000" flood-opacity="0.75" />
+      </filter>
+    </defs>
+  </svg>
+
+  <!-- Top App Bar: Left Drawer (Nav/Files) | Right 3-Dot (View Filters) -->
+  <header class="topbar">
+    <button type="button" class="icon-btn" id="openDrawerBtn" aria-label="Open Navigation Menu">☰</button>
+    <div class="topbar-center">
+      <div class="topbar-title">Schedule &amp; Holidays</div>
+      <div class="topbar-sub" id="topbarSub">Local 710 • Article 6</div>
+    </div>
+    <button type="button" class="icon-btn" id="openViewMenuBtn" aria-label="View Options">⋮</button>
+  </header>
+
+  <!-- Left Navigation & Files Drawer -->
+  <div class="backdrop" id="drawerBackdrop"></div>
+  <aside class="drawer" id="navDrawer" aria-label="App Navigation">
+    <div class="drawer-brand">
+      <div class="tags-badge">
+        <img src="assets/tags-logo-blank.png" alt="TAGS v4.0" />
+        <span class="tags-version" id="drawerVersion">v4.0</span>
+        <span class="tags-stamp stamp-member" id="drawerStamp">MEMBER</span>
+      </div>
+      <div class="drawer-user" id="drawerUser">
+        <strong>Guest Member</strong>
+        <span>Sign in for full access</span>
+      </div>
+    </div>
+
+    <div class="nav-section-label">Workspace</div>
+    <a class="nav-link" href="index.html">🏠 Home &amp; Sign-In</a>
+    <a class="nav-link" href="docket.html">📋 Grievance Docket</a>
+    <a class="nav-link active" href="calendar.html">📅 Calendar &amp; Art. 6 Holidays</a>
+
+    <div class="nav-section-label">Calendar Tools</div>
+    <button type="button" class="nav-link" id="exportAllIcsBtn">📥 Export Upcoming (.ics)</button>
+    <button type="button" class="nav-link hidden" id="drawerAddBtn">➕ Add Event / Local Hearing</button>
+
+    <div class="drawer-footer">
+      <button type="button" class="nav-link" id="drawerAuthBtn" style="color: #fca5a5;">🚪 Sign Out</button>
+    </div>
+  </aside>
+
+  <!-- Right Three-Dot View & Layer Menu -->
+  <div class="view-menu" id="viewMenu" role="menu">
+    <div class="view-menu-title">Visible Layers</div>
+    <label class="toggle-row">
+      <span>Paid Holidays &amp; Blackouts</span>
+      <input type="checkbox" id="fltHolidays" checked />
+    </label>
+    <label class="toggle-row">
+      <span>Local Level Hearings</span>
+      <input type="checkbox" id="fltHearings" checked />
+    </label>
+    <label class="toggle-row">
+      <span>Union Meetings &amp; Deadlines</span>
+      <input type="checkbox" id="fltUnion" checked />
+    </label>
+    <label class="toggle-row hidden" id="fltStewardWrap">
+      <span>Steward-Only Notes</span>
+      <input type="checkbox" id="fltSteward" checked />
+    </label>
+    <label class="toggle-row">
+      <span>Show Canceled Hearings</span>
+      <input type="checkbox" id="fltCanceled" checked />
+    </label>
+    <label class="toggle-row">
+      <span>Show Past Dates (Agenda)</span>
+      <input type="checkbox" id="fltPast" />
+    </label>
+    <div style="margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border);">
+      <button type="button" class="btn-full btn-secondary" id="refreshBtn" style="padding: 9px; font-size: 0.84rem;">↻ Sync with Database</button>
+    </div>
+  </div>
+
+  <!-- Main Workspace -->
+  <main class="container">
+    <!-- View Switcher Tabs -->
+    <div class="seg-tabs" role="tablist">
+      <button type="button" class="seg-btn active" data-tab="month">Month</button>
+      <button type="button" class="seg-btn" data-tab="agenda">Agenda</button>
+      <button type="button" class="seg-btn" data-tab="rules">Art. 6 Rules</button>
+    </div>
+
+    <!-- Next Holiday & Next Local Level Anchor Strip -->
+    <section class="anchor-strip">
+      <div class="anchor-card" id="nextHolidayCard">
+        <div class="anchor-label">Next Paid Holiday</div>
+        <div class="anchor-value" id="nextHolidayTitle">Loading...</div>
+        <div class="anchor-sub" id="nextHolidayDate">—</div>
+      </div>
+      <div class="anchor-card" id="nextHearingCard">
+        <div class="anchor-label">Next Local Level</div>
+        <div class="anchor-value" id="nextHearingTitle">Loading...</div>
+        <div class="anchor-sub" id="nextHearingDate">—</div>
+      </div>
+    </section>
+
+    <!-- TAB 1: MONTH CALENDAR + SELECTED DAY FEED -->
+    <section id="tabMonth">
+      <div class="cal-card">
+        <div class="cal-nav">
+          <button type="button" class="cal-nav-btn" id="prevMonthBtn" aria-label="Previous Month">‹</button>
+          <div class="cal-month-title" id="calMonthTitle">December 2026</div>
+          <button type="button" class="cal-nav-btn" id="todayBtn">Today</button>
+          <button type="button" class="cal-nav-btn" id="nextMonthBtn" aria-label="Next Month">›</button>
+        </div>
+
+        <div class="weekdays">
+          <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+        </div>
+        <div class="days-grid" id="daysGrid"></div>
+
+        <div class="legend">
+          <span class="legend-item"><span class="dot dot-holiday"></span>Holiday</span>
+          <span class="legend-item"><span class="dot dot-nowork"></span>No Work</span>
+          <span class="legend-item"><span class="dot dot-blackout"></span>Blackout</span>
+          <span class="legend-item"><span class="dot dot-hearing"></span>Local Level</span>
+          <span class="legend-item"><span class="dot dot-union"></span>Union</span>
+          <span class="legend-item hidden" id="legendSteward"><span class="dot dot-steward"></span>Steward</span>
+        </div>
+      </div>
+
+      <div class="section-head">
+        <h2 id="dayFeedHeading">Selected Day</h2>
+        <button type="button" class="link-btn hidden" id="addOnSelectedDayBtn">+ Add on Date</button>
+      </div>
+      <div id="dayFeedList"></div>
+    </section>
+
+    <!-- TAB 2: CHRONOLOGICAL AGENDA -->
+    <section id="tabAgenda" class="hidden">
+      <div class="section-head">
+        <h2 id="agendaHeading">Upcoming Schedule</h2>
+        <button type="button" class="link-btn" id="agendaExportBtn">📥 Export .ics</button>
+      </div>
+      <div id="agendaFeedList"></div>
+    </section>
+
+    <!-- TAB 3: LOCAL 710 ARTICLE 6 POCKET GUIDE -->
+    <section id="tabRules" class="hidden">
+      <div class="rule-card">
+        <h3>Paid Holiday Rates (Art. 6 Sec. 1 &amp; 7)</h3>
+        <ul>
+          <li><strong>Full-Time:</strong> 8 hours straight-time pay per named holiday.</li>
+          <li><strong>Part-Time:</strong> 4 hours straight-time pay per named holiday.</li>
+          <li><strong>Working on a Holiday:</strong> Double-time (2x) for all hours worked <em>plus</em> the 8 hrs (FT) / 4 hrs (PT) holiday pay.</li>
+          <li><strong>Labor Day:</strong> The <strong>only</strong> holiday with <strong>NO WORK PERFORMED</strong> (zero operations).</li>
+        </ul>
+      </div>
+
+      <div class="rule-card">
+        <h3>Qualification Rules (Art. 6 Sec. 3B)</h3>
+        <ul>
+          <li>Work your regular scheduled workday immediately <strong>before or after</strong> the holiday to qualify.</li>
+          <li><strong>Monday Holidays</strong> (MLK Day, Memorial Day, Labor Day, Observed July 4): Must work Tuesday of that week (or your regular scheduled day before) to qualify.</li>
+          <li><strong>Saturday Holidays</strong> (July 4, 2026 &amp; Christmas 2027): Must work the preceding <strong>Friday</strong> to qualify for holiday pay.</li>
+        </ul>
+      </div>
+
+      <div class="rule-card">
+        <h3>Optional Holiday Blackout Window (Art. 6 Sec. 1)</h3>
+        <p style="margin: 0;">
+          No optional holidays are permitted between the <strong>Monday after Thanksgiving and December 24</strong>:
+        </p>
+        <ul>
+          <li><strong>2026 Blackout:</strong> Mon, Nov 30 – Thu, Dec 24, 2026</li>
+          <li><strong>2027 Blackout:</strong> Mon, Nov 29 – Fri, Dec 24, 2027</li>
+        </ul>
+      </div>
+
+      <div class="rule-card">
+        <h3>2026 &amp; 2027 Local 710 Holiday Dates</h3>
+        <table class="holiday-table">
+          <thead>
+            <tr>
+              <th>Holiday</th>
+              <th>2026</th>
+              <th>2027</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>New Year's Day</td><td>Thu, Jan 1</td><td>Fri, Jan 1</td></tr>
+            <tr><td>MLK Jr. Day</td><td>Mon, Jan 19</td><td>Mon, Jan 18</td></tr>
+            <tr><td>Memorial Day</td><td>Mon, May 25</td><td>Mon, May 31</td></tr>
+            <tr><td>Fourth of July</td><td>Sat, Jul 4</td><td>Mon, Jul 5 (Obs.)</td></tr>
+            <tr><td><strong>Labor Day (No Work)</strong></td><td><strong>Mon, Sep 7</strong></td><td><strong>Mon, Sep 6</strong></td></tr>
+            <tr><td>Thanksgiving</td><td>Thu, Nov 26</td><td>Thu, Nov 25</td></tr>
+            <tr><td>Day After Thanksgiving</td><td>Fri, Nov 27</td><td>Fri, Nov 26</td></tr>
+            <tr><td>Christmas Day</td><td>Fri, Dec 25</td><td>Sat, Dec 25</td></tr>
+            <tr><td>New Year's Eve</td><td>Thu, Dec 31</td><td>Fri, Dec 31</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- Steward / BA Floating Add Button -->
+  <button type="button" class="fab hidden" id="fabAddBtn" aria-label="Add Event or Hearing">+</button>
+
+  <!-- Add Event / Local Hearing Modal -->
+  <div class="modal-wrap" id="eventModalWrap">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-head">
+        <h3 id="modalTitle">Add Schedule Item</h3>
+        <button type="button" class="icon-btn" id="closeModalBtn" style="width: 34px; height: 34px; font-size: 1rem;">✕</button>
+      </div>
+
+      <form id="eventForm">
+        <div class="field">
+          <label for="evCategory">Type</label>
+          <select id="evCategory" required>
+            <option value="local_hearing">Local Level Hearing</option>
+            <option value="union_meeting">Union Meeting</option>
+            <option value="bid_deadline">Bid / Vacation Deadline</option>
+            <option value="hall_closure">Union Hall Closure</option>
+            <option value="steward_note">Steward-Only Note (Private)</option>
+            <option value="paid_holiday">Paid Holiday</option>
+            <option value="blackout_window">Blackout Window</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="evTitle">Title</label>
+          <input id="evTitle" type="text" required placeholder="e.g. Local Level Hearing — FTW Barn" />
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="evDate">Start Date</label>
+            <input id="evDate" type="date" required />
+          </div>
+          <div class="field" id="evEndDateWrap">
+            <label for="evEndDate">End Date (Optional)</label>
+            <input id="evEndDate" type="date" />
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="evTime">Time (Optional)</label>
+            <input id="evTime" type="text" placeholder="e.g. 9:00 AM" />
+          </div>
+          <div class="field" id="evVisWrap">
+            <label for="evVisibility">Visibility</label>
+            <select id="evVisibility">
+              <option value="all">All Barn Members</option>
+              <option value="steward_only">Stewards &amp; BAs Only</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="evLocation">Location (Optional)</label>
+          <input id="evLocation" type="text" placeholder="e.g. Fort Wayne Conference Room / Local 710 Hall" />
+        </div>
+
+        <div class="field">
+          <label for="evNotes">Notes / Contract Rule (Optional)</label>
+          <textarea id="evNotes" placeholder="Agenda notes, room details, or Art. 6 reference..."></textarea>
+        </div>
+
+        <button type="submit" class="btn-full btn-primary" id="saveEventBtn">Save to Calendar</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    const TAGS_VERSION = "v4.0";
+    const SUPABASE_URL = "https://yojbwzyrbcsbguouqucj.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_n93F_k_ZUJmpdAUPVqXhQg_e1ELH2We";
+    const DEFAULT_BUILDING_ID = "11111111-1111-4111-8111-111111111710";
+    const SESSION_KEY = "tags_v4_member";
+
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
+    // ---------- Date Utilities (Timezone-Safe Local Dates) ----------
+    function pad2(n) { return String(n).padStart(2, "0"); }
+    function toYMD(dateObj) {
+      return `${dateObj.getFullYear()}-${pad2(dateObj.getMonth() + 1)}-${pad2(dateObj.getDate())}`;
+    }
+    function parseYMD(ymd) {
+      if (!ymd) return null;
+      const [y, m, d] = String(ymd).slice(0, 10).split("-").map(Number);
+      return new Date(y, m - 1, d);
+    }
+    function formatPrettyDate(ymd) {
+      const dt = parseYMD(ymd);
+      if (!dt) return "";
+      return dt.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" });
+    }
+    function formatShortDate(ymd) {
+      const dt = parseYMD(ymd);
+      if (!dt) return "";
+      return dt.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+    }
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    // ---------- Session & Role Setup ----------
+    let currentMember = null;
+    try {
+      const raw = localStorage.getItem(SESSION_KEY);
+      if (raw) currentMember = JSON.parse(raw);
+    } catch (_) {}
+
+    const roleRaw = (currentMember?.role || "member").toLowerCase();
+    const isElevated = ["steward", "building_admin", "chief_steward", "ba", "business_agent", "admin", "developer", "system_developer"].includes(roleRaw);
+
+    function applyBadgeRole(role) {
+      const stampEl = document.getElementById("drawerStamp");
+      document.getElementById("drawerVersion").textContent = TAGS_VERSION;
+      stampEl.className = "tags-stamp";
+      if (["admin", "developer", "system_developer"].includes(role)) {
+        stampEl.textContent = "ADMIN";
+        stampEl.classList.add("stamp-admin");
+      } else if (["ba", "business_agent"].includes(role)) {
+        stampEl.textContent = "BUSINESS AGENT";
+        stampEl.classList.add("stamp-ba");
+      } else if (["steward", "building_admin", "chief_steward"].includes(role)) {
+        stampEl.textContent = "STEWARD";
+        stampEl.classList.add("stamp-steward");
+      } else {
+        stampEl.textContent = "MEMBER";
+        stampEl.classList.add("stamp-member");
+      }
+    }
+
+    applyBadgeRole(roleRaw);
+
+    const drawerUserEl = document.getElementById("drawerUser");
+    const drawerAuthBtn = document.getElementById("drawerAuthBtn");
+    if (currentMember) {
+      drawerUserEl.innerHTML = `
+        <strong>${escapeHtml(currentMember.first_name)} ${escapeHtml(currentMember.last_name)}</strong>
+        <span>${escapeHtml(currentMember.steward_label || currentMember.role)} • #${escapeHtml(currentMember.employee_id)}</span>
+      `;
+      document.getElementById("topbarSub").textContent =
+        `Local 710 • ${currentMember.work_group || "FTW"}`;
+      drawerAuthBtn.textContent = "🚪 Sign Out";
+    } else {
+      drawerAuthBtn.textContent = "🔑 Sign In";
+      drawerAuthBtn.style.color = "var(--accent)";
+    }
+
+    if (isElevated) {
+      document.getElementById("fabAddBtn").classList.remove("hidden");
+      document.getElementById("drawerAddBtn").classList.remove("hidden");
+      document.getElementById("fltStewardWrap").classList.remove("hidden");
+      document.getElementById("legendSteward").classList.remove("hidden");
+      document.getElementById("addOnSelectedDayBtn").classList.remove("hidden");
+    }
+
+    // ---------- App State ----------
+    const today = new Date();
+    const todayYMD = toYMD(today);
+    let viewYear = today.getFullYear();
+    let viewMonth = today.getMonth();
+    let selectedYMD = todayYMD;
+    let activeTab = "month";
+    let allItems = [];
+    let hearingSchema = {
+      idCol: "hearing_id",
+      dateCol: "hearing_date",
+      titleCol: null,
+      timeCol: null,
+      locCol: null,
+      notesCol: null,
+      hasBuildingId: true,
+    };
+
+    const filters = {
+      holidays: true,
+      hearings: true,
+      union: true,
+      steward: true,
+      canceled: true,
+      past: false,
+    };
+
+    // ---------- Toast ----------
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove("show"), 2800);
+    }
+
+    // ---------- Drawer & View Menu Controls ----------
+    const navDrawer = document.getElementById("navDrawer");
+    const drawerBackdrop = document.getElementById("drawerBackdrop");
+    const viewMenu = document.getElementById("viewMenu");
+
+    function closeDrawer() {
+      navDrawer.classList.remove("open");
+      drawerBackdrop.classList.remove("open");
+    }
+    function openDrawer() {
+      viewMenu.classList.remove("open");
+      navDrawer.classList.add("open");
+      drawerBackdrop.classList.add("open");
+    }
+
+    document.getElementById("openDrawerBtn").addEventListener("click", openDrawer);
+    drawerBackdrop.addEventListener("click", closeDrawer);
+
+    document.getElementById("openViewMenuBtn").addEventListener("click", (e) => {
+      e.stopPropagation();
+      viewMenu.classList.toggle("open");
+    });
+    document.addEventListener("click", (e) => {
+      if (!viewMenu.contains(e.target) && e.target.id !== "openViewMenuBtn") {
+        viewMenu.classList.remove("open");
+      }
+    });
+
+    drawerAuthBtn.addEventListener("click", () => {
+      if (currentMember) localStorage.removeItem(SESSION_KEY);
+      window.location.href = "index.html";
+    });
+
+    // ---------- Tab Switching ----------
+    document.querySelectorAll(".seg-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        activeTab = btn.dataset.tab;
+        document.querySelectorAll(".seg-btn").forEach((b) => b.classList.toggle("active", b === btn));
+        document.getElementById("tabMonth").classList.toggle("hidden", activeTab !== "month");
+        document.getElementById("tabAgenda").classList.toggle("hidden", activeTab !== "agenda");
+        document.getElementById("tabRules").classList.toggle("hidden", activeTab !== "rules");
+        if (activeTab === "agenda") renderAgenda();
+      });
+    });
+
+    // ---------- Filter Checkboxes ----------
+    document.getElementById("fltHolidays").addEventListener("change", (e) => { filters.holidays = e.target.checked; renderAll(); });
+    document.getElementById("fltHearings").addEventListener("change", (e) => { filters.hearings = e.target.checked; renderAll(); });
+    document.getElementById("fltUnion").addEventListener("change", (e) => { filters.union = e.target.checked; renderAll(); });
+    document.getElementById("fltSteward").addEventListener("change", (e) => { filters.steward = e.target.checked; renderAll(); });
+    document.getElementById("fltCanceled").addEventListener("change", (e) => { filters.canceled = e.target.checked; renderAll(); });
+    document.getElementById("fltPast").addEventListener("change", (e) => { filters.past = e.target.checked; renderAgenda(); });
+    document.getElementById("refreshBtn").addEventListener("click", () => {
+      viewMenu.classList.remove("open");
+      loadSchedule();
+    });
+
+    // ---------- Load Data from Supabase ----------
+    function detectHearingSchema(rows) {
+      if (!rows || !rows.length) return;
+      const sample = rows[0];
+      const keys = Object.keys(sample);
+      const pick = (candidates) => candidates.find((k) => keys.includes(k)) || null;
+      hearingSchema.idCol = pick(["hearing_id", "id"]) || "id";
+      hearingSchema.dateCol = pick(["hearing_date", "date", "scheduled_date", "local_date", "event_date"]) || "hearing_date";
+      hearingSchema.titleCol = pick(["title", "label", "name"]);
+      hearingSchema.timeCol = pick(["hearing_time", "start_time", "time"]);
+      hearingSchema.locCol = pick(["location", "room", "venue"]);
+      hearingSchema.notesCol = pick(["notes", "description", "summary"]);
+      hearingSchema.hasBuildingId = keys.includes("building_id");
+    }
+
+    async function loadSchedule() {
+      const buildingId = currentMember?.building_id || DEFAULT_BUILDING_ID;
+      const [evRes, hrRes] = await Promise.all([
+        sb.from("calendar_events").select("*").order("event_date", { ascending: true }),
+        sb.from("local_hearings").select("*"),
+      ]);
+
+      const combined = [];
+
+      if (evRes.data && Array.isArray(evRes.data)) {
+        evRes.data.forEach((row) => {
+          // Keep global/local rows + rows for this building
+          if (row.building_id && row.building_id !== buildingId) return;
+          // Enforce role visibility
+          if (row.visibility === "steward_only" && !isElevated) return;
+
+          combined.push({
+            uid: `ev-${row.id}`,
+            source: "calendar_events",
+            rawId: row.id,
+            eventType: row.event_type || "union_meeting",
+            visibility: row.visibility || "all",
+            title: row.title || "Untitled Event",
+            startDate: String(row.event_date).slice(0, 10),
+            endDate: row.end_date ? String(row.end_date).slice(0, 10) : null,
+            time: row.event_time || "",
+            location: row.location || "",
+            noWork: Boolean(row.no_work_performed),
+            rule: row.contract_rule || "",
+            isCanceled: false,
+            isSeeded: Boolean(row.source_uid),
+          });
+        });
+      }
+
+      if (hrRes.data && Array.isArray(hrRes.data)) {
+        detectHearingSchema(hrRes.data);
+        hrRes.data.forEach((row) => {
+          if (row.building_id && row.building_id !== buildingId) return;
+          const rawDate = row[hearingSchema.dateCol] || row.hearing_date || row.date || row.scheduled_date;
+          if (!rawDate) return;
+          const rawId = row[hearingSchema.idCol] || row.hearing_id || row.id;
+          const titleVal = (hearingSchema.titleCol && row[hearingSchema.titleCol]) || "Local Level Hearing";
+          const timeVal = (hearingSchema.timeCol && row[hearingSchema.timeCol]) || "";
+          const locVal = (hearingSchema.locCol && row[hearingSchema.locCol]) || "";
+          const notesVal = (hearingSchema.notesCol && row[hearingSchema.notesCol]) || "";
+
+          combined.push({
+            uid: `hr-${rawId}`,
+            source: "local_hearings",
+            rawId,
+            eventType: "local_hearing",
+            visibility: "all",
+            title: titleVal,
+            startDate: String(rawDate).slice(0, 10),
+            endDate: null,
+            time: timeVal,
+            location: locVal,
+            noWork: false,
+            rule: notesVal,
+            isCanceled: Boolean(row.is_canceled),
+            isSeeded: false,
+          });
+        });
+      }
+
+      combined.sort((a, b) => a.startDate.localeCompare(b.startDate));
+      allItems = combined;
+      renderAll();
+    }
+
+    function isItemVisible(item) {
+      if (item.isCanceled && !filters.canceled) return false;
+      if (item.visibility === "steward_only" || item.eventType === "steward_note") {
+        return isElevated && filters.steward;
+      }
+      if (item.eventType === "paid_holiday" || item.eventType === "blackout_window") {
+        return filters.holidays;
+      }
+      if (item.eventType === "local_hearing") {
+        return filters.hearings;
+      }
+      return filters.union;
+    }
+
+    function itemCoversDate(item, ymd) {
+      const end = item.endDate || item.startDate;
+      return ymd >= item.startDate && ymd <= end;
+    }
+
+    // ---------- Anchors (Next Holiday & Next Local Level) ----------
+    function renderAnchors() {
+      const nextHol = allItems.find((i) => i.eventType === "paid_holiday" && i.startDate >= todayYMD);
+      const nextHr = allItems.find((i) => i.eventType === "local_hearing" && !i.isCanceled && i.startDate >= todayYMD);
+
+      const hTitle = document.getElementById("nextHolidayTitle");
+      const hDate = document.getElementById("nextHolidayDate");
+      if (nextHol) {
+        hTitle.textContent = nextHol.title.replace(/\s*\(Paid Holiday\)/i, "");
+        hDate.textContent = formatShortDate(nextHol.startDate);
+        document.getElementById("nextHolidayCard").onclick = () => jumpToDate(nextHol.startDate);
+      } else {
+        hTitle.textContent = "None scheduled";
+        hDate.textContent = "—";
+      }
+
+      const lTitle = document.getElementById("nextHearingTitle");
+      const lDate = document.getElementById("nextHearingDate");
+      if (nextHr) {
+        lTitle.textContent = formatShortDate(nextHr.startDate);
+        lDate.textContent = nextHr.location || nextHr.time || nextHr.title;
+        document.getElementById("nextHearingCard").onclick = () => jumpToDate(nextHr.startDate);
+      } else {
+        lTitle.textContent = "Not scheduled";
+        lDate.textContent = isElevated ? "Tap + to add date" : "Check back soon";
+        document.getElementById("nextHearingCard").onclick = () => {
+          if (isElevated) openAddModal(todayYMD, "local_hearing");
+        };
+      }
+    }
+
+    function jumpToDate(ymd) {
+      const dt = parseYMD(ymd);
+      if (!dt) return;
+      viewYear = dt.getFullYear();
+      viewMonth = dt.getMonth();
+      selectedYMD = ymd;
+      activeTab = "month";
+      document.querySelectorAll(".seg-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === "month"));
+      document.getElementById("tabMonth").classList.remove("hidden");
+      document.getElementById("tabAgenda").classList.add("hidden");
+      document.getElementById("tabRules").classList.add("hidden");
+      renderMonthGrid();
+      renderDayFeed();
+    }
+
+    // ---------- Month Grid ----------
+    function renderMonthGrid() {
+      const firstOfMonth = new Date(viewYear, viewMonth, 1);
+      document.getElementById("calMonthTitle").textContent =
+        firstOfMonth.toLocaleDateString("en-US", { month: "long", year: "numeric" });
+
+      const startDayOfWeek = firstOfMonth.getDay();
+      const gridStart = new Date(viewYear, viewMonth, 1 - startDayOfWeek);
+      const visibleItems = allItems.filter(isItemVisible);
+
+      const grid = document.getElementById("daysGrid");
+      grid.innerHTML = "";
+
+      for (let i = 0; i < 42; i++) {
+        const cellDate = new Date(gridStart.getFullYear(), gridStart.getMonth(), gridStart.getDate() + i);
+        const ymd = toYMD(cellDate);
+        const dayEvents = visibleItems.filter((item) => itemCoversDate(item, ymd));
+
+        const inBlackout = dayEvents.some((e) => e.eventType === "blackout_window");
+        const isNoWork = dayEvents.some((e) => e.noWork);
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "day-cell";
+        if (cellDate.getMonth() !== viewMonth) btn.classList.add("other-month");
+        if (ymd === todayYMD) btn.classList.add("is-today");
+        if (ymd === selectedYMD) btn.classList.add("is-selected");
+        if (inBlackout) btn.classList.add("in-blackout");
+        if (isNoWork) btn.classList.add("is-no-work");
+
+        const dotsHtml = dayEvents
+          .filter((e) => e.eventType !== "blackout_window")
+          .slice(0, 4)
+          .map((e) => {
+            if (e.noWork) return `<span class="dot dot-nowork"></span>`;
+            if (e.eventType === "paid_holiday") return `<span class="dot dot-holiday"></span>`;
+            if (e.eventType === "local_hearing") return `<span class="dot ${e.isCanceled ? "dot-canceled" : "dot-hearing"}"></span>`;
+            if (e.visibility === "steward_only" || e.eventType === "steward_note") return `<span class="dot dot-steward"></span>`;
+            return `<span class="dot dot-union"></span>`;
+          })
+          .join("");
+
+        btn.innerHTML = `<span>${cellDate.getDate()}</span><div class="dots-row">${dotsHtml}</div>`;
+        btn.addEventListener("click", () => {
+          selectedYMD = ymd;
+          if (cellDate.getMonth() !== viewMonth) {
+            viewYear = cellDate.getFullYear();
+            viewMonth = cellDate.getMonth();
+          }
+          renderMonthGrid();
+          renderDayFeed();
+        });
+        grid.appendChild(btn);
+      }
+    }
+
+    // ---------- Event Card Builder ----------
+    function buildEventCard(item) {
+      const card = document.createElement("article");
+      const typeClass = item.noWork ? "type-no_work" : `type-${item.eventType}`;
+      card.className = `event-card ${typeClass}${item.isCanceled ? " is-canceled" : ""}`;
+
+      const pillMap = {
+        paid_holiday: { cls: "pill-holiday", label: "Paid Holiday" },
+        blackout_window: { cls: "pill-blackout", label: "Blackout Window" },
+        local_hearing: { cls: "pill-hearing", label: "Local Level" },
+        union_meeting: { cls: "pill-union", label: "Union Meeting" },
+        hall_closure: { cls: "pill-union", label: "Hall Closure" },
+        bid_deadline: { cls: "pill-union", label: "Bid Deadline" },
+        steward_note: { cls: "pill-steward", label: "Steward Only" },
+      };
+      const pillInfo = pillMap[item.eventType] || { cls: "pill-union", label: item.eventType };
+
+      const dateLabel = item.endDate
+        ? `${formatShortDate(item.startDate)} – ${formatShortDate(item.endDate)}`
+        : formatPrettyDate(item.startDate);
+
+      const metaParts = [];
+      if (item.time) metaParts.push(`🕒 ${escapeHtml(item.time)}`);
+      if (item.location) metaParts.push(`📍 ${escapeHtml(item.location)}`);
+
+      let pillsHtml = `<span class="pill ${pillInfo.cls}">${pillInfo.label}</span>`;
+      if (item.noWork) pillsHtml += `<span class="pill pill-nowork">NO WORK PERFORMED</span>`;
+      if (item.visibility === "steward_only" && item.eventType !== "steward_note") {
+        pillsHtml += `<span class="pill pill-steward">Steward Only</span>`;
+      }
+
+      card.innerHTML = `
+        ${item.isCanceled ? `<div class="canceled-stamp">CANCELED</div>` : ""}
+        <div class="event-top">
+          ${pillsHtml}
+          <span class="event-date-txt">${escapeHtml(dateLabel)}</span>
+        </div>
+        <h3 class="event-title">${escapeHtml(item.title)}</h3>
+        ${metaParts.length ? `<div class="event-meta">${metaParts.join(" &nbsp;•&nbsp; ")}</div>` : ""}
+        ${item.rule ? `<div class="event-rule">${escapeHtml(item.rule)}</div>` : ""}
+        <div class="card-actions">
+          <button type="button" class="chip-btn primary btn-ics">📅 Add to Phone (.ics)</button>
+          ${isElevated && item.source === "local_hearings"
+            ? `<button type="button" class="chip-btn ${item.isCanceled ? "ok" : "danger"} btn-toggle-cancel">${item.isCanceled ? "↺ Restore Hearing" : "✕ Mark Canceled"}</button>`
+            : ""}
+          ${isElevated && !item.isSeeded
+            ? `<button type="button" class="chip-btn danger btn-delete">🗑 Delete</button>`
+            : ""}
+        </div>
+      `;
+
+      card.querySelector(".btn-ics").addEventListener("click", () => downloadIcs([item], `TAGS-${item.startDate}.ics`));
+
+      const cancelBtn = card.querySelector(".btn-toggle-cancel");
+      if (cancelBtn) {
+        cancelBtn.addEventListener("click", () => toggleHearingCanceled(item));
+      }
+
+      const delBtn = card.querySelector(".btn-delete");
+      if (delBtn) {
+        delBtn.addEventListener("click", () => deleteScheduleItem(item));
+      }
+
+      return card;
+    }
+
+    function renderDayFeed() {
+      const heading = document.getElementById("dayFeedHeading");
+      const list = document.getElementById("dayFeedList");
+      const visibleItems = allItems.filter(isItemVisible);
+      const dayItems = visibleItems.filter((i) => itemCoversDate(i, selectedYMD));
+
+      heading.textContent = formatPrettyDate(selectedYMD);
+      list.innerHTML = "";
+
+      if (dayItems.length) {
+        dayItems.forEach((item) => list.appendChild(buildEventCard(item)));
+      } else {
+        // Also show what's coming up later in this month so the screen is immediately useful
+        const monthPrefix = `${viewYear}-${pad2(viewMonth + 1)}`;
+        const monthItems = visibleItems.filter(
+          (i) => i.startDate.startsWith(monthPrefix) || (i.endDate && i.endDate.startsWith(monthPrefix))
+        );
+
+        const empty = document.createElement("div");
+        empty.className = "empty-state";
+        empty.style.marginBottom = monthItems.length ? "14px" : "0";
+        empty.textContent = "No events scheduled on this date.";
+        list.appendChild(empty);
+
+        if (monthItems.length) {
+          const sub = document.createElement("div");
+          sub.className = "section-head";
+          sub.innerHTML = `<h2>All in ${parseYMD(selectedYMD).toLocaleDateString("en-US", { month: "long" })}</h2>`;
+          list.appendChild(sub);
+          monthItems.forEach((item) => list.appendChild(buildEventCard(item)));
+        }
+      }
+    }
+
+    function renderAgenda() {
+      const list = document.getElementById("agendaFeedList");
+      const visibleItems = allItems.filter(isItemVisible);
+      const filtered = filters.past
+        ? visibleItems
+        : visibleItems.filter((i) => (i.endDate || i.startDate) >= todayYMD);
+
+      document.getElementById("agendaHeading").textContent =
+        filters.past ? `All Schedule Items (${filtered.length})` : `Upcoming Schedule (${filtered.length})`;
+
+      list.innerHTML = "";
+      if (!filtered.length) {
+        list.innerHTML = `<div class="empty-state">No matching schedule items found.</div>`;
+        return;
+      }
+      filtered.forEach((item) => list.appendChild(buildEventCard(item)));
+    }
+
+    function renderAll() {
+      renderAnchors();
+      renderMonthGrid();
+      renderDayFeed();
+      if (activeTab === "agenda") renderAgenda();
+    }
+
+    // ---------- Month Navigation ----------
+    document.getElementById("prevMonthBtn").addEventListener("click", () => {
+      viewMonth--;
+      if (viewMonth < 0) { viewMonth = 11; viewYear--; }
+      selectedYMD = `${viewYear}-${pad2(viewMonth + 1)}-01`;
+      renderMonthGrid();
+      renderDayFeed();
+    });
+    document.getElementById("nextMonthBtn").addEventListener("click", () => {
+      viewMonth++;
+      if (viewMonth > 11) { viewMonth = 0; viewYear++; }
+      selectedYMD = `${viewYear}-${pad2(viewMonth + 1)}-01`;
+      renderMonthGrid();
+      renderDayFeed();
+    });
+    document.getElementById("todayBtn").addEventListener("click", () => jumpToDate(todayYMD));
+
+    // ---------- One-Tap .ics Calendar Export (RFC 5545) ----------
+    function escapeIcs(str) {
+      return String(str || "")
+        .replace(/\\/g, "\\\\")
+        .replace(/\n/g, "\\n")
+        .replace(/,/g, "\\,")
+        .replace(/;/g, "\\;");
+    }
+    function nextDayCompact(ymd) {
+      const dt = parseYMD(ymd);
+      dt.setDate(dt.getDate() + 1);
+      return toYMD(dt).replace(/-/g, "");
+    }
+    function downloadIcs(items, filename) {
+      const stamp = new Date().toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
+      const lines = [
+        "BEGIN:VCALENDAR",
+        "VERSION:2.0",
+        "PRODID:-//TAGS v4.0//Local 710 Schedule//EN",
+        "CALSCALE:GREGORIAN",
+        "METHOD:PUBLISH",
+      ];
+
+      items.forEach((item) => {
+        const dtStart = item.startDate.replace(/-/g, "");
+        const dtEnd = nextDayCompact(item.endDate || item.startDate);
+        const summary = (item.isCanceled ? "[CANCELED] " : "") + item.title;
+        const descParts = [];
+        if (item.time) descParts.push(`Time: ${item.time}`);
+        if (item.rule) descParts.push(item.rule);
+        descParts.push("Exported from TAGS v4.0 (Local 710)");
+
+        lines.push("BEGIN:VEVENT");
+        lines.push(`UID:${item.uid}@tagsapp.org`);
+        lines.push(`DTSTAMP:${stamp}`);
+        lines.push(`DTSTART;VALUE=DATE:${dtStart}`);
+        lines.push(`DTEND;VALUE=DATE:${dtEnd}`);
+        lines.push(`SUMMARY:${escapeIcs(summary)}`);
+        if (item.location) lines.push(`LOCATION:${escapeIcs(item.location)}`);
+        lines.push(`DESCRIPTION:${escapeIcs(descParts.join("\n"))}`);
+        if (item.isCanceled) lines.push("STATUS:CANCELLED");
+        lines.push("END:VEVENT");
+      });
+
+      lines.push("END:VCALENDAR");
+
+      const blob = new Blob([lines.join("\r\n")], { type: "text/calendar;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast(`Downloaded ${filename}`);
+    }
+
+    function exportAllUpcoming() {
+      const upcoming = allItems.filter((i) => isItemVisible(i) && (i.endDate || i.startDate) >= todayYMD && !i.isCanceled);
+      if (!upcoming.length) { showToast("No upcoming events to export."); return; }
+      downloadIcs(upcoming, "TAGS-Local710-Upcoming.ics");
+    }
+
+    document.getElementById("exportAllIcsBtn").addEventListener("click", () => {
+      closeDrawer();
+      exportAllUpcoming();
+    });
+    document.getElementById("agendaExportBtn").addEventListener("click", exportAllUpcoming);
+
+    // ---------- Steward / BA Mutations (Add, Cancel/Restore, Delete) ----------
+    const modalWrap = document.getElementById("eventModalWrap");
+    const evCategory = document.getElementById("evCategory");
+
+    function syncModalFields() {
+      const cat = evCategory.value;
+      const isHearing = cat === "local_hearing";
+      document.getElementById("evEndDateWrap").classList.toggle("hidden", isHearing);
+      document.getElementById("evVisWrap").classList.toggle("hidden", isHearing || cat === "steward_note");
+      if (isHearing && !document.getElementById("evTitle").value) {
+        document.getElementById("evTitle").placeholder = "e.g. Local Level Hearing — FTW";
+      }
+    }
+    evCategory.addEventListener("change", syncModalFields);
+
+    function openAddModal(prefillDate, defaultCat = "local_hearing") {
+      closeDrawer();
+      document.getElementById("eventForm").reset();
+      evCategory.value = defaultCat;
+      document.getElementById("evDate").value = prefillDate || selectedYMD || todayYMD;
+      syncModalFields();
+      modalWrap.classList.add("open");
+    }
+    function closeAddModal() { modalWrap.classList.remove("open"); }
+
+    document.getElementById("fabAddBtn").addEventListener("click", () => openAddModal(selectedYMD));
+    document.getElementById("drawerAddBtn").addEventListener("click", () => openAddModal(selectedYMD));
+    document.getElementById("addOnSelectedDayBtn").addEventListener("click", () => openAddModal(selectedYMD));
+    document.getElementById("closeModalBtn").addEventListener("click", closeAddModal);
+    modalWrap.addEventListener("click", (e) => { if (e.target === modalWrap) closeAddModal(); });
+
+    document.getElementById("eventForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const saveBtn = document.getElementById("saveEventBtn");
+      saveBtn.disabled = true;
+      saveBtn.textContent = "Saving...";
+
+      const cat = evCategory.value;
+      const title = document.getElementById("evTitle").value.trim();
+      const eventDate = document.getElementById("evDate").value;
+      const endDate = document.getElementById("evEndDate").value || null;
+      const eventTime = document.getElementById("evTime").value.trim() || null;
+      const location = document.getElementById("evLocation").value.trim() || null;
+      const notes = document.getElementById("evNotes").value.trim() || null;
+      const buildingId = currentMember?.building_id || DEFAULT_BUILDING_ID;
+
+      try {
+        if (cat === "local_hearing") {
+          const payload = { [hearingSchema.dateCol]: eventDate, is_canceled: false };
+          if (hearingSchema.hasBuildingId) payload.building_id = buildingId;
+          if (hearingSchema.titleCol) payload[hearingSchema.titleCol] = title;
+          if (hearingSchema.timeCol && eventTime) payload[hearingSchema.timeCol] = eventTime;
+          if (hearingSchema.locCol && location) payload[hearingSchema.locCol] = location;
+          if (hearingSchema.notesCol && notes) payload[hearingSchema.notesCol] = notes;
+
+          const { error } = await sb.from("local_hearings").insert(payload);
+          if (error) {
+            // Fallback: save into calendar_events as local_hearing if local_hearings has custom required columns
+            const { error: fbErr } = await sb.from("calendar_events").insert({
+              building_id: buildingId,
+              event_type: "local_hearing",
+              visibility: "all",
+              title,
+              event_date: eventDate,
+              event_time: eventTime,
+              location,
+              contract_rule: notes,
+            });
+            if (fbErr) throw fbErr;
+          }
+        } else {
+          const vis = cat === "steward_note" ? "steward_only" : document.getElementById("evVisibility").value;
+          const { error } = await sb.from("calendar_events").insert({
+            building_id: buildingId,
+            event_type: cat,
+            visibility: vis,
+            title,
+            event_date: eventDate,
+            end_date: endDate,
+            event_time: eventTime,
+            location,
+            contract_rule: notes,
+          });
+          if (error) throw error;
+        }
+
+        closeAddModal();
+        showToast("Saved to schedule");
+        selectedYMD = eventDate;
+        const dt = parseYMD(eventDate);
+        viewYear = dt.getFullYear();
+        viewMonth = dt.getMonth();
+        await loadSchedule();
+      } catch (err) {
+        showToast(`Save failed: ${err.message}`);
+      } finally {
+        saveBtn.disabled = false;
+        saveBtn.textContent = "Save to Calendar";
+      }
+    });
+
+    async function toggleHearingCanceled(item) {
+      const nextState = !item.isCanceled;
+      const { error } = await sb
+        .from("local_hearings")
+        .update({ is_canceled: nextState })
+        .eq(hearingSchema.idCol, item.rawId);
+
+      if (error) {
+        showToast(`Update failed: ${error.message}`);
+        return;
+      }
+      showToast(nextState ? "Hearing stamped CANCELED" : "Hearing restored");
+      await loadSchedule();
+    }
+
+    async function deleteScheduleItem(item) {
+      if (!confirm(`Delete "${item.title}"?`)) return;
+      const table = item.source;
+      const idCol = table === "local_hearings" ? hearingSchema.idCol : "id";
+      const { error } = await sb.from(table).delete().eq(idCol, item.rawId);
+      if (error) {
+        showToast(`Delete failed: ${error.message}`);
+        return;
+      }
+      showToast("Item deleted");
+      await loadSchedule();
+    }
+
+    // Boot
+    loadSchedule();
+  </script>
+</body>
+</html>
