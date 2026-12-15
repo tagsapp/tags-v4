@@ -4,6 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>TAGS v4.0 — Member Sign-In &amp; Activation</title>
+  
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&display=swap" rel="stylesheet" />
+
   <style>
     :root {
       --bg: #0b0f17;
@@ -52,13 +57,14 @@
     }
 
     /* Dynamic TAGS Hexagonal Badge + Version Medallion + Role Stamp */
-    .tags-badge {
+        .tags-badge {
       position: relative;
       display: inline-block;
-      width: 168px;
+      width: 215px;
+      max-width: 72%;
       container-type: inline-size;
       user-select: none;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
     }
     .tags-badge img {
       display: block;
@@ -80,30 +86,30 @@
       white-space: nowrap;
     }
     .tags-stamp {
-  position: absolute;
-  top: 47%;
-  left: 50%;
-  transform: translate(-50%, -50%) rotate(-14deg);
-  padding: 1.8cqw 4.5cqw;
-  border: 1.2cqw solid currentColor;
-  border-radius: 1.8cqw;
-  background: rgba(11, 15, 23, 0.74);
-  font-family: system-ui, -apple-system, Roboto, sans-serif;
-  font-weight: 900;
-  font-size: 9.5cqw;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  opacity: 0.96;
-  white-space: nowrap;
-  pointer-events: none;
-  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.95);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.75);
-}
-.stamp-steward { color: #ff3b3b; }
-
+      position: absolute;
+      top: 50.5%;
+      left: 50%;
+      transform: translate(-50%, -50%) rotate(-15deg) scaleY(1.16);
+      padding: 1.5cqw 3.2cqw 1cqw;
+      border: 1.8cqw solid currentColor;
+      border-radius: 2.2cqw;
+      background: transparent;
+      font-family: "Black Ops One", Impact, "Arial Black", sans-serif;
+      font-weight: 400;
+      font-size: 14.2cqw;
+      line-height: 0.95;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      opacity: 0.92;
+      white-space: nowrap;
+      pointer-events: none;
+      filter: url(#stamp-grunge);
+    }
     .stamp-member  { display: none; }
-    .stamp-ba      { color: #f59e0b; font-size: 7.4cqw; }
-    .stamp-admin   { color: #38bdf8; }
+    .stamp-steward { color: #d91414; }
+    .stamp-ba      { color: #f59e0b; font-size: 8.6cqw; }
+    .stamp-admin   { color: #38bdf8; font-size: 15cqw; }
+
 
     .barn-pill {
       font-size: 0.75rem;
@@ -286,6 +292,21 @@
   </style>
 </head>
 <body>
+    <svg width="0" height="0" style="position: absolute; pointer-events: none;" aria-hidden="true">
+    <defs>
+      <filter id="stamp-grunge" x="-15%" y="-15%" width="130%" height="130%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.14" numOctaves="3" seed="7" result="noise" />
+        <feColorMatrix type="matrix" values="
+          0 0 0 0 0
+          0 0 0 0 0
+          0 0 0 0 0
+          0 0 0 10 -6.8" in="noise" result="specks" />
+        <feComposite in="SourceGraphic" in2="specks" operator="out" result="distressed" />
+        <feDropShadow dx="0" dy="1.5" stdDeviation="1.4" flood-color="#000000" flood-opacity="0.75" />
+      </filter>
+    </defs>
+  </svg>
+
   <main class="shell">
     <div class="brand-header">
       <div class="tags-badge">
