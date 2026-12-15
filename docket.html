@@ -2681,7 +2681,26 @@
       if (input) input.value = label;
     }
 
-        async function uploadAdditionalDoc(tid, btnElem) {
+            async function readFileIntoMemory(file) {
+      const mime = file.type || (/\.pdf$/i.test(file.name) ? "application/pdf" : "application/octet-stream");
+      try {
+        const buffer = await file.arrayBuffer();
+        const bytes = new Uint8Array(buffer);
+        if (!bytes.length) throw new Error("File is 0 bytes");
+        return {
+          bytes,
+          blob: new Blob([bytes], { type: mime }),
+          mime,
+          sizeKB: Math.round(bytes.length / 1024),
+        };
+      } catch (err) {
+        throw new Error(
+          `Android blocked reading "${file.name}" (${err.message}). Save a local copy to Downloads and pick it from there.`
+        );
+      }
+    }
+
+    async function uploadAdditionalDoc(tid, btnElem) {
       const item = allGrievances.find((g) => g.tracking_id === tid);
       if (!item) return;
 
@@ -2696,23 +2715,46 @@
       }
 
       btnElem.disabled = true;
-      btnElem.textContent = "Uploading...";
+      btnElem.textContent = "Reading...";
 
       try {
-        const ext = file.name.split(".").pop()?.toLowerCase() || "pdf";
+        const mem = await readFileIntoMemory(file);
+        const ext = (file.name.split(".").pop() || "pdf").toLowerCase().replace(/[^a-z0-9]/g, "") || "pdf";
         const year = new Date().getFullYear();
         const fileSlug = `${tid}-${crypto.randomUUID().slice(0, 6)}.${ext}`;
         const storagePath = `${BUILDING_ID}/${year}/${fileSlug}`;
 
+        btnElem.textContent = `Uploading (${mem.sizeKB} KB)...`;
+
+        // Primary: upload raw in-memory bytes (avoids Android FormData/content:// handle bug)
         const { error: uploadErr } = await sb.storage
           .from("grievance-pdfs")
-          .upload(storagePath, file, {
-            contentType: file.type || "application/pdf",
+          .upload(storagePath, mem.bytes, {
+            contentType: mem.mime,
             upsert: false,
           });
 
         if (uploadErr) {
-          throw new Error(`Storage upload failed: ${uploadErr.message}`);
+          // Fallback: clean direct POST with apikey only (no Authorization Bearer header)
+          const directRes = await fetch(
+            `${SUPABASE_URL}/storage/v1/object/grievance-pdfs/${storagePath}`,
+            {
+              method: "POST",
+              headers: {
+                apikey: SUPABASE_ANON_KEY,
+                "Content-Type": mem.mime,
+                "x-upsert": "false",
+              },
+              body: mem.bytes,
+            }
+          );
+
+          if (!directRes.ok) {
+            const errTxt = await directRes.text().catch(() => "");
+            throw new Error(
+              `Upload failed (${directRes.status}, ${mem.sizeKB} KB): ${errTxt || uploadErr.message}`
+            );
+          }
         }
 
         const existingDocs = Array.isArray(item.related_docs) ? [...item.related_docs] : [];
@@ -4062,7 +4104,7 @@
       alert("Member added to roster! Tap Verify & Approve again.");
     }
 
-        /* MULTI-FILE BATCH SCANNER */
+            /* MULTI-FILE BATCH SCANNER */
     document.getElementById("scanForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const banner = document.getElementById("scanBanner");
@@ -4082,12 +4124,15 @@
       try {
         for (let i = 0; i < files.length; i++) {
           const file = files[i];
-          banner.textContent = `Scanning ${i + 1} of ${files.length}: ${file.name}...`;
+          banner.textContent = `Reading ${i + 1} of ${files.length}: ${file.name}...`;
           banner.className = "scan-banner show ok";
 
           try {
+            const mem = await readFileIntoMemory(file);
+            banner.textContent = `Scanning ${i + 1} of ${files.length}: ${file.name} (${mem.sizeKB} KB)...`;
+
             const fd = new FormData();
-            fd.append("file", file);
+            fd.append("file", mem.blob, file.name);
             fd.append("building_id", BUILDING_ID);
             fd.append("steward_of_record", stewardCode);
             if (currentMember?.member_id) {
@@ -4098,9 +4143,9 @@
               method: "POST",
               body: fd,
             });
-            const data = await res.json();
+            const data = await res.json().catch(() => ({}));
             if (!res.ok || data.error) {
-              throw new Error(data.error || `Scan failed (${res.status})`);
+              throw new Error(data.error || data.message || `Scan failed (${res.status})`);
             }
 
             loggedCount += 1;
@@ -4122,6 +4167,7 @@
         btn.disabled = false;
       }
     });
+
 
 
     /* PRE-PRINT SETUP & MULTI-FORMAT SPREADSHEET EXPORT (.XLSX / .CSV / .ODS) */
