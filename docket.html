@@ -604,7 +604,7 @@
       gap: 10px;
     }
 
-    /* COLLAPSIBLE BATCH SCANNER PANEL */
+    /* COLLAPSIBLE BATCH SCANNER PANEL & TAP-ANYWHERE UPLOAD ZONES */
     .scanner-panel {
       background: var(--bg-card);
       border: 1px solid var(--border);
@@ -616,12 +616,112 @@
     }
     .scanner-panel.open { display: block; }
 
-    .scanner-grid {
+    .scan-intake-actions {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 12px;
-      align-items: end;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
       margin-top: 10px;
+    }
+    @media (max-width: 540px) {
+      .scan-intake-actions { grid-template-columns: 1fr; }
+    }
+
+    .tap-upload-zone {
+      width: 100%;
+      min-height: 54px;
+      padding: 11px 13px;
+      border-radius: 10px;
+      border: 1.5px dashed var(--accent);
+      background: var(--accent-soft);
+      color: var(--text-main);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 3px;
+      cursor: pointer;
+      transition: background-color 0.15s, transform 0.1s;
+    }
+    .tap-upload-zone:active { transform: scale(0.99); }
+    .tap-upload-zone.is-camera {
+      border-style: solid;
+      background: var(--bg-subtle);
+      border-color: var(--accent);
+    }
+    .tap-upload-zone.has-file {
+      border-style: solid;
+      border-color: var(--accent-green);
+      background: var(--green-soft);
+    }
+    .tap-zone-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--accent);
+    }
+    .tap-upload-zone.has-file .tap-zone-title {
+      color: var(--accent-green);
+    }
+    .tap-zone-sub {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      font-weight: 600;
+      word-break: break-word;
+      overflow-wrap: anywhere;
+      line-height: 1.3;
+    }
+
+    .batch-queue-list {
+      margin-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .batch-queue-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 12px;
+    }
+    .batch-queue-name {
+      font-weight: 700;
+      color: var(--text-main);
+      word-break: break-word;
+      overflow-wrap: anywhere;
+    }
+    .batch-queue-meta {
+      font-size: 11px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .batch-queue-rm {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--danger-soft);
+      color: var(--danger);
+      font-size: 13px;
+      font-weight: 900;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .scanner-footer-row {
+      display: grid;
+      grid-template-columns: 1fr 1.2fr;
+      gap: 10px;
+      align-items: end;
+      margin-top: 12px;
+    }
+    @media (max-width: 540px) {
+      .scanner-footer-row { grid-template-columns: 1fr; }
     }
 
     .scan-banner {
@@ -631,6 +731,7 @@
       font-size: 13px;
       font-weight: 600;
       display: none;
+      line-height: 1.4;
     }
     .scan-banner.show { display: block; }
     .scan-banner.ok { background: var(--green-soft); border: 1px solid var(--accent-green); color: var(--accent-green); }
@@ -724,6 +825,7 @@
 
     .g-card.is-review { border-left: 4px solid var(--warn); }
     .g-card.is-settled { border-left: 4px solid var(--accent-green); }
+    .g-card.is-just-added { border-color: var(--accent-green); box-shadow: 0 0 0 1px var(--accent-green), var(--shadow); }
     .g-card.is-expanded { border-color: var(--accent); }
 
     .g-card-summary {
@@ -790,6 +892,7 @@
     .pill-open    { background: var(--accent-soft); color: var(--accent); }
     .pill-settled { background: var(--green-soft); color: var(--accent-green); }
     .pill-purged  { background: var(--bg-subtle); color: var(--text-muted); border: 1px solid var(--border); }
+    .pill-new     { background: var(--accent-green); color: #052e16; font-weight: 900; }
 
     /* Tappable Supervisor 9-Month Escalation Pill */
     .sup-esc-pill {
@@ -855,6 +958,20 @@
       margin-top: 10px;
       margin-bottom: 10px;
       line-height: 1.4;
+    }
+
+    .unmatched-roster-strip {
+      background: var(--accent-soft);
+      border: 1px solid var(--accent);
+      border-radius: 8px;
+      padding: 8px 11px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 700;
     }
 
     .learn-prompt-box {
@@ -1021,17 +1138,31 @@
       background: var(--bg-input);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 11px;
+      padding: 12px;
       margin-bottom: 10px;
       display: none;
     }
     .add-doc-drawer.open { display: block; }
 
+    .add-doc-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .add-doc-pick-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    @media (max-width: 480px) {
+      .add-doc-pick-row { grid-template-columns: 1fr; }
+    }
+
     .preset-chips {
       display: flex;
       flex-wrap: wrap;
       gap: 6px;
-      margin-bottom: 8px;
+      margin-bottom: 9px;
     }
     .preset-chip {
       font-size: 11px;
@@ -1093,7 +1224,7 @@
       background: #0f172a;
     }
 
-        .pdf-canvas-stack {
+    .pdf-canvas-stack {
       display: flex;
       flex-direction: column;
       gap: 8px;
@@ -1120,8 +1251,6 @@
       margin-top: -4px;
     }
 
-    
-    
     .doc-empty {
       padding: 28px 16px;
       text-align: center;
@@ -1459,32 +1588,45 @@
     <button type="button" class="mini-pill-btn accent" onclick="setArchiveMode(false)">Exit Archive</button>
   </div>
 
-  <!-- COLLAPSIBLE MULTI-FILE BATCH SCANNER -->
+  <!-- COLLAPSIBLE MULTI-FILE & CAMERA BATCH SCANNER -->
   <section id="scanner-panel" class="scanner-panel">
     <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 8px;">
-      <span style="font-size: 13px; font-weight: 800; color: var(--accent);">Batch Grievance Scanner (PDF / Photos)</span>
+      <span style="font-size: 13px; font-weight: 800; color: var(--accent);">Grievance Scanner &amp; Batch Upload</span>
       <button type="button" onclick="toggleScannerPanel()" style="background: transparent; border: none; color: var(--text-muted); font-size: 16px; cursor: pointer;">✕</button>
     </div>
 
-    <form id="scanForm" class="scanner-grid">
-      <div class="input-wrapper">
-        <span class="input-label">Grievance PDFs or Images (Multiple Allowed)</span>
-        <input id="scanFile" type="file" accept=".pdf,image/jpeg,image/png,image/webp" multiple required />
+    <form id="scanForm">
+      <div class="scan-intake-actions">
+        <button type="button" class="tap-upload-zone is-camera" onclick="openBatchCameraScanner()">
+          <span class="tap-zone-title">📷 Scan with Camera</span>
+          <span class="tap-zone-sub">Multi-page rear camera + auto-crop</span>
+        </button>
+
+        <div class="tap-upload-zone" id="batch-file-dropzone" onclick="document.getElementById('scanFile').click()">
+          <span class="tap-zone-title" id="batch-dropzone-title">📁 Tap to Upload Document(s)</span>
+          <span class="tap-zone-sub" id="batch-dropzone-sub">Choose one or multiple PDFs / photos</span>
+        </div>
       </div>
 
-      <div class="input-wrapper">
-        <span class="input-label">Steward of Record</span>
-        <select id="stewardCode">
-          <option value="K_Owens">K_Owens (Kris Owens)</option>
-          <option value="D_Small">D_Small (Diana Small)</option>
-          <option value="D_Gerardot">D_Gerardot (Derek Gerardot)</option>
-          <option value="R_Hicks">R_Hicks (Ronald Hicks)</option>
-        </select>
-      </div>
+      <input id="scanFile" type="file" accept=".pdf,image/jpeg,image/png,image/webp" multiple style="display: none;" onchange="handleBatchFileSelect(this)" />
 
-      <div class="input-wrapper">
-        <span class="input-label">&nbsp;</span>
-        <button type="submit" class="btn-action btn-submit" id="scanSubmit" style="width: 100%;">Upload &amp; Scan Batch</button>
+      <div id="batchQueueList" class="batch-queue-list hidden"></div>
+
+      <div class="scanner-footer-row">
+        <div class="input-wrapper">
+          <span class="input-label">Steward of Record</span>
+          <select id="stewardCode">
+            <option value="K_Owens">K_Owens (Kris Owens)</option>
+            <option value="D_Small">D_Small (Diana Small)</option>
+            <option value="D_Gerardot">D_Gerardot (Derek Gerardot)</option>
+            <option value="R_Hicks">R_Hicks (Ronald Hicks)</option>
+          </select>
+        </div>
+
+        <div class="input-wrapper">
+          <span class="input-label">&nbsp;</span>
+          <button type="submit" class="btn-action btn-submit" id="scanSubmit" style="width: 100%;" disabled>Upload &amp; Scan Batch</button>
+        </div>
       </div>
     </form>
     <div id="scanBanner" class="scan-banner"></div>
@@ -1619,10 +1761,16 @@
     </div>
   </div>
 
-  <!-- ADD MISSING MEMBER MODAL -->
+  <!-- ADD MISSING MEMBER MODAL (4-FIELD AUTO-FILL FROM GRIEVANCE FORM) -->
   <div id="new-member-modal-overlay" class="modal-overlay">
     <div class="custom-modal">
-      <div class="modal-title">Add Missing Driver to Roster</div>
+      <div class="modal-title">
+        <span>Add Missing Driver to Roster</span>
+        <button type="button" class="icon-btn" style="width: 30px; height: 30px; font-size: 14px;" onclick="closeNewMemberModal()">✕</button>
+      </div>
+      <div id="add-member-autofill-note" style="font-size: 11.5px; color: var(--accent); font-weight: 700; margin-bottom: 10px;">
+        Pre-filled from scanned grievance — verify against the form before saving.
+      </div>
       <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 11px;">
         <div class="input-wrapper">
           <span class="input-label">First Name *</span>
@@ -1637,10 +1785,21 @@
           <input type="text" id="add-empid" maxlength="7" style="font-family: monospace; font-weight: 700;" />
         </div>
         <div class="input-wrapper">
-          <span class="input-label">Phone</span>
+          <span class="input-label">Seniority Date</span>
+          <input type="date" id="add-sen-date" />
+        </div>
+        <div class="input-wrapper">
+          <span class="input-label">Phone Number</span>
           <input type="text" id="add-phone" placeholder="260-555-0199" />
         </div>
         <div class="input-wrapper">
+          <span class="input-label">FT / PT</span>
+          <select id="add-ftpt">
+            <option value="F">Full-Time (F)</option>
+            <option value="P">Part-Time (P)</option>
+          </select>
+        </div>
+        <div class="input-wrapper" style="grid-column: span 2;">
           <span class="input-label">Work Group</span>
           <select id="add-workgroup">
             <option value="EAST">EAST</option>
@@ -1648,13 +1807,6 @@
             <option value="PART-TIME">PART-TIME</option>
             <option value="FT-COMBO">FT-COMBO</option>
             <option value="UNASSIGNED">UNASSIGNED</option>
-          </select>
-        </div>
-        <div class="input-wrapper">
-          <span class="input-label">FT / PT</span>
-          <select id="add-ftpt">
-            <option value="F">Full-Time (F)</option>
-            <option value="P">Part-Time (P)</option>
           </select>
         </div>
       </div>
@@ -1791,9 +1943,10 @@
   <div id="print-section" style="display: none;"></div>
   <style id="dynamic-print-page-style">@page { size: landscape; margin: 0.45in; }</style>
 
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
-  
+  <script src="scanner.js"></script>
+
   <script>
     const TAGS_CONFIG = { version: "v4.0" };
     const PROJECT_REF = "yojbwzyrbcsbguouqucj";
@@ -1809,7 +1962,6 @@
       window.pdfjsLib.GlobalWorkerOptions.workerSrc =
         "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
     }
-
 
     const DEFAULT_DISPOSITIONS = [
       "Claim Allowed",
@@ -1858,6 +2010,9 @@
     let isArchiveView = false;
     let expandedCardId = null;
     let openDocsCards = new Set();
+    let recentlyAddedIds = new Set();
+    let pendingBatchItems = []; // [{ id, name, file?, bytes?, blob?, mime?, sizeKB?, pageCount? }]
+    let pendingSingleDocs = {}; // tid -> { name, file?, bytes?, blob?, mime?, sizeKB?, pageCount? }
     let lastUndoSnapshot = null;
     let undoTimer = null;
     let themePref = localStorage.getItem(THEME_KEY) || "system";
@@ -1916,7 +2071,12 @@
       const stamp = document.getElementById("drawer-badge-stamp");
       stamp.className = "tags-stamp";
 
-      if (role.includes("admin") || role.includes("dev")) {
+      const isSystemAdmin =
+        role !== "building_admin" &&
+        !role.includes("building") &&
+        (role === "admin" || role === "super_admin" || role.includes("dev"));
+
+      if (isSystemAdmin) {
         pill.textContent = "ADMIN";
         pill.className = "role-pill role-pill-admin";
         stamp.textContent = "ADMIN";
@@ -1939,14 +2099,13 @@
     }
     initRoleAndBadge();
 
-        function restHeaders(prefer = "return=representation") {
+    function restHeaders(prefer = "return=representation") {
       return {
         apikey: SUPABASE_ANON_KEY,
         "Content-Type": "application/json",
         Prefer: prefer,
       };
     }
-
 
     const formatToUsDate = (isoString) => {
       if (!isoString || isoString === "N/A") return "N/A";
@@ -2057,10 +2216,8 @@
       }
 
       if (enteringArchive) {
-        // Select all stewards in building by default in Archive View
         document.querySelectorAll(".steward-filter-chk").forEach((c) => (c.checked = true));
       } else if (leavingArchive) {
-        // Reset steward roster filter back to logged-in steward default when leaving Archive
         resetStewardFilterToDefault();
       }
 
@@ -2106,9 +2263,7 @@
         dispositionOptions = byCat.disposition.length ? byCat.disposition : [...DEFAULT_DISPOSITIONS];
         subViolationOptions = byCat.sub_violation.length ? byCat.sub_violation : [...DEFAULT_SUB_VIOLATIONS];
         docTitleChips = byCat.doc_title.length ? byCat.doc_title : [...DEFAULT_DOC_TITLES];
-      } catch (_) {
-        // Keep defaults on transient network error
-      }
+      } catch (_) {}
 
       renderDispositionDatalist();
       renderSubViolationSelects();
@@ -2212,15 +2367,12 @@
       const today = getTodayIso();
       const activeHearings = hearingsList.filter((h) => !h.isCanceled);
 
-      // Last Local: most recent active hearing strictly before today
       const pastActive = activeHearings.filter((h) => h.dateStr < today);
       lastLocalDateStr = pastActive.length ? pastActive[pastActive.length - 1].dateStr : null;
 
-      // Next Local: earliest active hearing today or later
       const upcomingActive = activeHearings.filter((h) => h.dateStr >= today);
       nextLocalHearingObj = upcomingActive.length ? upcomingActive[0] : null;
 
-      // If no active upcoming hearing exists, check if there is a canceled upcoming one to show stamp
       const upcomingCanceled = !nextLocalHearingObj
         ? hearingsList.filter((h) => h.isCanceled && h.dateStr >= today)
         : [];
@@ -2551,7 +2703,7 @@
       return opts;
     }
 
-        /* STORAGE DOWNLOAD + INLINE PDF.JS / IMAGE RENDERER */
+    /* STORAGE DOWNLOAD + INLINE PDF.JS / IMAGE RENDERER */
     async function getStorageBlob(storagePath) {
       if (!storagePath) return null;
       const cleanPath = storagePath.replace(/^\/+/, "");
@@ -2645,7 +2797,6 @@
       }
     }
 
-
     function selectDocSlide(tid, index) {
       const shell = document.getElementById(`doc-shell-${tid}`);
       if (!shell) return;
@@ -2681,7 +2832,55 @@
       if (input) input.value = label;
     }
 
-            async function readFileIntoMemory(file) {
+    function handleSingleDocFileChange(tid, inputElem) {
+      const file = inputElem.files?.[0];
+      if (!file) return;
+      pendingSingleDocs[tid] = {
+        name: file.name,
+        file,
+        sizeKB: Math.max(1, Math.round(file.size / 1024)),
+      };
+      updateSingleDocDropzoneUI(tid);
+    }
+
+    function openSingleDocScanner(tid) {
+      if (!window.TAGSScanner) {
+        alert("Camera scanner module (scanner.js) not loaded.");
+        return;
+      }
+      const titleInput = document.getElementById(`add-doc-title-${tid}`);
+      const defaultTitle = (titleInput?.value || "").trim() || "Attachment";
+      window.TAGSScanner.openForSingleDoc({
+        defaultTitle,
+        onDocReady: (packet) => {
+          pendingSingleDocs[tid] = packet;
+          updateSingleDocDropzoneUI(tid);
+        },
+      });
+    }
+
+    function updateSingleDocDropzoneUI(tid) {
+      const zone = document.getElementById(`add-doc-dropzone-${tid}`);
+      const titleEl = document.getElementById(`add-doc-dz-title-${tid}`);
+      const subEl = document.getElementById(`add-doc-dz-sub-${tid}`);
+      const pending = pendingSingleDocs[tid];
+      if (!zone || !titleEl || !subEl) return;
+
+      if (pending) {
+        zone.classList.add("has-file");
+        titleEl.textContent = "✓ Ready to Attach";
+        const meta = pending.pageCount
+          ? `${pending.name} (${pending.pageCount}p • ${pending.sizeKB} KB)`
+          : `${pending.name} (${pending.sizeKB} KB)`;
+        subEl.textContent = meta;
+      } else {
+        zone.classList.remove("has-file");
+        titleEl.textContent = "📁 Tap to Upload File";
+        subEl.textContent = "Choose PDF or photo from device";
+      }
+    }
+
+    async function readFileIntoMemory(file) {
       const mime = file.type || (/\.pdf$/i.test(file.name) ? "application/pdf" : "application/octet-stream");
       try {
         const buffer = await file.arrayBuffer();
@@ -2707,10 +2906,11 @@
       const titleInput = document.getElementById(`add-doc-title-${tid}`);
       const fileInput = document.getElementById(`add-doc-file-${tid}`);
       const label = (titleInput.value || "").trim() || "Attachment";
-      const file = fileInput.files?.[0];
+      const pending = pendingSingleDocs[tid];
+      const fallbackFile = fileInput?.files?.[0];
 
-      if (!file) {
-        alert("Choose a PDF or photo first.");
+      if (!pending && !fallbackFile) {
+        alert("Scan a page or tap to upload a PDF/photo first.");
         return;
       }
 
@@ -2718,15 +2918,18 @@
       btnElem.textContent = "Reading...";
 
       try {
-        const mem = await readFileIntoMemory(file);
-        const ext = (file.name.split(".").pop() || "pdf").toLowerCase().replace(/[^a-z0-9]/g, "") || "pdf";
+        const mem = pending && pending.bytes
+          ? { bytes: pending.bytes, blob: pending.blob, mime: pending.mime, sizeKB: pending.sizeKB }
+          : await readFileIntoMemory(pending?.file || fallbackFile);
+
+        const srcName = pending?.name || fallbackFile?.name || "attachment.pdf";
+        const ext = (srcName.split(".").pop() || "pdf").toLowerCase().replace(/[^a-z0-9]/g, "") || "pdf";
         const year = new Date().getFullYear();
         const fileSlug = `${tid}-${crypto.randomUUID().slice(0, 6)}.${ext}`;
         const storagePath = `${BUILDING_ID}/${year}/${fileSlug}`;
 
         btnElem.textContent = `Uploading (${mem.sizeKB} KB)...`;
 
-        // Primary: upload raw in-memory bytes (avoids Android FormData/content:// handle bug)
         const { error: uploadErr } = await sb.storage
           .from("grievance-pdfs")
           .upload(storagePath, mem.bytes, {
@@ -2735,7 +2938,6 @@
           });
 
         if (uploadErr) {
-          // Fallback: clean direct POST with apikey only (no Authorization Bearer header)
           const directRes = await fetch(
             `${SUPABASE_URL}/storage/v1/object/grievance-pdfs/${storagePath}`,
             {
@@ -2785,6 +2987,7 @@
           if (idx >= 0) allGrievances[idx] = rows[0];
         }
 
+        delete pendingSingleDocs[tid];
         openDocsCards.add(tid);
         renderCards();
 
@@ -2796,10 +2999,9 @@
       } catch (err) {
         alert(err.message);
         btnElem.disabled = false;
-        btnElem.textContent = "Attach";
+        btnElem.textContent = "Attach Document";
       }
     }
-
 
     /* SMART SEARCH POPOVER */
     const SMART_SEARCH_TAGS = [
@@ -2937,8 +3139,8 @@
     function isInActiveDocketWindow(item) {
       if (isArchiveView) return true;
       const isSettled = Boolean(item.disposition || item.settled_date);
-      if (!isSettled) return true; // All unsettled cases remain active
-      if (!lastLocalDateStr) return true; // No prior Local Level date yet -> keep recent settlements
+      if (!isSettled) return true;
+      if (!lastLocalDateStr) return true;
       const sDate = String(item.settled_date || "").slice(0, 10);
       return !sDate || sDate >= lastLocalDateStr;
     }
@@ -3043,11 +3245,12 @@
       renderCards();
     }
 
-    /* MULTI-DOC PILL + CAROUSEL + PURGE PILL HTML */
+    /* MULTI-DOC PILL + CAROUSEL + PURGE PILL HTML (WITH MOBILE STACKED ADD-DOC) */
     function buildDocViewerHtml(item) {
       const tid = item.tracking_id;
       const docs = getCardDocs(item);
       const purged = isCardPurged(item);
+      const pending = pendingSingleDocs[tid];
 
       const pillsHtml = docs
         .map(
@@ -3063,6 +3266,14 @@
       const presetChipsHtml = docTitleChips
         .map((lbl) => `<button type="button" class="preset-chip" onclick="setAddDocTitle('${escapeHtml(tid)}', '${escapeHtml(lbl)}')">${escapeHtml(lbl)}</button>`)
         .join("");
+
+      const dzClass = pending ? "tap-upload-zone has-file" : "tap-upload-zone";
+      const dzTitle = pending ? "✓ Ready to Attach" : "📁 Tap to Upload File";
+      const dzSub = pending
+        ? pending.pageCount
+          ? `${pending.name} (${pending.pageCount}p • ${pending.sizeKB} KB)`
+          : `${pending.name} (${pending.sizeKB} KB)`
+        : "Choose PDF or photo from device";
 
       const slidesHtml = docs.length
         ? `<div class="doc-carousel" onscroll="handleCarouselScroll('${escapeHtml(tid)}', this)">
@@ -3084,7 +3295,7 @@
         : `<div class="doc-empty">${
             purged
               ? "Stored PDF removed per 12-month routine retention policy. Full grievance text and summary remain saved above."
-              : "No documents attached yet. Tap <b>+ Add Doc</b> above to upload a scan or photo."
+              : "No documents attached yet. Tap <b>+ Add Doc</b> above to scan or upload a file."
           }</div>`;
 
       return `
@@ -3097,10 +3308,20 @@
 
           <div class="add-doc-drawer" id="add-doc-form-${escapeHtml(tid)}">
             <div class="preset-chips">${presetChipsHtml}</div>
-            <div style="display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: center;">
+            <div class="add-doc-stack">
               <input type="text" id="add-doc-title-${escapeHtml(tid)}" placeholder="Document title (e.g. Attendance)" />
-              <input type="file" id="add-doc-file-${escapeHtml(tid)}" accept=".pdf,image/jpeg,image/png,image/webp" />
-              <button type="button" class="btn-action btn-submit" onclick="uploadAdditionalDoc('${escapeHtml(tid)}', this)">Attach</button>
+              <div class="add-doc-pick-row">
+                <button type="button" class="tap-upload-zone is-camera" onclick="openSingleDocScanner('${escapeHtml(tid)}')">
+                  <span class="tap-zone-title">📷 Scan with Camera</span>
+                  <span class="tap-zone-sub">Snap 1 or more pages</span>
+                </button>
+                <div class="${dzClass}" id="add-doc-dropzone-${escapeHtml(tid)}" onclick="document.getElementById('add-doc-file-${escapeHtml(tid)}').click()">
+                  <span class="tap-zone-title" id="add-doc-dz-title-${escapeHtml(tid)}">${dzTitle}</span>
+                  <span class="tap-zone-sub" id="add-doc-dz-sub-${escapeHtml(tid)}">${escapeHtml(dzSub)}</span>
+                </div>
+              </div>
+              <input type="file" id="add-doc-file-${escapeHtml(tid)}" accept=".pdf,image/jpeg,image/png,image/webp" style="display: none;" onchange="handleSingleDocFileChange('${escapeHtml(tid)}', this)" />
+              <button type="button" class="btn-action btn-submit" style="width: 100%;" onclick="uploadAdditionalDoc('${escapeHtml(tid)}', this)">Attach Document</button>
             </div>
           </div>
 
@@ -3139,16 +3360,25 @@
       const normalItems = filteredGrievances.filter((g) => !g.needs_review);
       let html = "";
 
-      /* 1. NEEDS REVIEW EXCEPTION CARDS */
+      /* 1. NEEDS REVIEW EXCEPTION CARDS (COLLAPSED BY DEFAULT; AUTO-SHOWS PDF WHEN EXPANDED) */
       if (reviewItems.length > 0) {
+        reviewItems.sort((a, b) => {
+          const recA = recentlyAddedIds.has(a.tracking_id) ? 0 : 1;
+          const recB = recentlyAddedIds.has(b.tracking_id) ? 0 : 1;
+          if (recA !== recB) return recA - recB;
+          return (b.created_at || "").localeCompare(a.created_at || "");
+        });
+
         html += `
           <div class="group-header">
             <span class="group-header-title" style="color: var(--warn);">Needs Verification (${reviewItems.length})</span>
-            <span style="font-size: 11px; color: var(--text-muted); font-weight: 600;">Verify scan &amp; approve to move to docket</span>
+            <span style="font-size: 11px; color: var(--text-muted); font-weight: 600;">Tap card to inspect PDF &amp; verify</span>
           </div>`;
 
         reviewItems.forEach((item) => {
           const tid = item.tracking_id;
+          const isExpanded = expandedCardId === tid;
+          const isJustAdded = recentlyAddedIds.has(tid);
           const empName = `${item.first_name || ""} ${item.last_name || ""}`.trim() || item.raw_ocr_name || "Unknown Driver";
           const empId = (item.employee_id || "").trim();
           const fDate = item.file_date ? item.file_date.split("T")[0] : "";
@@ -3162,32 +3392,31 @@
           const docCount = getCardDocs(item).length;
           const supDisplay = item.supervisor_name || item.manager_name || "";
 
+          const isUnmatchedMember =
+            masterRoster.length > 0 &&
+            (!empId || !masterRoster.some((m) => (m.employee_id || "").trim() === empId));
+
           const dateAlertF = !fDate ? "alert-missing-date" : "";
           const dateAlertV = !vDate ? "alert-missing-date" : "";
           const amtNum = Number(item.amount_claimed || 0);
           const amtAlert = claimType === "Pay Claim" && (amtNum < 10 || amtNum > 1000) ? "alert-wild-amount" : "";
 
-          html += `
-            <article class="g-card is-review is-expanded" id="card-${escapeHtml(tid)}">
-              <div class="g-card-summary" style="cursor: default;">
-                <div class="g-sum-left">
-                  <div class="g-sum-title-row">
-                    <span class="g-driver-name">${escapeHtml(empName)}</span>
-                    <span class="status-pill pill-review">Needs Review</span>
-                    ${buildSupervisorPillHtml(item)}
-                    ${docCount > 1 ? `<span class="status-pill pill-open">${docCount} Docs</span>` : ""}
-                  </div>
-                  <div class="g-sub-line">${vDateDisplay} • ${escapeHtml(cleanMeta)} • ID ${escapeHtml(empId || "Missing")}</div>
-                </div>
-                <div class="g-sum-right">
-                  <span class="g-amt">$${origAmt}</span>
-                </div>
-              </div>
+          let expandedBodyHtml = "";
+          if (isExpanded) {
+            const unmatchedBannerHtml = isUnmatchedMember
+              ? `<div class="unmatched-roster-strip">
+                  <span>Driver not matched on roster</span>
+                  <button type="button" class="mini-pill-btn accent" onclick="openNewMemberModalFromItem('${escapeHtml(tid)}')">+ Add Member</button>
+                </div>`
+              : "";
 
-              <div class="g-card-body">
+            expandedBodyHtml = `
+              <div class="g-card-body" onclick="event.stopPropagation()">
                 <div class="audit-flag-strip">
                   ${auditReasons.length ? auditReasons.map(escapeHtml).join(" • ") : "Flagged for steward verification"}
                 </div>
+
+                ${unmatchedBannerHtml}
 
                 <div class="review-split">
                   <div class="review-form-col">
@@ -3276,12 +3505,33 @@
                     ${buildDocViewerHtml(item)}
                   </div>
                 </div>
+              </div>`;
+          }
+
+          html += `
+            <article class="g-card is-review ${isJustAdded ? "is-just-added" : ""} ${isExpanded ? "is-expanded" : ""}" id="card-${escapeHtml(tid)}">
+              <div class="g-card-summary" onclick="toggleAccordionCard('${escapeHtml(tid)}')">
+                <div class="g-sum-left">
+                  <div class="g-sum-title-row">
+                    <span class="g-driver-name">${escapeHtml(empName)}</span>
+                    ${isJustAdded ? `<span class="status-pill pill-new">Just Added</span>` : ""}
+                    <span class="status-pill pill-review">Needs Review</span>
+                    ${buildSupervisorPillHtml(item)}
+                    ${docCount > 1 ? `<span class="status-pill pill-open">${docCount} Docs</span>` : ""}
+                  </div>
+                  <div class="g-sub-line">${vDateDisplay} • ${escapeHtml(cleanMeta)} • ID ${escapeHtml(empId || "Missing")}</div>
+                </div>
+                <div class="g-sum-right">
+                  <span class="g-amt">$${origAmt}</span>
+                  <span class="chevron-ind">▼</span>
+                </div>
               </div>
+              ${expandedBodyHtml}
             </article>`;
         });
       }
 
-      /* 2. DOCKET ACCORDION CARDS */
+      /* 2. DOCKET ACCORDION CARDS (COLLAPSED BY DEFAULT; PDF HIDDEN UNTIL TAPPING DOCS) */
       const isGrouped = document.getElementById("toggle-group-steward").checked;
       const grouped = {};
 
@@ -3298,11 +3548,20 @@
         grouped[isArchiveView ? "Archive Records" : "Docket Cases"] = [...normalItems];
       }
 
-      const groupKeys = Object.keys(grouped).sort();
+      const groupKeys = Object.keys(grouped).sort((a, b) => {
+        const hasNewA = grouped[a].some((x) => recentlyAddedIds.has(x.tracking_id)) ? 0 : 1;
+        const hasNewB = grouped[b].some((x) => recentlyAddedIds.has(x.tracking_id)) ? 0 : 1;
+        if (hasNewA !== hasNewB) return hasNewA - hasNewB;
+        return a.localeCompare(b);
+      });
 
       for (const groupName of groupKeys) {
         const items = grouped[groupName];
         items.sort((a, b) => {
+          const recA = recentlyAddedIds.has(a.tracking_id) ? 0 : 1;
+          const recB = recentlyAddedIds.has(b.tracking_id) ? 0 : 1;
+          if (recA !== recB) return recA - recB;
+
           const lastA = (a.last_name || a.raw_ocr_name || "").trim();
           const lastB = (b.last_name || b.raw_ocr_name || "").trim();
           const cmpLast = lastA.localeCompare(lastB, undefined, { sensitivity: "base" });
@@ -3324,6 +3583,7 @@
 
         items.forEach((item) => {
           const tid = item.tracking_id;
+          const isJustAdded = recentlyAddedIds.has(tid);
           const empName = `${item.first_name || ""} ${item.last_name || ""}`.trim() || item.raw_ocr_name || "Unknown Driver";
           const empId = (item.employee_id || "").trim();
           const fDateDisplay = formatToUsDate(item.file_date || "N/A");
@@ -3452,11 +3712,12 @@
           }
 
           html += `
-            <article class="g-card ${isSettled ? "is-settled" : ""} ${isExpanded ? "is-expanded" : ""}" id="card-${escapeHtml(tid)}" data-orig-amt="${origAmt}">
+            <article class="g-card ${isSettled ? "is-settled" : ""} ${isJustAdded ? "is-just-added" : ""} ${isExpanded ? "is-expanded" : ""}" id="card-${escapeHtml(tid)}" data-orig-amt="${origAmt}">
               <div class="g-card-summary" onclick="toggleAccordionCard('${escapeHtml(tid)}')">
                 <div class="g-sum-left">
                   <div class="g-sum-title-row">
                     <span class="g-driver-name">${escapeHtml(empName)}</span>
+                    ${isJustAdded ? `<span class="status-pill pill-new">Just Added</span>` : ""}
                     ${statusPillHtml}
                     ${buildSupervisorPillHtml(item)}
                     ${docsBadgeHtml}
@@ -3530,7 +3791,7 @@
 
       const rosterMember = masterRoster.find((m) => (m.employee_id || "").trim() === empId);
       if (!rosterMember && masterRoster.length > 0) {
-        openNewMemberModal(fullName, empId);
+        openNewMemberModalFromItem(tid, fullName, empId);
         return;
       }
 
@@ -3601,6 +3862,9 @@
         if (idx >= 0) allGrievances[idx] = updatedRows[0];
       }
 
+      if (expandedCardId === tid) {
+        expandedCardId = null;
+      }
       applyFilters();
       showUndoToast();
     }
@@ -3667,6 +3931,8 @@
 
       if (res.ok) {
         allGrievances = allGrievances.filter((g) => g.tracking_id !== tid);
+        recentlyAddedIds.delete(tid);
+        if (expandedCardId === tid) expandedCardId = null;
         applyFilters();
       } else {
         alert("Delete failed.");
@@ -4037,6 +4303,7 @@
 
       if (res.ok) {
         allGrievances = allGrievances.filter((g) => g.tracking_id !== tid);
+        recentlyAddedIds.delete(tid);
         closeEditModal();
         applyFilters();
       } else {
@@ -4044,12 +4311,43 @@
       }
     }
 
-    /* ADD MISSING MEMBER MODAL */
+    /* ADD MISSING MEMBER MODAL (AUTO-FILLED FROM GRIEVANCE RECORD) */
+    function openNewMemberModalFromItem(tid, overrideName = "", overrideEmpId = "") {
+      const item = allGrievances.find((g) => g.tracking_id === tid);
+      const card = document.getElementById(`card-${tid}`);
+
+      const rawName =
+        overrideName ||
+        card?.querySelector(".rv-name")?.value.trim() ||
+        `${item?.first_name || ""} ${item?.last_name || ""}`.trim() ||
+        item?.raw_ocr_name ||
+        "";
+      const rawEmpId =
+        overrideEmpId ||
+        card?.querySelector(".rv-empid")?.value.trim() ||
+        item?.employee_id ||
+        "";
+      const rawSenDate =
+        (item?.seniority_date || item?.raw_ocr_seniority_date || "").split("T")[0];
+      const rawPhone =
+        item?.phone_number || item?.phone || item?.raw_ocr_phone || "";
+
+      const parts = rawName.trim().split(/\s+/);
+      document.getElementById("add-fname").value = parts[0] || "";
+      document.getElementById("add-lname").value = parts.slice(1).join(" ") || "";
+      document.getElementById("add-empid").value = rawEmpId;
+      document.getElementById("add-sen-date").value = /^\d{4}-\d{2}-\d{2}$/.test(rawSenDate) ? rawSenDate : "";
+      document.getElementById("add-phone").value = rawPhone;
+      document.getElementById("new-member-modal-overlay").style.display = "flex";
+    }
+
     function openNewMemberModal(fullName, empId) {
       const parts = (fullName || "").trim().split(/\s+/);
       document.getElementById("add-fname").value = parts[0] || "";
       document.getElementById("add-lname").value = parts.slice(1).join(" ") || "";
       document.getElementById("add-empid").value = empId || "";
+      document.getElementById("add-sen-date").value = "";
+      document.getElementById("add-phone").value = "";
       document.getElementById("new-member-modal-overlay").style.display = "flex";
     }
 
@@ -4062,6 +4360,8 @@
       const lastName = document.getElementById("add-lname").value.trim();
       const empIdRaw = document.getElementById("add-empid").value.trim();
       const empId = /^\d+$/.test(empIdRaw) && empIdRaw.length < 7 ? empIdRaw.padStart(7, "0") : empIdRaw;
+      const senDate = document.getElementById("add-sen-date").value || null;
+      const phone = document.getElementById("add-phone").value.trim() || null;
 
       if (!firstName || !lastName || !empId) {
         alert("First Name, Last Name, and Employee ID are required.");
@@ -4072,20 +4372,30 @@
       btn.disabled = true;
       btn.textContent = "Saving...";
 
-      const res = await fetch(`${SUPABASE_URL}/rest/v1/members`, {
+      const basePayload = {
+        building_id: BUILDING_ID,
+        employee_id: empId,
+        first_name: firstName,
+        last_name: lastName,
+        phone,
+        work_group: document.getElementById("add-workgroup").value,
+        ft_pt: document.getElementById("add-ftpt").value,
+        is_active: true,
+      };
+
+      let res = await fetch(`${SUPABASE_URL}/rest/v1/members`, {
         method: "POST",
         headers: restHeaders(),
-        body: JSON.stringify({
-          building_id: BUILDING_ID,
-          employee_id: empId,
-          first_name: firstName,
-          last_name: lastName,
-          phone: document.getElementById("add-phone").value.trim() || null,
-          work_group: document.getElementById("add-workgroup").value,
-          ft_pt: document.getElementById("add-ftpt").value,
-          is_active: true,
-        }),
+        body: JSON.stringify(senDate ? { ...basePayload, seniority_date: senDate } : basePayload),
       });
+
+      if (!res.ok && senDate) {
+        res = await fetch(`${SUPABASE_URL}/rest/v1/members`, {
+          method: "POST",
+          headers: restHeaders(),
+          body: JSON.stringify(basePayload),
+        });
+      }
 
       btn.disabled = false;
       btn.textContent = "Save to Roster";
@@ -4101,38 +4411,127 @@
         populateRosterDatalist();
       }
       closeNewMemberModal();
+      renderCards();
       alert("Member added to roster! Tap Verify & Approve again.");
     }
 
-            /* MULTI-FILE BATCH SCANNER */
-    document.getElementById("scanForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const banner = document.getElementById("scanBanner");
-      const btn = document.getElementById("scanSubmit");
-      const fileInput = document.getElementById("scanFile");
-      const files = Array.from(fileInput.files || []);
+    /* MULTI-FILE & CAMERA BATCH QUEUE + SEQUENTIAL UPLOADER */
+    function handleBatchFileSelect(inputElem) {
+      const files = Array.from(inputElem.files || []);
+      inputElem.value = "";
       if (!files.length) return;
 
+      files.forEach((file) => {
+        pendingBatchItems.push({
+          id: crypto.randomUUID(),
+          name: file.name,
+          file,
+          sizeKB: Math.max(1, Math.round(file.size / 1024)),
+        });
+      });
+      renderBatchQueue();
+    }
+
+    function openBatchCameraScanner() {
+      if (!window.TAGSScanner) {
+        alert("Camera scanner module (scanner.js) not loaded.");
+        return;
+      }
+      window.TAGSScanner.openForBatch({
+        roster: masterRoster,
+        onBatchReady: (packets) => {
+          packets.forEach((pkt) => {
+            pendingBatchItems.push({
+              id: crypto.randomUUID(),
+              name: pkt.name,
+              bytes: pkt.bytes,
+              blob: pkt.blob,
+              mime: pkt.mime,
+              sizeKB: pkt.sizeKB,
+              pageCount: pkt.pageCount,
+            });
+          });
+          renderBatchQueue();
+        },
+      });
+    }
+
+    function removeBatchQueueItem(id) {
+      pendingBatchItems = pendingBatchItems.filter((x) => x.id !== id);
+      renderBatchQueue();
+    }
+
+    function renderBatchQueue() {
+      const listEl = document.getElementById("batchQueueList");
+      const submitBtn = document.getElementById("scanSubmit");
+      const dz = document.getElementById("batch-file-dropzone");
+      const dzTitle = document.getElementById("batch-dropzone-title");
+      const dzSub = document.getElementById("batch-dropzone-sub");
+
+      if (!pendingBatchItems.length) {
+        listEl.classList.add("hidden");
+        listEl.innerHTML = "";
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Upload & Scan Batch";
+        dz.classList.remove("has-file");
+        dzTitle.textContent = "📁 Tap to Upload Document(s)";
+        dzSub.textContent = "Choose one or multiple PDFs / photos";
+        return;
+      }
+
+      dz.classList.add("has-file");
+      dzTitle.textContent = `✓ ${pendingBatchItems.length} File${pendingBatchItems.length === 1 ? "" : "s"} Queued`;
+      dzSub.textContent = "Tap to add more files from device";
+
+      listEl.classList.remove("hidden");
+      listEl.innerHTML = pendingBatchItems
+        .map((item) => {
+          const meta = item.pageCount ? `${item.pageCount}p • ${item.sizeKB} KB` : `${item.sizeKB} KB`;
+          return `
+            <div class="batch-queue-item">
+              <span class="batch-queue-name">${escapeHtml(item.name)}</span>
+              <span class="batch-queue-meta">${meta}</span>
+              <button type="button" class="batch-queue-rm" onclick="removeBatchQueueItem('${item.id}')" title="Remove">×</button>
+            </div>`;
+        })
+        .join("");
+
+      submitBtn.disabled = false;
+      submitBtn.textContent = `Upload & Scan Batch (${pendingBatchItems.length})`;
+    }
+
+    document.getElementById("scanForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!pendingBatchItems.length) return;
+
+      const banner = document.getElementById("scanBanner");
+      const btn = document.getElementById("scanSubmit");
+      const itemsToProcess = [...pendingBatchItems];
       const stewardCode = document.getElementById("stewardCode").value;
+
       btn.disabled = true;
       banner.className = "scan-banner";
 
       let loggedCount = 0;
       let flaggedCount = 0;
+      const newIds = [];
       const errors = [];
 
       try {
-        for (let i = 0; i < files.length; i++) {
-          const file = files[i];
-          banner.textContent = `Reading ${i + 1} of ${files.length}: ${file.name}...`;
+        for (let i = 0; i < itemsToProcess.length; i++) {
+          const item = itemsToProcess[i];
+          banner.textContent = `Reading ${i + 1} of ${itemsToProcess.length}: ${item.name}...`;
           banner.className = "scan-banner show ok";
 
           try {
-            const mem = await readFileIntoMemory(file);
-            banner.textContent = `Scanning ${i + 1} of ${files.length}: ${file.name} (${mem.sizeKB} KB)...`;
+            const mem = item.blob
+              ? { blob: item.blob, sizeKB: item.sizeKB }
+              : await readFileIntoMemory(item.file);
+
+            banner.textContent = `Scanning ${i + 1} of ${itemsToProcess.length}: ${item.name} (${mem.sizeKB} KB)...`;
 
             const fd = new FormData();
-            fd.append("file", mem.blob, file.name);
+            fd.append("file", mem.blob, item.name);
             fd.append("building_id", BUILDING_ID);
             fd.append("steward_of_record", stewardCode);
             if (currentMember?.member_id) {
@@ -4149,26 +4548,38 @@
             }
 
             loggedCount += 1;
+            if (data.grievance?.tracking_id) {
+              newIds.push(data.grievance.tracking_id);
+            }
             if (data.grievance?.needs_review) flaggedCount += 1;
           } catch (fileErr) {
-            errors.push(`${file.name}: ${fileErr.message}`);
+            errors.push(`${item.name}: ${fileErr.message}`);
           }
         }
 
-        fileInput.value = "";
+        pendingBatchItems = [];
+        renderBatchQueue();
+
+        if (newIds.length > 0) {
+          recentlyAddedIds = new Set(newIds);
+          // Ensure the target steward filter is enabled so new uploads appear immediately
+          const stChk = document.querySelector(`.steward-filter-chk[value="${stewardCode}"]`);
+          if (stChk && !stChk.checked) stChk.checked = true;
+        }
+
         await refreshAllData();
 
-        banner.textContent =
-          `Batch complete: ${loggedCount} of ${files.length} logged` +
-          (flaggedCount ? ` (${flaggedCount} flagged for review)` : "") +
+        const summaryMsg =
+          `Upload successful — ${loggedCount} of ${itemsToProcess.length} logged` +
+          (flaggedCount ? ` (${flaggedCount} sent to Needs Review)` : "") +
           (errors.length ? ` • ${errors.length} failed: ${errors.join(" | ")}` : ".");
-        banner.className = `scan-banner show ${errors.length || flaggedCount ? "err" : "ok"}`;
+
+        banner.textContent = summaryMsg;
+        banner.className = `scan-banner show ${loggedCount > 0 ? "ok" : "err"}`;
       } finally {
-        btn.disabled = false;
+        btn.disabled = pendingBatchItems.length === 0;
       }
     });
-
-
 
     /* PRE-PRINT SETUP & MULTI-FORMAT SPREADSHEET EXPORT (.XLSX / .CSV / .ODS) */
     const ALL_EXPORT_COLUMNS = [
@@ -4412,8 +4823,8 @@
         const lv = new DataView(localHeader.buffer);
         lv.setUint32(0, 0x04034b50, true);
         lv.setUint16(4, 20, true);
-        lv.setUint16(6, 0x0800, true); // UTF-8
-        lv.setUint16(8, 0, true); // STORE
+        lv.setUint16(6, 0x0800, true);
+        lv.setUint16(8, 0, true);
         lv.setUint16(10, 0, true);
         lv.setUint16(12, 0x0021, true);
         lv.setUint32(14, crc, true);
