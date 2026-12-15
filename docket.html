@@ -1093,6 +1093,35 @@
       background: #0f172a;
     }
 
+        .pdf-canvas-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 8px;
+      max-height: 70vh;
+      overflow-y: auto;
+      background: #0f172a;
+    }
+
+    .pdf-page-canvas {
+      width: 100%;
+      height: auto;
+      display: block;
+      background: #ffffff;
+      border-radius: 4px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+    }
+
+    .pdf-page-label {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-align: center;
+      margin-top: -4px;
+    }
+
+    
+    
     .doc-empty {
       padding: 28px 16px;
       text-align: center;
@@ -1762,6 +1791,9 @@
   <div id="print-section" style="display: none;"></div>
   <style id="dynamic-print-page-style">@page { size: landscape; margin: 0.45in; }</style>
 
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+  
   <script>
     const TAGS_CONFIG = { version: "v4.0" };
     const PROJECT_REF = "yojbwzyrbcsbguouqucj";
@@ -1772,6 +1804,12 @@
     const SESSION_KEY = "tags_v4_member";
     const THEME_KEY = "tags_v4_theme";
     const CUSTOM_PRESET_KEY = "tags_v4_docket_print_preset";
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    if (window.pdfjsLib) {
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+        "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
+    }
+
 
     const DEFAULT_DISPOSITIONS = [
       "Claim Allowed",
@@ -1901,14 +1939,14 @@
     }
     initRoleAndBadge();
 
-    function restHeaders(prefer = "return=representation") {
+        function restHeaders(prefer = "return=representation") {
       return {
         apikey: SUPABASE_ANON_KEY,
-        Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
         "Content-Type": "application/json",
         Prefer: prefer,
       };
     }
+
 
     const formatToUsDate = (isoString) => {
       if (!isoString || isoString === "N/A") return "N/A";
@@ -2513,33 +2551,65 @@
       return opts;
     }
 
-    /* SIGNED URL LOADER */
-    async function getSignedPdfUrl(storagePath) {
+        /* STORAGE DOWNLOAD + INLINE PDF.JS / IMAGE RENDERER */
+    async function getStorageBlob(storagePath) {
       if (!storagePath) return null;
-      if (signedUrlCache[storagePath] && signedUrlCache[storagePath].expires > Date.now()) {
-        return signedUrlCache[storagePath].url;
+      const cleanPath = storagePath.replace(/^\/+/, "");
+      if (signedUrlCache[cleanPath]) {
+        return signedUrlCache[cleanPath];
       }
 
-      const cleanPath = storagePath.replace(/^\/+/, "");
-      const res = await fetch(`${SUPABASE_URL}/storage/v1/object/sign/grievance-pdfs/${cleanPath}`, {
-        method: "POST",
-        headers: restHeaders(),
-        body: JSON.stringify({ expiresIn: 3600 }),
-      });
+      const { data, error } = await sb.storage.from("grievance-pdfs").download(cleanPath);
+      if (error || !data) {
+        console.error("Storage download failed:", cleanPath, error);
+        return { error: error?.message || "File not found in storage" };
+      }
 
-      if (!res.ok) return null;
-      const data = await res.json();
-      if (!data.signedURL) return null;
+      const blobUrl = URL.createObjectURL(data);
+      const entry = { blob: data, blobUrl };
+      signedUrlCache[cleanPath] = entry;
+      return entry;
+    }
 
-      const fullUrl = data.signedURL.startsWith("http")
-        ? data.signedURL
-        : `${SUPABASE_URL}/storage/v1${data.signedURL}`;
+    async function renderPdfBlobIntoSlot(blob, slot) {
+      if (!window.pdfjsLib) {
+        slot.innerHTML = `<div class="doc-empty">PDF viewer library failed to load. Tap <b>Open Full ↗</b> above.</div>`;
+        return;
+      }
 
-      signedUrlCache[storagePath] = {
-        url: fullUrl,
-        expires: Date.now() + 50 * 60 * 1000,
-      };
-      return fullUrl;
+      const bytes = new Uint8Array(await blob.arrayBuffer());
+      const pdf = await window.pdfjsLib.getDocument({ data: bytes }).promise;
+      const stack = document.createElement("div");
+      stack.className = "pdf-canvas-stack";
+
+      const containerW = Math.max(slot.clientWidth || 360, 340);
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+        const page = await pdf.getPage(pageNum);
+        const baseViewport = page.getViewport({ scale: 1 });
+        const scale = Math.max(1.25, (containerW / baseViewport.width) * dpr);
+        const viewport = page.getViewport({ scale });
+
+        const canvas = document.createElement("canvas");
+        canvas.className = "pdf-page-canvas";
+        canvas.width = Math.floor(viewport.width);
+        canvas.height = Math.floor(viewport.height);
+
+        const ctx = canvas.getContext("2d");
+        await page.render({ canvasContext: ctx, viewport }).promise;
+        stack.appendChild(canvas);
+
+        if (pdf.numPages > 1) {
+          const lbl = document.createElement("div");
+          lbl.className = "pdf-page-label";
+          lbl.textContent = `Page ${pageNum} of ${pdf.numPages}`;
+          stack.appendChild(lbl);
+        }
+      }
+
+      slot.innerHTML = "";
+      slot.appendChild(stack);
     }
 
     async function hydrateVisibleCarousels() {
@@ -2549,19 +2619,32 @@
         if (!path || slot.getAttribute("data-loaded") === "1") continue;
         slot.setAttribute("data-loaded", "1");
 
-        const url = await getSignedPdfUrl(path);
+        const result = await getStorageBlob(path);
         const headerLink = slot.closest(".doc-slide")?.querySelector(".open-full-link");
-        if (url) {
-          if (headerLink) headerLink.href = url;
-          const isImg = /\.(png|jpe?g|webp)$/i.test(path);
-          slot.innerHTML = isImg
-            ? `<img src="${url}" class="doc-img" alt="Attached Document" />`
-            : `<iframe src="${url}" class="doc-iframe" loading="lazy"></iframe>`;
+
+        if (!result || result.error || !result.blob) {
+          slot.innerHTML = `<div class="doc-empty">Unable to load file: ${escapeHtml(result?.error || path)}</div>`;
+          continue;
+        }
+
+        if (headerLink) headerLink.href = result.blobUrl;
+
+        const isImg =
+          /\.(png|jpe?g|webp|gif)$/i.test(path) ||
+          (result.blob.type && result.blob.type.startsWith("image/"));
+
+        if (isImg) {
+          slot.innerHTML = `<img src="${result.blobUrl}" class="doc-img" alt="Attached Document" />`;
         } else {
-          slot.innerHTML = `<div class="doc-empty">Unable to load file (${escapeHtml(path)})</div>`;
+          try {
+            await renderPdfBlobIntoSlot(result.blob, slot);
+          } catch (pdfErr) {
+            slot.innerHTML = `<div class="doc-empty">Preview error (${escapeHtml(pdfErr.message)}). Tap <b>Open Full ↗</b> above.</div>`;
+          }
         }
       }
     }
+
 
     function selectDocSlide(tid, index) {
       const shell = document.getElementById(`doc-shell-${tid}`);
@@ -2598,7 +2681,7 @@
       if (input) input.value = label;
     }
 
-    async function uploadAdditionalDoc(tid, btnElem) {
+        async function uploadAdditionalDoc(tid, btnElem) {
       const item = allGrievances.find((g) => g.tracking_id === tid);
       if (!item) return;
 
@@ -2620,21 +2703,16 @@
         const year = new Date().getFullYear();
         const fileSlug = `${tid}-${crypto.randomUUID().slice(0, 6)}.${ext}`;
         const storagePath = `${BUILDING_ID}/${year}/${fileSlug}`;
-        const bytes = new Uint8Array(await file.arrayBuffer());
 
-        const uploadRes = await fetch(`${SUPABASE_URL}/storage/v1/object/grievance-pdfs/${storagePath}`, {
-          method: "POST",
-          headers: {
-            apikey: SUPABASE_ANON_KEY,
-            Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-            "Content-Type": file.type || "application/pdf",
-            "x-upsert": "false",
-          },
-          body: bytes,
-        });
+        const { error: uploadErr } = await sb.storage
+          .from("grievance-pdfs")
+          .upload(storagePath, file, {
+            contentType: file.type || "application/pdf",
+            upsert: false,
+          });
 
-        if (!uploadRes.ok) {
-          throw new Error(`Storage upload failed (${uploadRes.status})`);
+        if (uploadErr) {
+          throw new Error(`Storage upload failed: ${uploadErr.message}`);
         }
 
         const existingDocs = Array.isArray(item.related_docs) ? [...item.related_docs] : [];
@@ -2679,6 +2757,7 @@
         btnElem.textContent = "Attach";
       }
     }
+
 
     /* SMART SEARCH POPOVER */
     const SMART_SEARCH_TAGS = [
@@ -3983,7 +4062,7 @@
       alert("Member added to roster! Tap Verify & Approve again.");
     }
 
-    /* MULTI-FILE BATCH SCANNER */
+        /* MULTI-FILE BATCH SCANNER */
     document.getElementById("scanForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const banner = document.getElementById("scanBanner");
@@ -4015,7 +4094,11 @@
               fd.append("assigned_steward_id", currentMember.member_id);
             }
 
-            const res = await fetch(SCAN_URL, { method: "POST", body: fd });
+            const res = await fetch(SCAN_URL, {
+              method: "POST",
+              headers: { apikey: SUPABASE_ANON_KEY },
+              body: fd,
+            });
             const data = await res.json();
             if (!res.ok || data.error) {
               throw new Error(data.error || `Scan failed (${res.status})`);
@@ -4040,6 +4123,7 @@
         btn.disabled = false;
       }
     });
+
 
     /* PRE-PRINT SETUP & MULTI-FORMAT SPREADSHEET EXPORT (.XLSX / .CSV / .ODS) */
     const ALL_EXPORT_COLUMNS = [
