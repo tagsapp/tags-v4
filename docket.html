@@ -4096,7 +4096,6 @@
 
             const res = await fetch(SCAN_URL, {
               method: "POST",
-              headers: { apikey: SUPABASE_ANON_KEY },
               body: fd,
             });
             const data = await res.json();
