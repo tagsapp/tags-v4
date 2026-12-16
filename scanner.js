@@ -1,5 +1,6 @@
 /* ==========================================================================
    TAGS v4.0 — Built-In Rear-Camera Document Scanner & Multi-Page PDF Builder
+   Uses ImageCapture still-photo API + shutter-synced flash burst (with video fallback)
    Drop next to docket.html and load via <script src="scanner.js"></script>
    ========================================================================== */
 (function () {
@@ -16,8 +17,13 @@
   let modalInjected = false;
   let mediaStream = null;
   let videoTrack = null;
-  let torchOn = false;
-  let pendingTorchOn = false;
+  let imageCapture = null;
+  let photoCapabilities = null;
+
+  // Flash state: "off" | "flash" (burst on shutter via ImageCapture)
+  let flashMode = "off";
+  let pendingArmFlash = false;
+  let isCapturing = false;
   let hudToastTimer = null;
 
   // Rear camera lens enumeration state
@@ -56,9 +62,9 @@
       .replace(/"/g, "&quot;");
   }
 
-  function saveLensCap(deviceId, hasTorch) {
+  function saveLensCap(deviceId, hasFlash) {
     if (!deviceId) return;
-    lensCapsCache[deviceId] = { hasTorch: Boolean(hasTorch) };
+    lensCapsCache[deviceId] = { hasFlash: Boolean(hasFlash) };
     try {
       localStorage.setItem(LENS_CAPS_KEY, JSON.stringify(lensCapsCache));
     } catch (_) {}
@@ -184,6 +190,11 @@
         background: rgba(56, 189, 248, 0.2);
         border-color: #38bdf8;
         color: #38bdf8;
+      }
+      .tsc-pill-btn.flash-armed {
+        background: rgba(245, 158, 11, 0.22);
+        border-color: #f59e0b;
+        color: #fbbf24;
       }
       .tsc-pill-btn.danger {
         background: rgba(239, 68, 68, 0.16);
@@ -471,6 +482,7 @@
         box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.25);
       }
       .tsc-shutter-btn:active { transform: scale(0.93); }
+      .tsc-shutter-btn:disabled { opacity: 0.45; cursor: not-allowed; }
       .tsc-action-btn {
         height: 42px;
         border-radius: 9px;
@@ -511,7 +523,7 @@
         </div>
         <div class="tsc-top-btns">
           <button type="button" class="tsc-pill-btn hidden" id="tsc-lens-btn" title="Switch Rear Camera Lens">📷 Lens</button>
-          <button type="button" class="tsc-pill-btn hidden" id="tsc-torch-btn">🔦 Flash</button>
+          <button type="button" class="tsc-pill-btn hidden" id="tsc-torch-btn" title="Toggle Flash Burst on Capture">⚡ Flash</button>
           <button type="button" class="tsc-pill-btn" id="tsc-import-img-btn">📁 Image</button>
           <button type="button" class="tsc-pill-btn danger" id="tsc-close-btn">✕</button>
         </div>
@@ -584,7 +596,7 @@
      -------------------------------------------------------------------------- */
   function bindModalEvents() {
     document.getElementById("tsc-close-btn").addEventListener("click", closeScannerModal);
-    document.getElementById("tsc-torch-btn").addEventListener("click", toggleTorch);
+    document.getElementById("tsc-torch-btn").addEventListener("click", toggleFlashMode);
     document.getElementById("tsc-lens-btn").addEventListener("click", cycleRearCamera);
 
     const imgBtn = document.getElementById("tsc-import-img-btn");
@@ -691,6 +703,18 @@
     });
   }
 
+  function syncFlashButtonUI() {
+    const torchBtn = document.getElementById("tsc-torch-btn");
+    if (!torchBtn) return;
+    if (flashMode === "flash") {
+      torchBtn.textContent = "⚡ Flash ON";
+      torchBtn.classList.add("flash-armed");
+    } else {
+      torchBtn.textContent = "⚡ Flash";
+      torchBtn.classList.remove("flash-armed");
+    }
+  }
+
   function updateFilenamePreview() {
     const inp = document.getElementById("tsc-driver-input");
     const prev = document.getElementById("tsc-file-preview");
@@ -745,8 +769,20 @@
   }
 
   /* --------------------------------------------------------------------------
-     CAMERA & REAR-LENS ENUMERATION / AUTO-TORCH SWITCHER
+     CAMERA, IMAGECAPTURE STILL-PHOTO API & REAR-LENS SWITCHER
      -------------------------------------------------------------------------- */
+  function activeLensSupportsFlash() {
+    const fillModes = Array.isArray(photoCapabilities?.fillLightMode)
+      ? photoCapabilities.fillLightMode
+      : [];
+    if (fillModes.includes("flash") || fillModes.includes("torch")) return true;
+    try {
+      const caps = videoTrack?.getCapabilities ? videoTrack.getCapabilities() : {};
+      if (caps && caps.torch) return true;
+    } catch (_) {}
+    return false;
+  }
+
   async function refreshRearCameraList(activeDeviceId) {
     const lensBtn = document.getElementById("tsc-lens-btn");
     if (!navigator.mediaDevices || typeof navigator.mediaDevices.enumerateDevices !== "function") {
@@ -773,8 +809,8 @@
         );
         const capInfo = lensCapsCache[selectedCameraId];
         let tag = `Lens ${idx + 1}/${availableRearCameras.length}`;
-        if (capInfo && capInfo.hasTorch === true) tag = "Main + Flash";
-        else if (capInfo && capInfo.hasTorch === false) tag = "Wide";
+        if (capInfo && capInfo.hasFlash === true) tag = "Main + Flash";
+        else if (capInfo && capInfo.hasFlash === false) tag = "Wide";
 
         lensBtn.textContent = `📷 ${tag}`;
         lensBtn.title = `Active: ${availableRearCameras[idx]?.label || tag} (Tap to switch rear lens)`;
@@ -793,13 +829,15 @@
     const nextIdx = curIdx >= 0 ? (curIdx + 1) % availableRearCameras.length : 1;
     selectedCameraId = availableRearCameras[nextIdx].deviceId;
     localStorage.setItem(CAMERA_STORAGE_KEY, selectedCameraId);
+    flashMode = "off";
+    syncFlashButtonUI();
     await startRearCamera();
     const capInfo = lensCapsCache[selectedCameraId];
     const label =
-      capInfo?.hasTorch === true
-        ? "Main Lens (Flash Enabled — hold 8–10 in)"
-        : capInfo?.hasTorch === false
-          ? "Wide Lens (No Flash on this sensor)"
+      capInfo?.hasFlash === true
+        ? "Main Lens (Flash Burst Available — hold 8–10 in)"
+        : capInfo?.hasFlash === false
+          ? "Wide Lens (Close-Up — No Flash on this sensor)"
           : `Lens ${nextIdx + 1}/${availableRearCameras.length}`;
     showHudToast(label);
   }
@@ -869,54 +907,64 @@
       await video.play();
 
       videoTrack = mediaStream.getVideoTracks()[0] || null;
-      torchOn = false;
+      imageCapture = null;
+      photoCapabilities = null;
+
+      if (videoTrack && typeof window.ImageCapture === "function") {
+        try {
+          imageCapture = new window.ImageCapture(videoTrack);
+          if (typeof imageCapture.getPhotoCapabilities === "function") {
+            photoCapabilities = await imageCapture.getPhotoCapabilities().catch(() => null);
+          }
+        } catch (_) {
+          imageCapture = null;
+          photoCapabilities = null;
+        }
+      }
 
       const activeSettings = videoTrack?.getSettings ? videoTrack.getSettings() : {};
       const activeId = activeSettings.deviceId || selectedCameraId || "";
 
-      // Detect torch capability & optimize zoom / continuous focus on active lens
-      let hasTorch = false;
-      if (videoTrack && typeof videoTrack.getCapabilities === "function") {
+      // Enforce 1x zoom & continuous autofocus on the active lens
+      if (videoTrack && typeof videoTrack.getCapabilities === "function" && typeof videoTrack.applyConstraints === "function") {
         try {
           const caps = videoTrack.getCapabilities();
-          hasTorch = Boolean(caps && caps.torch);
-          saveLensCap(activeId, hasTorch);
-
-          if (typeof videoTrack.applyConstraints === "function") {
-            const adv = [];
-            if (caps && caps.zoom && typeof caps.zoom.min === "number") {
-              adv.push({ zoom: Math.min(1, Math.max(caps.zoom.min, 1)) });
-            }
-            if (caps && Array.isArray(caps.focusMode) && caps.focusMode.includes("continuous")) {
-              adv.push({ focusMode: "continuous" });
-            }
-            if (adv.length > 0) {
-              await videoTrack.applyConstraints({ advanced: adv });
-            }
+          const adv = [];
+          if (caps && caps.zoom && typeof caps.zoom.min === "number") {
+            adv.push({ zoom: Math.min(1, Math.max(caps.zoom.min, 1)) });
+          }
+          if (caps && Array.isArray(caps.focusMode) && caps.focusMode.includes("continuous")) {
+            adv.push({ focusMode: "continuous" });
+          }
+          if (adv.length > 0) {
+            await videoTrack.applyConstraints({ advanced: adv });
           }
         } catch (_) {}
       }
 
+      const canFlash = activeLensSupportsFlash();
+      saveLensCap(activeId, canFlash);
       await refreshRearCameraList(activeId);
 
       torchBtn.classList.remove("hidden");
-      torchBtn.classList.remove("active");
 
-      // If user tapped Flash on the ultrawide lens, auto-fire Flash now that we switched lenses
-      if (pendingTorchOn) {
-        pendingTorchOn = false;
-        try {
-          await videoTrack.applyConstraints({ advanced: [{ torch: true }] });
-          torchOn = true;
-          torchBtn.classList.add("active");
-          showHudToast("Switched to Main lens with Flash ON");
-        } catch (_) {
-          torchOn = false;
+      if (pendingArmFlash) {
+        pendingArmFlash = false;
+        if (canFlash) {
+          flashMode = "flash";
+          syncFlashButtonUI();
+          showHudToast("Switched to Main Lens — Flash Burst Armed");
+        } else {
+          flashMode = "off";
+          syncFlashButtonUI();
           showHudToast("Flash unavailable on this lens");
         }
+      } else {
+        if (!canFlash) flashMode = "off";
+        syncFlashButtonUI();
       }
     } catch (err) {
-      pendingTorchOn = false;
+      pendingArmFlash = false;
       showCameraFallback(err.message || "Camera permission denied.");
     }
   }
@@ -936,80 +984,82 @@
       mediaStream = null;
     }
     videoTrack = null;
-    torchOn = false;
+    imageCapture = null;
+    photoCapabilities = null;
   }
 
-  async function toggleTorch() {
-    if (!videoTrack || typeof videoTrack.applyConstraints !== "function") {
-      showHudToast("Flash unavailable while camera is inactive");
+  async function toggleFlashMode() {
+    if (!videoTrack) {
+      showHudToast("Camera is not active");
       return;
     }
-    const nextState = !torchOn;
-    try {
-      await videoTrack.applyConstraints({ advanced: [{ torch: nextState }] });
-      torchOn = nextState;
-      document.getElementById("tsc-torch-btn").classList.toggle("active", torchOn);
-      if (torchOn && selectedCameraId) {
-        saveLensCap(selectedCameraId, true);
-        refreshRearCameraList(selectedCameraId);
-      }
-    } catch (_) {
-      torchOn = false;
-      document.getElementById("tsc-torch-btn").classList.remove("active");
-      if (selectedCameraId) {
-        saveLensCap(selectedCameraId, false);
-        refreshRearCameraList(selectedCameraId);
-      }
 
-      // Automatically hop to the flash-capable rear lens and turn Flash on
-      if (nextState && availableRearCameras.length > 1) {
-        const flashLens =
-          availableRearCameras.find(
-            (c) => c.deviceId !== selectedCameraId && lensCapsCache[c.deviceId]?.hasTorch === true
-          ) || availableRearCameras.find((c) => c.deviceId !== selectedCameraId);
-
-        if (flashLens) {
-          pendingTorchOn = true;
-          selectedCameraId = flashLens.deviceId;
-          localStorage.setItem(CAMERA_STORAGE_KEY, selectedCameraId);
-          await startRearCamera();
-          return;
-        }
-      }
-      showHudToast("Flash unavailable on this lens");
+    if (flashMode === "flash") {
+      flashMode = "off";
+      syncFlashButtonUI();
+      showHudToast("Flash OFF");
+      return;
     }
+
+    // User wants Flash ON — check if active lens supports flash burst
+    if (activeLensSupportsFlash()) {
+      flashMode = "flash";
+      syncFlashButtonUI();
+      showHudToast("Flash Burst Armed (Fires when you snap)");
+      return;
+    }
+
+    // Active lens (e.g. Ultrawide) doesn't expose flash — automatically switch to Main lens
+    if (availableRearCameras.length > 1) {
+      const flashLens =
+        availableRearCameras.find(
+          (c) => c.deviceId !== selectedCameraId && lensCapsCache[c.deviceId]?.hasFlash === true
+        ) || availableRearCameras.find((c) => c.deviceId !== selectedCameraId);
+
+      if (flashLens) {
+        pendingArmFlash = true;
+        selectedCameraId = flashLens.deviceId;
+        localStorage.setItem(CAMERA_STORAGE_KEY, selectedCameraId);
+        await startRearCamera();
+        return;
+      }
+    }
+
+    showHudToast("Flash unavailable on this lens");
   }
 
   /* --------------------------------------------------------------------------
-     CAPTURE & IMAGE INGESTION
+     STILL-PHOTO CAPTURE (IMAGECAPTURE.TAKEPHOTO + VIDEO FRAME FALLBACK)
      -------------------------------------------------------------------------- */
-  function captureFromVideo() {
-    const video = document.getElementById("tsc-video");
-    if (!video || !video.videoWidth || !video.videoHeight) {
-      alert("Camera is still warming up—try again in a second.");
-      return;
+  async function blobToScaledCanvas(blob, maxDim = 2600) {
+    if (typeof createImageBitmap === "function") {
+      const bitmap = await createImageBitmap(blob);
+      try {
+        let w = bitmap.width;
+        let h = bitmap.height;
+        if (Math.max(w, h) > maxDim) {
+          const ratio = maxDim / Math.max(w, h);
+          w = Math.round(w * ratio);
+          h = Math.round(h * ratio);
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        canvas.getContext("2d").drawImage(bitmap, 0, 0, w, h);
+        return canvas;
+      } finally {
+        if (typeof bitmap.close === "function") bitmap.close();
+      }
     }
 
-    const rawCanvas = document.createElement("canvas");
-    rawCanvas.width = video.videoWidth;
-    rawCanvas.height = video.videoHeight;
-    const ctx = rawCanvas.getContext("2d");
-    ctx.drawImage(video, 0, 0, rawCanvas.width, rawCanvas.height);
-
-    addRawCanvasAsPage(rawCanvas);
-  }
-
-  async function ingestImageFileAsPage(file) {
-    const url = URL.createObjectURL(file);
+    const url = URL.createObjectURL(blob);
     try {
       const img = await new Promise((resolve, reject) => {
         const el = new Image();
         el.onload = () => resolve(el);
-        el.onerror = () => reject(new Error("Could not decode image"));
+        el.onerror = () => reject(new Error("Could not decode photo blob"));
         el.src = url;
       });
-
-      const maxDim = 2400;
       let w = img.naturalWidth || img.width;
       let h = img.naturalHeight || img.height;
       if (Math.max(w, h) > maxDim) {
@@ -1017,16 +1067,67 @@
         w = Math.round(w * ratio);
         h = Math.round(h * ratio);
       }
-
-      const rawCanvas = document.createElement("canvas");
-      rawCanvas.width = w;
-      rawCanvas.height = h;
-      rawCanvas.getContext("2d").drawImage(img, 0, 0, w, h);
-
-      addRawCanvasAsPage(rawCanvas);
+      const canvas = document.createElement("canvas");
+      canvas.width = w;
+      canvas.height = h;
+      canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+      return canvas;
     } finally {
       URL.revokeObjectURL(url);
     }
+  }
+
+  async function captureFromVideo() {
+    if (isCapturing) return;
+    const video = document.getElementById("tsc-video");
+    if (!video || !video.videoWidth || !video.videoHeight) {
+      alert("Camera is still warming up—try again in a second.");
+      return;
+    }
+
+    isCapturing = true;
+    const shutterBtn = document.getElementById("tsc-shutter-btn");
+    if (shutterBtn) shutterBtn.disabled = true;
+
+    try {
+      // Primary: True full-sensor still capture via ImageCapture API
+      if (imageCapture && typeof imageCapture.takePhoto === "function") {
+        try {
+          const fillModes = Array.isArray(photoCapabilities?.fillLightMode)
+            ? photoCapabilities.fillLightMode
+            : [];
+          const photoSettings = {};
+          if (flashMode === "flash" && fillModes.includes("flash")) {
+            photoSettings.fillLightMode = "flash";
+          } else if (flashMode === "off" && fillModes.includes("off")) {
+            photoSettings.fillLightMode = "off";
+          }
+
+          const photoBlob = await imageCapture.takePhoto(photoSettings);
+          const rawCanvas = await blobToScaledCanvas(photoBlob, 2600);
+          addRawCanvasAsPage(rawCanvas);
+          return;
+        } catch (_) {
+          // Fall through cleanly to <video> frame capture if takePhoto fails on this device
+        }
+      }
+
+      // Fallback: High-res <video> stream frame capture
+      const rawCanvas = document.createElement("canvas");
+      rawCanvas.width = video.videoWidth;
+      rawCanvas.height = video.videoHeight;
+      rawCanvas.getContext("2d").drawImage(video, 0, 0, rawCanvas.width, rawCanvas.height);
+      addRawCanvasAsPage(rawCanvas);
+    } finally {
+      isCapturing = false;
+      const btnNow = document.getElementById("tsc-shutter-btn");
+      if (btnNow) btnNow.disabled = false;
+    }
+  }
+
+  async function ingestImageFileAsPage(file) {
+    const rawCanvas = await blobToScaledCanvas(file, 2600);
+    addRawCanvasAsPage(rawCanvas);
   }
 
   function addRawCanvasAsPage(rawCanvas) {
@@ -1882,7 +1983,9 @@
 
   function closeScannerModal() {
     stopCamera();
-    pendingTorchOn = false;
+    flashMode = "off";
+    pendingArmFlash = false;
+    isCapturing = false;
     currentPages = [];
     savedBatchPackets = [];
     editingPageIndex = -1;
@@ -1906,6 +2009,7 @@
       currentPages = [];
       savedBatchPackets = [];
       editingPageIndex = -1;
+      flashMode = "off";
 
       document.getElementById("tsc-modal-title").textContent = "Scan Packet";
       document.getElementById("tsc-namebar").classList.remove("hidden");
@@ -1913,6 +2017,7 @@
       updateFilenamePreview();
       updateSavedPacketsBadge();
       syncFilterButtonState();
+      syncFlashButtonUI();
       renderThumbStrip();
       renderBottomBar();
 
@@ -1928,11 +2033,13 @@
       currentPages = [];
       savedBatchPackets = [];
       editingPageIndex = -1;
+      flashMode = "off";
 
       document.getElementById("tsc-modal-title").textContent = `Scan: ${defaultTitle}`;
       document.getElementById("tsc-namebar").classList.add("hidden");
       updateSavedPacketsBadge();
       syncFilterButtonState();
+      syncFlashButtonUI();
       renderThumbStrip();
       renderBottomBar();
 
