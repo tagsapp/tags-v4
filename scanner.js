@@ -7,6 +7,7 @@
 
   const FILTER_STORAGE_KEY = "tags_scanner_filter";
   const CAMERA_STORAGE_KEY = "tags_scanner_camera_id";
+  const LENS_CAPS_KEY = "tags_scanner_lens_caps";
   const LETTER_W_PX = 1530; // 180 DPI @ 8.5 in
   const LETTER_H_PX = 1980; // 180 DPI @ 11.0 in
   const LETTER_W_PT = 612;  // 8.5 in * 72 pt
@@ -16,11 +17,18 @@
   let mediaStream = null;
   let videoTrack = null;
   let torchOn = false;
+  let pendingTorchOn = false;
   let hudToastTimer = null;
 
   // Rear camera lens enumeration state
   let availableRearCameras = [];
   let selectedCameraId = localStorage.getItem(CAMERA_STORAGE_KEY) || "";
+  let lensCapsCache = {};
+  try {
+    lensCapsCache = JSON.parse(localStorage.getItem(LENS_CAPS_KEY) || "{}") || {};
+  } catch (_) {
+    lensCapsCache = {};
+  }
 
   // Session state
   let sessionMode = "batch"; // "batch" (+ Scan) | "single" (+ Add Doc)
@@ -46,6 +54,14 @@
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;");
+  }
+
+  function saveLensCap(deviceId, hasTorch) {
+    if (!deviceId) return;
+    lensCapsCache[deviceId] = { hasTorch: Boolean(hasTorch) };
+    try {
+      localStorage.setItem(LENS_CAPS_KEY, JSON.stringify(lensCapsCache));
+    } catch (_) {}
   }
 
   function buildTimestampString() {
@@ -599,8 +615,12 @@
       if (videoTrack && typeof videoTrack.applyConstraints === "function") {
         try {
           const caps = videoTrack.getCapabilities ? videoTrack.getCapabilities() : {};
-          if (Array.isArray(caps.focusMode) && caps.focusMode.includes("continuous")) {
-            await videoTrack.applyConstraints({ advanced: [{ focusMode: "continuous" }] });
+          if (Array.isArray(caps.focusMode)) {
+            if (caps.focusMode.includes("single-shot")) {
+              await videoTrack.applyConstraints({ advanced: [{ focusMode: "single-shot" }] });
+            } else if (caps.focusMode.includes("continuous")) {
+              await videoTrack.applyConstraints({ advanced: [{ focusMode: "continuous" }] });
+            }
           }
         } catch (_) {}
       }
@@ -725,7 +745,7 @@
   }
 
   /* --------------------------------------------------------------------------
-     CAMERA & REAR-LENS ENUMERATION / SWITCHER
+     CAMERA & REAR-LENS ENUMERATION / AUTO-TORCH SWITCHER
      -------------------------------------------------------------------------- */
   async function refreshRearCameraList(activeDeviceId) {
     const lensBtn = document.getElementById("tsc-lens-btn");
@@ -743,7 +763,6 @@
       if (activeDeviceId && availableRearCameras.some((c) => c.deviceId === activeDeviceId)) {
         selectedCameraId = activeDeviceId;
       } else if (!selectedCameraId && availableRearCameras.length > 0) {
-        // Default to first rear lens (camera2 0 — main 1x wide lens on Android)
         selectedCameraId = availableRearCameras[0].deviceId;
       }
 
@@ -752,9 +771,13 @@
           0,
           availableRearCameras.findIndex((c) => c.deviceId === selectedCameraId)
         );
-        const rawLabel = availableRearCameras[idx]?.label || `Rear Camera ${idx + 1}`;
-        lensBtn.textContent = `📷 Lens ${idx + 1}/${availableRearCameras.length}`;
-        lensBtn.title = `Active: ${rawLabel} (Tap to switch rear lens)`;
+        const capInfo = lensCapsCache[selectedCameraId];
+        let tag = `Lens ${idx + 1}/${availableRearCameras.length}`;
+        if (capInfo && capInfo.hasTorch === true) tag = "Main + Flash";
+        else if (capInfo && capInfo.hasTorch === false) tag = "Wide";
+
+        lensBtn.textContent = `📷 ${tag}`;
+        lensBtn.title = `Active: ${availableRearCameras[idx]?.label || tag} (Tap to switch rear lens)`;
         lensBtn.classList.remove("hidden");
       } else if (lensBtn) {
         lensBtn.classList.add("hidden");
@@ -771,7 +794,14 @@
     selectedCameraId = availableRearCameras[nextIdx].deviceId;
     localStorage.setItem(CAMERA_STORAGE_KEY, selectedCameraId);
     await startRearCamera();
-    showHudToast(`Switched to Lens ${nextIdx + 1}/${availableRearCameras.length}`);
+    const capInfo = lensCapsCache[selectedCameraId];
+    const label =
+      capInfo?.hasTorch === true
+        ? "Main Lens (Flash Enabled — hold 8–10 in)"
+        : capInfo?.hasTorch === false
+          ? "Wide Lens (No Flash on this sensor)"
+          : `Lens ${nextIdx + 1}/${availableRearCameras.length}`;
+    showHudToast(label);
   }
 
   async function startRearCamera() {
@@ -791,7 +821,6 @@
     }
 
     try {
-      // Pre-enumerate so if permission is already granted, we start straight on Lens 1 (1x wide)
       if (!selectedCameraId && navigator.mediaDevices.enumerateDevices) {
         const preDevices = await navigator.mediaDevices.enumerateDevices().catch(() => []);
         const rearPre = preDevices.filter(
@@ -843,22 +872,51 @@
       torchOn = false;
 
       const activeSettings = videoTrack?.getSettings ? videoTrack.getSettings() : {};
-      await refreshRearCameraList(activeSettings.deviceId || "");
+      const activeId = activeSettings.deviceId || selectedCameraId || "";
 
-      // Ensure 1x wide zoom if the active lens exposes zoom controls
-      if (videoTrack && typeof videoTrack.getCapabilities === "function" && typeof videoTrack.applyConstraints === "function") {
+      // Detect torch capability & optimize zoom / continuous focus on active lens
+      let hasTorch = false;
+      if (videoTrack && typeof videoTrack.getCapabilities === "function") {
         try {
           const caps = videoTrack.getCapabilities();
-          if (caps && caps.zoom && typeof caps.zoom.min === "number" && caps.zoom.min <= 1) {
-            await videoTrack.applyConstraints({ advanced: [{ zoom: 1 }] });
+          hasTorch = Boolean(caps && caps.torch);
+          saveLensCap(activeId, hasTorch);
+
+          if (typeof videoTrack.applyConstraints === "function") {
+            const adv = [];
+            if (caps && caps.zoom && typeof caps.zoom.min === "number") {
+              adv.push({ zoom: Math.min(1, Math.max(caps.zoom.min, 1)) });
+            }
+            if (caps && Array.isArray(caps.focusMode) && caps.focusMode.includes("continuous")) {
+              adv.push({ focusMode: "continuous" });
+            }
+            if (adv.length > 0) {
+              await videoTrack.applyConstraints({ advanced: adv });
+            }
           }
         } catch (_) {}
       }
 
-      // Always keep Flash button visible on rear cameras (getCapabilities().torch is often omitted on camera2 0)
+      await refreshRearCameraList(activeId);
+
       torchBtn.classList.remove("hidden");
       torchBtn.classList.remove("active");
+
+      // If user tapped Flash on the ultrawide lens, auto-fire Flash now that we switched lenses
+      if (pendingTorchOn) {
+        pendingTorchOn = false;
+        try {
+          await videoTrack.applyConstraints({ advanced: [{ torch: true }] });
+          torchOn = true;
+          torchBtn.classList.add("active");
+          showHudToast("Switched to Main lens with Flash ON");
+        } catch (_) {
+          torchOn = false;
+          showHudToast("Flash unavailable on this lens");
+        }
+      }
     } catch (err) {
+      pendingTorchOn = false;
       showCameraFallback(err.message || "Camera permission denied.");
     }
   }
@@ -891,10 +949,34 @@
       await videoTrack.applyConstraints({ advanced: [{ torch: nextState }] });
       torchOn = nextState;
       document.getElementById("tsc-torch-btn").classList.toggle("active", torchOn);
+      if (torchOn && selectedCameraId) {
+        saveLensCap(selectedCameraId, true);
+        refreshRearCameraList(selectedCameraId);
+      }
     } catch (_) {
       torchOn = false;
       document.getElementById("tsc-torch-btn").classList.remove("active");
-      showHudToast("Android blocked Flash on this lens — use room light or switch lens");
+      if (selectedCameraId) {
+        saveLensCap(selectedCameraId, false);
+        refreshRearCameraList(selectedCameraId);
+      }
+
+      // Automatically hop to the flash-capable rear lens and turn Flash on
+      if (nextState && availableRearCameras.length > 1) {
+        const flashLens =
+          availableRearCameras.find(
+            (c) => c.deviceId !== selectedCameraId && lensCapsCache[c.deviceId]?.hasTorch === true
+          ) || availableRearCameras.find((c) => c.deviceId !== selectedCameraId);
+
+        if (flashLens) {
+          pendingTorchOn = true;
+          selectedCameraId = flashLens.deviceId;
+          localStorage.setItem(CAMERA_STORAGE_KEY, selectedCameraId);
+          await startRearCamera();
+          return;
+        }
+      }
+      showHudToast("Flash unavailable on this lens");
     }
   }
 
@@ -1800,6 +1882,7 @@
 
   function closeScannerModal() {
     stopCamera();
+    pendingTorchOn = false;
     currentPages = [];
     savedBatchPackets = [];
     editingPageIndex = -1;
