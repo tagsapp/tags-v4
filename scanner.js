@@ -15,8 +15,8 @@
   let modalInjected = false;
   let mediaStream = null;
   let videoTrack = null;
-  let torchSupported = false;
   let torchOn = false;
+  let hudToastTimer = null;
 
   // Rear camera lens enumeration state
   let availableRearCameras = [];
@@ -70,6 +70,17 @@
   function buildFinalPdfFilename(rawPrefix) {
     const prefix = sanitizeFilenamePrefix(rawPrefix);
     return `${prefix}_${buildTimestampString()}.pdf`;
+  }
+
+  function showHudToast(msg, durationMs = 2600) {
+    const el = document.getElementById("tsc-hud-toast");
+    if (!el) return;
+    clearTimeout(hudToastTimer);
+    el.textContent = msg;
+    el.classList.add("show");
+    hudToastTimer = setTimeout(() => {
+      el.classList.remove("show");
+    }, durationMs);
   }
 
   /* --------------------------------------------------------------------------
@@ -275,6 +286,29 @@
         border-radius: 999px;
         white-space: nowrap;
       }
+      .tsc-hud-toast {
+        position: absolute;
+        bottom: 14px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: rgba(15, 22, 36, 0.92);
+        border: 1px solid #38bdf8;
+        color: #f1f5f9;
+        font-size: 11.5px;
+        font-weight: 700;
+        padding: 6px 12px;
+        border-radius: 999px;
+        white-space: nowrap;
+        max-width: 92%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 0.18s;
+        z-index: 20;
+      }
+      .tsc-hud-toast.show { opacity: 1; }
+
       .tsc-focus-ring {
         position: absolute;
         width: 64px;
@@ -489,6 +523,7 @@
             <span class="tsc-guide-label">Align 8.5 × 11 Page Inside Frame</span>
           </div>
         </div>
+        <div class="tsc-hud-toast" id="tsc-hud-toast"></div>
         <div class="tsc-focus-ring" id="tsc-focus-ring"></div>
 
         <div class="tsc-cam-fallback hidden" id="tsc-cam-fallback">
@@ -707,6 +742,9 @@
 
       if (activeDeviceId && availableRearCameras.some((c) => c.deviceId === activeDeviceId)) {
         selectedCameraId = activeDeviceId;
+      } else if (!selectedCameraId && availableRearCameras.length > 0) {
+        // Default to first rear lens (camera2 0 — main 1x wide lens on Android)
+        selectedCameraId = availableRearCameras[0].deviceId;
       }
 
       if (lensBtn && availableRearCameras.length > 1) {
@@ -733,6 +771,7 @@
     selectedCameraId = availableRearCameras[nextIdx].deviceId;
     localStorage.setItem(CAMERA_STORAGE_KEY, selectedCameraId);
     await startRearCamera();
+    showHudToast(`Switched to Lens ${nextIdx + 1}/${availableRearCameras.length}`);
   }
 
   async function startRearCamera() {
@@ -740,6 +779,7 @@
     const video = document.getElementById("tsc-video");
     const guide = document.getElementById("tsc-guide-wrap");
     const fallback = document.getElementById("tsc-cam-fallback");
+    const torchBtn = document.getElementById("tsc-torch-btn");
 
     video.classList.remove("hidden");
     guide.classList.remove("hidden");
@@ -751,6 +791,17 @@
     }
 
     try {
+      // Pre-enumerate so if permission is already granted, we start straight on Lens 1 (1x wide)
+      if (!selectedCameraId && navigator.mediaDevices.enumerateDevices) {
+        const preDevices = await navigator.mediaDevices.enumerateDevices().catch(() => []);
+        const rearPre = preDevices.filter(
+          (d) => d.kind === "videoinput" && d.deviceId && !/front|user|selfie/i.test(d.label || "")
+        );
+        if (rearPre.length > 0) {
+          selectedCameraId = rearPre[0].deviceId;
+        }
+      }
+
       const videoConstraints = selectedCameraId
         ? {
             deviceId: { exact: selectedCameraId },
@@ -769,7 +820,6 @@
           audio: false,
         });
       } catch (firstErr) {
-        // Saved deviceId may have changed after a browser restart — fall back cleanly
         if (selectedCameraId) {
           selectedCameraId = "";
           localStorage.removeItem(CAMERA_STORAGE_KEY);
@@ -791,20 +841,22 @@
 
       videoTrack = mediaStream.getVideoTracks()[0] || null;
       torchOn = false;
-      torchSupported = false;
 
       const activeSettings = videoTrack?.getSettings ? videoTrack.getSettings() : {};
       await refreshRearCameraList(activeSettings.deviceId || "");
 
-      if (videoTrack && typeof videoTrack.getCapabilities === "function") {
-        const caps = videoTrack.getCapabilities();
-        if (caps && caps.torch) {
-          torchSupported = true;
-        }
+      // Ensure 1x wide zoom if the active lens exposes zoom controls
+      if (videoTrack && typeof videoTrack.getCapabilities === "function" && typeof videoTrack.applyConstraints === "function") {
+        try {
+          const caps = videoTrack.getCapabilities();
+          if (caps && caps.zoom && typeof caps.zoom.min === "number" && caps.zoom.min <= 1) {
+            await videoTrack.applyConstraints({ advanced: [{ zoom: 1 }] });
+          }
+        } catch (_) {}
       }
 
-      const torchBtn = document.getElementById("tsc-torch-btn");
-      torchBtn.classList.toggle("hidden", !torchSupported);
+      // Always keep Flash button visible on rear cameras (getCapabilities().torch is often omitted on camera2 0)
+      torchBtn.classList.remove("hidden");
       torchBtn.classList.remove("active");
     } catch (err) {
       showCameraFallback(err.message || "Camera permission denied.");
@@ -830,13 +882,19 @@
   }
 
   async function toggleTorch() {
-    if (!videoTrack || !torchSupported) return;
-    torchOn = !torchOn;
+    if (!videoTrack || typeof videoTrack.applyConstraints !== "function") {
+      showHudToast("Flash unavailable while camera is inactive");
+      return;
+    }
+    const nextState = !torchOn;
     try {
-      await videoTrack.applyConstraints({ advanced: [{ torch: torchOn }] });
+      await videoTrack.applyConstraints({ advanced: [{ torch: nextState }] });
+      torchOn = nextState;
       document.getElementById("tsc-torch-btn").classList.toggle("active", torchOn);
     } catch (_) {
       torchOn = false;
+      document.getElementById("tsc-torch-btn").classList.remove("active");
+      showHudToast("Android blocked Flash on this lens — use room light or switch lens");
     }
   }
 
