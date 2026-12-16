@@ -6,6 +6,7 @@
   "use strict";
 
   const FILTER_STORAGE_KEY = "tags_scanner_filter";
+  const CAMERA_STORAGE_KEY = "tags_scanner_camera_id";
   const LETTER_W_PX = 1530; // 180 DPI @ 8.5 in
   const LETTER_H_PX = 1980; // 180 DPI @ 11.0 in
   const LETTER_W_PT = 612;  // 8.5 in * 72 pt
@@ -17,6 +18,10 @@
   let torchSupported = false;
   let torchOn = false;
 
+  // Rear camera lens enumeration state
+  let availableRearCameras = [];
+  let selectedCameraId = localStorage.getItem(CAMERA_STORAGE_KEY) || "";
+
   // Session state
   let sessionMode = "batch"; // "batch" (+ Scan) | "single" (+ Add Doc)
   let rosterList = [];
@@ -26,7 +31,7 @@
     activeFilter = "enhanced";
   }
 
-  // Current packet pages: [{ rawCanvas, corners, filter, previewUrl, jpegBytes, width, height }]
+  // Current packet pages: [{ rawCanvas, corners, filter, previewUrl, jpegBytes }]
   let currentPages = [];
   let editingPageIndex = -1; // -1 = live camera view, >= 0 = crop/filter editor for that page
   let savedBatchPackets = []; // [{ name, bytes, blob, mime, sizeKB, pageCount }]
@@ -97,8 +102,8 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 8px;
-        padding: 10px 12px;
+        gap: 6px;
+        padding: 10px 10px;
         background: #0f1624;
         border-bottom: 1px solid #243044;
         flex-shrink: 0;
@@ -106,42 +111,47 @@
       .tsc-title-wrap {
         display: flex;
         align-items: center;
-        gap: 8px;
+        gap: 6px;
         min-width: 0;
       }
       .tsc-title {
-        font-size: 14px;
+        font-size: 13.5px;
         font-weight: 800;
         white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
       }
       .tsc-saved-badge {
         background: rgba(34, 197, 94, 0.18);
         color: #22c55e;
         border: 1px solid rgba(34, 197, 94, 0.45);
-        font-size: 11px;
+        font-size: 10.5px;
         font-weight: 800;
-        padding: 2px 8px;
+        padding: 2px 7px;
         border-radius: 999px;
         white-space: nowrap;
+        flex-shrink: 0;
       }
       .tsc-top-btns {
         display: flex;
         align-items: center;
-        gap: 7px;
+        gap: 5px;
+        flex-shrink: 0;
       }
       .tsc-pill-btn {
         background: #1b2434;
         border: 1px solid #2d3b54;
         color: #f1f5f9;
         border-radius: 8px;
-        padding: 6px 10px;
-        font-size: 12px;
+        padding: 5px 8px;
+        font-size: 11.5px;
         font-weight: 700;
         cursor: pointer;
-        height: 34px;
+        height: 33px;
         display: inline-flex;
         align-items: center;
-        gap: 5px;
+        gap: 4px;
+        white-space: nowrap;
       }
       .tsc-pill-btn.active {
         background: rgba(56, 189, 248, 0.2);
@@ -240,7 +250,7 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        padding: 18px;
+        padding: 10px;
       }
       .tsc-guide-box {
         height: 100%;
@@ -249,7 +259,7 @@
         max-width: 100%;
         border: 2px solid rgba(56, 189, 248, 0.78);
         border-radius: 8px;
-        box-shadow: 0 0 0 9999px rgba(5, 8, 15, 0.42);
+        box-shadow: 0 0 0 9999px rgba(5, 8, 15, 0.38);
         position: relative;
       }
       .tsc-guide-label {
@@ -446,13 +456,14 @@
     modal.innerHTML = `
       <div class="tsc-topbar">
         <div class="tsc-title-wrap">
-          <span class="tsc-title" id="tsc-modal-title">Document Scanner</span>
+          <span class="tsc-title" id="tsc-modal-title">Scanner</span>
           <span class="tsc-saved-badge hidden" id="tsc-saved-badge">0 Saved</span>
         </div>
         <div class="tsc-top-btns">
+          <button type="button" class="tsc-pill-btn hidden" id="tsc-lens-btn" title="Switch Rear Camera Lens">📷 Lens</button>
           <button type="button" class="tsc-pill-btn hidden" id="tsc-torch-btn">🔦 Flash</button>
           <button type="button" class="tsc-pill-btn" id="tsc-import-img-btn">📁 Image</button>
-          <button type="button" class="tsc-pill-btn danger" id="tsc-close-btn">✕ Close</button>
+          <button type="button" class="tsc-pill-btn danger" id="tsc-close-btn">✕</button>
         </div>
       </div>
 
@@ -523,6 +534,7 @@
   function bindModalEvents() {
     document.getElementById("tsc-close-btn").addEventListener("click", closeScannerModal);
     document.getElementById("tsc-torch-btn").addEventListener("click", toggleTorch);
+    document.getElementById("tsc-lens-btn").addEventListener("click", cycleRearCamera);
 
     const imgBtn = document.getElementById("tsc-import-img-btn");
     const fallbackBtn = document.getElementById("tsc-fallback-pick-btn");
@@ -555,9 +567,7 @@
           if (Array.isArray(caps.focusMode) && caps.focusMode.includes("continuous")) {
             await videoTrack.applyConstraints({ advanced: [{ focusMode: "continuous" }] });
           }
-        } catch (_) {
-          // Ignore on devices that don't support manual focus constraints
-        }
+        } catch (_) {}
       }
     });
 
@@ -680,8 +690,51 @@
   }
 
   /* --------------------------------------------------------------------------
-     CAMERA LIFECYCLE
+     CAMERA & REAR-LENS ENUMERATION / SWITCHER
      -------------------------------------------------------------------------- */
+  async function refreshRearCameraList(activeDeviceId) {
+    const lensBtn = document.getElementById("tsc-lens-btn");
+    if (!navigator.mediaDevices || typeof navigator.mediaDevices.enumerateDevices !== "function") {
+      lensBtn?.classList.add("hidden");
+      return;
+    }
+
+    try {
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      const videoInputs = devices.filter((d) => d.kind === "videoinput" && d.deviceId);
+      const rearOnly = videoInputs.filter((d) => !/front|user|selfie/i.test(d.label || ""));
+      availableRearCameras = rearOnly.length > 0 ? rearOnly : videoInputs;
+
+      if (activeDeviceId && availableRearCameras.some((c) => c.deviceId === activeDeviceId)) {
+        selectedCameraId = activeDeviceId;
+      }
+
+      if (lensBtn && availableRearCameras.length > 1) {
+        const idx = Math.max(
+          0,
+          availableRearCameras.findIndex((c) => c.deviceId === selectedCameraId)
+        );
+        const rawLabel = availableRearCameras[idx]?.label || `Rear Camera ${idx + 1}`;
+        lensBtn.textContent = `📷 Lens ${idx + 1}/${availableRearCameras.length}`;
+        lensBtn.title = `Active: ${rawLabel} (Tap to switch rear lens)`;
+        lensBtn.classList.remove("hidden");
+      } else if (lensBtn) {
+        lensBtn.classList.add("hidden");
+      }
+    } catch (_) {
+      lensBtn?.classList.add("hidden");
+    }
+  }
+
+  async function cycleRearCamera() {
+    if (availableRearCameras.length < 2) return;
+    const curIdx = availableRearCameras.findIndex((c) => c.deviceId === selectedCameraId);
+    const nextIdx = curIdx >= 0 ? (curIdx + 1) % availableRearCameras.length : 1;
+    selectedCameraId = availableRearCameras[nextIdx].deviceId;
+    localStorage.setItem(CAMERA_STORAGE_KEY, selectedCameraId);
+    await startRearCamera();
+  }
+
   async function startRearCamera() {
     stopCamera();
     const video = document.getElementById("tsc-video");
@@ -698,14 +751,40 @@
     }
 
     try {
-      mediaStream = await navigator.mediaDevices.getUserMedia({
-        video: {
-          facingMode: { ideal: "environment" },
-          width: { ideal: 2560 },
-          height: { ideal: 1920 },
-        },
-        audio: false,
-      });
+      const videoConstraints = selectedCameraId
+        ? {
+            deviceId: { exact: selectedCameraId },
+            width: { ideal: 2560 },
+            height: { ideal: 1920 },
+          }
+        : {
+            facingMode: { ideal: "environment" },
+            width: { ideal: 2560 },
+            height: { ideal: 1920 },
+          };
+
+      try {
+        mediaStream = await navigator.mediaDevices.getUserMedia({
+          video: videoConstraints,
+          audio: false,
+        });
+      } catch (firstErr) {
+        // Saved deviceId may have changed after a browser restart — fall back cleanly
+        if (selectedCameraId) {
+          selectedCameraId = "";
+          localStorage.removeItem(CAMERA_STORAGE_KEY);
+          mediaStream = await navigator.mediaDevices.getUserMedia({
+            video: {
+              facingMode: { ideal: "environment" },
+              width: { ideal: 2560 },
+              height: { ideal: 1920 },
+            },
+            audio: false,
+          });
+        } else {
+          throw firstErr;
+        }
+      }
 
       video.srcObject = mediaStream;
       await video.play();
@@ -713,6 +792,9 @@
       videoTrack = mediaStream.getVideoTracks()[0] || null;
       torchOn = false;
       torchSupported = false;
+
+      const activeSettings = videoTrack?.getSettings ? videoTrack.getSettings() : {};
+      await refreshRearCameraList(activeSettings.deviceId || "");
 
       if (videoTrack && typeof videoTrack.getCapabilities === "function") {
         const caps = videoTrack.getCapabilities();
@@ -733,6 +815,7 @@
     document.getElementById("tsc-video").classList.add("hidden");
     document.getElementById("tsc-guide-wrap").classList.add("hidden");
     document.getElementById("tsc-torch-btn").classList.add("hidden");
+    document.getElementById("tsc-lens-btn").classList.add("hidden");
     document.getElementById("tsc-cam-err-msg").textContent = msg;
     document.getElementById("tsc-cam-fallback").classList.remove("hidden");
   }
@@ -824,12 +907,11 @@
      AUTO 4-CORNER DOCUMENT DETECTION (FAST PURE-JS BRIGHTNESS + EDGE PASS)
      -------------------------------------------------------------------------- */
   function getDefaultGuideCorners(w, h) {
-    // Matches the 8.5 x 11 framing box centered in the frame
     const targetAspect = 8.5 / 11;
-    let boxW = w * 0.86;
+    let boxW = w * 0.88;
     let boxH = boxW / targetAspect;
-    if (boxH > h * 0.88) {
-      boxH = h * 0.88;
+    if (boxH > h * 0.90) {
+      boxH = h * 0.90;
       boxW = boxH * targetAspect;
     }
     const left = (w - boxW) / 2;
@@ -863,7 +945,6 @@
       const lum = new Float32Array(w * h);
       const paperScore = new Uint8Array(w * h);
 
-      // Compute center region average luminance & low saturation (paper signature)
       let centerSum = 0;
       let centerCount = 0;
       const cx0 = Math.floor(w * 0.28);
@@ -892,7 +973,7 @@
 
       if (centerCount < 50) return fallback;
       const centerMean = centerSum / centerCount;
-      if (centerMean < 95) return fallback; // Too dark to reliably distinguish white sheet
+      if (centerMean < 95) return fallback;
 
       const thresh = Math.max(105, centerMean * 0.76);
       for (let y = 2; y < h - 2; y++) {
@@ -911,7 +992,6 @@
         }
       }
 
-      // Simple 3x3 erosion to remove isolated specular glares
       const clean = new Uint8Array(w * h);
       let paperPixels = 0;
       for (let y = 3; y < h - 3; y++) {
@@ -937,7 +1017,6 @@
         return fallback;
       }
 
-      // Find extreme quadrilateral corners via (x+y) and (x-y) projections
       let tl = null, tr = null, br = null, bl = null;
       let minSum = Infinity, maxSum = -Infinity;
       let maxDiff = -Infinity, minDiff = Infinity;
@@ -956,7 +1035,6 @@
 
       if (!tl || !tr || !br || !bl) return fallback;
 
-      // Sanity check quadrilateral spans
       const topW = Math.hypot(tr.x - tl.x, tr.y - tl.y);
       const botW = Math.hypot(br.x - bl.x, br.y - bl.y);
       const leftH = Math.hypot(bl.x - tl.x, bl.y - tl.y);
@@ -1040,7 +1118,6 @@
 
     ctx.drawImage(pg.rawCanvas, drawX, drawY, drawW, drawH);
 
-    // Dim outside polygon
     const pts = pg.corners.map((c) => ({
       x: drawX + c.x * scale,
       y: drawY + c.y * scale,
@@ -1058,7 +1135,6 @@
     ctx.fill("evenodd");
     ctx.restore();
 
-    // Quad outline
     ctx.save();
     ctx.strokeStyle = "#38bdf8";
     ctx.lineWidth = 2.5 * dpr;
@@ -1070,7 +1146,6 @@
     ctx.closePath();
     ctx.stroke();
 
-    // Corner handles
     const handleR = 13 * dpr;
     pts.forEach((p, idx) => {
       ctx.beginPath();
@@ -1083,7 +1158,6 @@
     });
     ctx.restore();
 
-    // Live Zoom Loupe when dragging a corner handle
     if (dragCornerIdx >= 0 && pg.corners[dragCornerIdx]) {
       const c = pg.corners[dragCornerIdx];
       const loupeSize = 110 * dpr;
@@ -1108,7 +1182,6 @@
         loupeSize,
         loupeSize
       );
-      // Crosshair
       ctx.strokeStyle = "#22c55e";
       ctx.lineWidth = 1.5 * dpr;
       ctx.beginPath();
@@ -1206,7 +1279,6 @@
     return M.map((row) => row[n]);
   }
 
-  // Maps destination (0..dstW, 0..dstH) -> source quadrilateral corners [TL, TR, BR, BL]
   function computeInverseHomography(dstW, dstH, srcPts) {
     const dstPts = [
       { x: 0, y: 0 },
@@ -1251,7 +1323,6 @@
     const h3 = H[3], h4 = H[4], h5 = H[5];
     const h6 = H[6], h7 = H[7], h8 = H[8];
 
-    // Step 1: Perspective warp with bilinear sampling
     for (let y = 0; y < dstH; y++) {
       let numX = h1 * y + h2;
       let numY = h4 * y + h5;
@@ -1296,14 +1367,11 @@
       }
     }
 
-    // Step 2: Apply chosen document filter
     const mode = pageObj.filter || activeFilter;
     if (mode !== "original") {
-      // Sample histogram to auto-calibrate white paper point & dark ink point
       const hist = new Uint32Array(256);
       let samples = 0;
       for (let i = 0; i < out.length; i += 32) {
-        // Weight R and G so blue pre-printed ink & blue pen register dark
         const inkLum = Math.round(0.38 * out[i] + 0.52 * out[i + 1] + 0.1 * out[i + 2]);
         hist[inkLum]++;
         samples++;
@@ -1331,11 +1399,9 @@
 
       if (mode === "bw") {
         for (let i = 0; i < out.length; i += 4) {
-          // Red+Green weighting makes blue form lines & blue/black ballpoint pen high-contrast
           const lum = 0.38 * out[i] + 0.52 * out[i + 1] + 0.1 * out[i + 2];
           let norm = (lum - blackPt) / span;
           norm = Math.max(0, Math.min(1, norm));
-          // S-curve contrast boost so paper clips to pure white and ink turns crisp dark
           const boosted = norm > 0.72 ? 1 : norm < 0.25 ? norm * 0.45 : Math.pow(norm, 1.35);
           const g = Math.round(boosted * 255);
           out[i] = g;
@@ -1346,12 +1412,10 @@
         for (let i = 0; i < out.length; i += 4) {
           const lum = 0.299 * out[i] + 0.587 * out[i + 1] + 0.114 * out[i + 2];
           if (lum >= whitePt * 0.94) {
-            // Clean bright white paper background
             out[i] = 255;
             out[i + 1] = 255;
             out[i + 2] = 255;
           } else {
-            // Stretch contrast while preserving blue form ink, red notes & colored pens
             const scaleC = 255 / span;
             out[i] = Math.max(0, Math.min(255, Math.round((out[i] - blackPt) * scaleC)));
             out[i + 1] = Math.max(0, Math.min(255, Math.round((out[i + 1] - blackPt) * scaleC)));
@@ -1381,7 +1445,7 @@
   function buildPdfFromJpegPages(pages) {
     const enc = new TextEncoder();
     const chunks = [];
-    const offsets = [0]; // Object 0 is free
+    const offsets = [0];
     let byteLen = 0;
 
     function pushStr(str) {
@@ -1407,12 +1471,10 @@
     pushStr("%PDF-1.4\n%\xE2\xE3\xCF\xD3\n");
 
     const pageCount = pages.length;
-    // Object 1: Catalog
     startObj(1);
     pushStr("<< /Type /Catalog /Pages 2 0 R >>");
     endObj();
 
-    // Object 2: Pages tree (children are 3, 6, 9, ...)
     const kidsRefs = [];
     for (let i = 0; i < pageCount; i++) {
       kidsRefs.push(`${3 + i * 3} 0 R`);
@@ -1427,7 +1489,6 @@
       const contentObjNum = pageObjNum + 1;
       const imgObjNum = pageObjNum + 2;
 
-      // Page object
       startObj(pageObjNum);
       pushStr(
         `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${LETTER_W_PT} ${LETTER_H_PT}] ` +
@@ -1435,13 +1496,11 @@
       );
       endObj();
 
-      // Content stream drawing image full-bleed onto US Letter page
       const streamCmd = `q ${LETTER_W_PT} 0 0 ${LETTER_H_PT} 0 0 cm /Im0 Do Q`;
       startObj(contentObjNum);
       pushStr(`<< /Length ${streamCmd.length} >>\nstream\n${streamCmd}\nendstream`);
       endObj();
 
-      // Embedded JPEG XObject
       startObj(imgObjNum);
       pushStr(
         `<< /Type /XObject /Subtype /Image /Width ${LETTER_W_PX} /Height ${LETTER_H_PX} ` +
@@ -1543,7 +1602,7 @@
     const badge = document.getElementById("tsc-saved-badge");
     if (!badge) return;
     if (sessionMode === "batch" && savedBatchPackets.length > 0) {
-      badge.textContent = `${savedBatchPackets.length} Packet${savedBatchPackets.length === 1 ? "" : "s"} Queued`;
+      badge.textContent = `${savedBatchPackets.length} Queued`;
       badge.classList.remove("hidden");
     } else {
       badge.classList.add("hidden");
@@ -1557,7 +1616,6 @@
     const totalPages = currentPages.length;
     const savedCount = savedBatchPackets.length;
 
-    // Mode A: Reviewing / cropping a captured page
     if (editingPageIndex >= 0 && currentPages[editingPageIndex]) {
       bar.innerHTML = `
         <button type="button" class="tsc-action-btn danger" id="tsc-retake-btn" style="flex:0.8;">Retake</button>
@@ -1589,7 +1647,6 @@
       return;
     }
 
-    // Mode B: Live Viewfinder
     if (sessionMode === "single") {
       bar.innerHTML = `
         <div style="flex:1;font-size:12px;color:#94a3b8;font-weight:700;">
@@ -1606,7 +1663,6 @@
       return;
     }
 
-    // Batch Mode (+ Scan) with "Save Packet & Scan Next"
     const totalPacketsReady = savedCount + (totalPages > 0 ? 1 : 0);
     bar.innerHTML = `
       <button type="button" class="tsc-action-btn secondary" id="tsc-save-next-btn" style="flex:1;" ${totalPages ? "" : "disabled"}>
@@ -1710,7 +1766,7 @@
       savedBatchPackets = [];
       editingPageIndex = -1;
 
-      document.getElementById("tsc-modal-title").textContent = "Scan Grievance Packet";
+      document.getElementById("tsc-modal-title").textContent = "Scan Packet";
       document.getElementById("tsc-namebar").classList.remove("hidden");
       document.getElementById("tsc-driver-input").value = "";
       updateFilenamePreview();
