@@ -3437,5 +3437,1225 @@
     }
 
     async function verifyAndApproveCard(tid, btnElem) {
-      const card =
- 
+      const card = document.getElementById(`card-${tid}`);
+      if (!card) return;
+
+      const fullName = card.querySelector(".rv-name").value.trim();
+      const empIdRaw = card.querySelector(".rv-empid").value.trim();
+      const empId = /^\d+$/.test(empIdRaw) && empIdRaw.length < 7 ? empIdRaw.padStart(7, "0") : empIdRaw;
+      const fDate = card.querySelector(".rv-fdate").value || null;
+      const vDate = card.querySelector(".rv-vdate").value || null;
+      const claimType = card.querySelector(".rv-type").value;
+      const rawSubSel = card.querySelector(".rv-subtype").value;
+      let subViol = rawSubSel;
+      if (rawSubSel === "CUSTOM_OTHER") {
+        subViol = card.querySelector(".rv-custom-sub").value.trim();
+      }
+      const supVal = card.querySelector(".rv-supervisor").value;
+      const article = card.querySelector(".rv-article").value.trim() || null;
+      const amtClaimed = Number(card.querySelector(".rv-amt").value) || 0;
+      const stewardCode = card.querySelector(".rv-steward").value;
+      const shortSummary = card.querySelector(".rv-summary")?.value.trim() || null;
+
+      if (!empId) {
+        alert("Enter a valid Employee ID before verifying.");
+        return;
+      }
+
+      const rosterMember = masterRoster.find((m) => (m.employee_id || "").trim() === empId);
+      if (!rosterMember && masterRoster.length > 0) {
+        openNewMemberModalFromItem(tid, fullName, empId);
+        return;
+      }
+
+      const nameParts = fullName.split(/\s+/);
+      const firstName = rosterMember?.first_name || nameParts[0] || "";
+      const lastName = rosterMember?.last_name || nameParts.slice(1).join(" ") || "";
+
+      let supervisorId = null;
+      let managerName = null;
+      if (supVal && !supVal.startsWith("RAW:")) {
+        const supObj = activeSupervisors.find((s) => s.supervisor_id === supVal);
+        supervisorId = supVal;
+        managerName = supObj?.name || null;
+      } else if (supVal.startsWith("RAW:")) {
+        managerName = supVal.slice(4);
+      }
+
+      const originalItem = allGrievances.find((g) => g.tracking_id === tid);
+      lastUndoSnapshot = originalItem ? { ...originalItem } : null;
+
+      btnElem.disabled = true;
+      btnElem.textContent = "Saving...";
+
+      const res = await fetch(
+        `${SUPABASE_URL}/rest/v1/grievances?building_id=eq.${BUILDING_ID}&tracking_id=eq.${encodeURIComponent(tid)}`,
+        {
+          method: "PATCH",
+          headers: restHeaders(),
+          body: JSON.stringify({
+            member_id: rosterMember?.member_id || null,
+            employee_id: empId,
+            first_name: firstName,
+            last_name: lastName,
+            file_date: fDate,
+            violation_date: vDate,
+            claim_type: claimType,
+            sub_violation: subViol || null,
+            supervisor_id: supervisorId,
+            supervisor_name: managerName,
+            manager_name: managerName,
+            article_number: article,
+            short_summary: shortSummary,
+            amount_claimed: amtClaimed,
+            steward_of_record: stewardCode,
+            needs_review: false,
+            steward_verified: true,
+            audit_reasons: [],
+          }),
+        }
+      );
+
+      if (!res.ok) {
+        alert(`Failed to verify record (${res.status})`);
+        btnElem.disabled = false;
+        btnElem.textContent = "Verify & Approve";
+        return;
+      }
+
+      if (subViol && !subViolationOptions.some((x) => x.toLowerCase() === subViol.toLowerCase())) {
+        if (confirm(`Save new sub-violation "${subViol}" to your building's dropdown list?`)) {
+          await saveNewDropdownOption("sub_violation", subViol, null);
+        }
+      }
+
+      const updatedRows = await res.json();
+      if (updatedRows[0]) {
+        const idx = allGrievances.findIndex((g) => g.tracking_id === tid);
+        if (idx >= 0) allGrievances[idx] = updatedRows[0];
+      }
+
+      if (expandedCardId === tid) {
+        expandedCardId = null;
+      }
+      applyFilters();
+      showUndoToast();
+    }
+
+    function showUndoToast() {
+      clearTimeout(undoTimer);
+      let toast = document.getElementById("undo-toast-banner");
+      if (!toast) {
+        toast = document.createElement("div");
+        toast.id = "undo-toast-banner";
+        toast.style.cssText =
+          "position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--bg-card);border:1px solid var(--accent);padding:11px 20px;border-radius:10px;display:flex;align-items:center;gap:16px;z-index:9999;box-shadow:var(--shadow);font-size:13px;font-weight:700;";
+        document.body.appendChild(toast);
+      }
+      toast.innerHTML = `
+        <span>Verified &amp; moved to docket</span>
+        <button type="button" onclick="undoLastVerify()" style="background:transparent;border:none;color:var(--accent);font-weight:800;cursor:pointer;font-size:13px;">↩ Undo</button>
+      `;
+      toast.style.display = "flex";
+      undoTimer = setTimeout(() => {
+        toast.style.display = "none";
+        lastUndoSnapshot = null;
+      }, 6000);
+    }
+
+    async function undoLastVerify() {
+      if (!lastUndoSnapshot) return;
+      const snap = lastUndoSnapshot;
+      lastUndoSnapshot = null;
+      clearTimeout(undoTimer);
+      const toast = document.getElementById("undo-toast-banner");
+      if (toast) toast.style.display = "none";
+
+      const res = await fetch(
+        `${SUPABASE_URL}/rest/v1/grievances?building_id=eq.${BUILDING_ID}&tracking_id=eq.${encodeURIComponent(snap.tracking_id)}`,
+        {
+          method: "PATCH",
+          headers: restHeaders(),
+          body: JSON.stringify({
+            needs_review: true,
+            steward_verified: false,
+            audit_reasons: snap.audit_reasons || ["Restored to review"],
+          }),
+        }
+      );
+      if (res.ok) {
+        const rows = await res.json();
+        if (rows[0]) {
+          const idx = allGrievances.findIndex((g) => g.tracking_id === snap.tracking_id);
+          if (idx >= 0) allGrievances[idx] = rows[0];
+        }
+        applyFilters();
+      }
+    }
+
+    async function deleteGrievanceCard(tid, btnElem) {
+      if (!confirm("Permanently delete this grievance record? This cannot be undone.")) return;
+      btnElem.disabled = true;
+
+      const res = await fetch(
+        `${SUPABASE_URL}/rest/v1/grievances?building_id=eq.${BUILDING_ID}&tracking_id=eq.${encodeURIComponent(tid)}`,
+        { method: "DELETE", headers: restHeaders("return=minimal") }
+      );
+
+      if (res.ok) {
+        allGrievances = allGrievances.filter((g) => g.tracking_id !== tid);
+        recentlyAddedIds.delete(tid);
+        if (expandedCardId === tid) expandedCardId = null;
+        applyFilters();
+      } else {
+        alert("Delete failed.");
+        btnElem.disabled = false;
+      }
+    }
+
+    /* DISPOSITION / SETTLEMENT WORKFLOW + SELF-LEARNING PROMPT */
+    function isHoldDisposition(text) {
+      const lower = text.toLowerCase();
+      return lower.includes("hold") || lower.includes("step") || lower.includes("panel") || lower.includes("arbitration");
+    }
+
+    function isNegotiatedSettlement(text) {
+      const lower = text.toLowerCase();
+      return lower.includes("settled") && lower !== "claim allowed";
+    }
+
+    function handleDispositionChange(tid, inputElem) {
+      const card = document.getElementById(`card-${tid}`);
+      if (!card) return;
+      const val = inputElem.value.trim();
+      const origAmt = card.getAttribute("data-orig-amt") || "0.00";
+      const fields = card.querySelectorAll(".settlement-fields");
+      const dateInput = card.querySelector(".settled-date-input");
+      const paidInput = card.querySelector(".final-amt-input");
+      const noteInput = card.querySelector(".hold-reason-input");
+      const learnSlot = document.getElementById(`learn-disp-${tid}`);
+
+      if (learnSlot) {
+        const exists = dispositionOptions.some((d) => d.toLowerCase() === val.toLowerCase());
+        if (val.length >= 3 && !exists) {
+          learnSlot.innerHTML = `
+            <div class="learn-prompt-box" id="learn-box-${escapeHtml(tid)}">
+              <span>Save "${escapeHtml(val)}" to building list?</span>
+              <button type="button" class="mini-pill-btn accent" onclick="saveNewDropdownOption('disposition', '${escapeHtml(val.replace(/'/g, "\\'"))}', 'learn-box-${escapeHtml(tid)}')">+ Save</button>
+            </div>`;
+        } else {
+          learnSlot.innerHTML = "";
+        }
+      }
+
+      if (!val) {
+        fields.forEach((f) => (f.style.display = "none"));
+        noteInput.style.display = "none";
+        return;
+      }
+
+      if (isHoldDisposition(val)) {
+        fields.forEach((f) => (f.style.display = "none"));
+        noteInput.style.display = "block";
+        noteInput.placeholder = "Hold / escalation note (case stays open)...";
+        return;
+      }
+
+      fields.forEach((f) => (f.style.display = "flex"));
+      if (!dateInput.value) dateInput.value = getTodayIso();
+
+      if (val.toLowerCase() === "claim allowed") {
+        paidInput.value = origAmt;
+        noteInput.style.display = "none";
+      } else if (val.toLowerCase() === "settled for half") {
+        paidInput.value = (Number(origAmt) / 2).toFixed(2);
+        noteInput.style.display = "block";
+        noteInput.placeholder = "Settlement terms...";
+      } else if (isNegotiatedSettlement(val)) {
+        noteInput.style.display = "block";
+        noteInput.placeholder = "REQUIRED: Settlement terms...";
+      } else {
+        paidInput.value = "0.00";
+        noteInput.style.display = "none";
+      }
+    }
+
+    function commitDisposition(tid) {
+      const card = document.getElementById(`card-${tid}`);
+      if (!card) return;
+      const statusText = card.querySelector(".status-select").value.trim();
+      const noteText = card.querySelector(".hold-reason-input").value.trim();
+
+      if (!statusText) {
+        alert("Select or type an Action / Disposition first.");
+        return;
+      }
+
+      if (isNegotiatedSettlement(statusText) && !noteText) {
+        const modal = document.getElementById("note-modal-overlay");
+        modal.style.display = "flex";
+        document.getElementById("btn-note-yes").onclick = () => {
+          modal.style.display = "none";
+          executeDispositionPatch(tid, statusText, noteText);
+        };
+        document.getElementById("btn-note-no").onclick = () => {
+          modal.style.display = "none";
+        };
+        return;
+      }
+
+      executeDispositionPatch(tid, statusText, noteText);
+    }
+
+    async function executeDispositionPatch(tid, statusText, noteText) {
+      const card = document.getElementById(`card-${tid}`);
+      const item = allGrievances.find((g) => g.tracking_id === tid);
+      if (!card || !item) return;
+
+      const bofpitic = card.querySelector(".chk-bofpi").checked;
+      const nps = card.querySelector(".chk-nps").checked;
+      const privateNoteDraft = card.querySelector(".worksheet-notes-input").value.trim();
+      const stamp = `${currentStewardName} (${new Date().toLocaleDateString("en-US")})`;
+
+      let updatedTimeline = item.timeline_history || "";
+      const timelineEntry = `[${stamp}] ${statusText}${noteText ? ` — ${noteText}` : ""}`;
+      updatedTimeline = updatedTimeline ? `${timelineEntry}\n${updatedTimeline}` : timelineEntry;
+
+      let updatedPrivate = item.notes_private || "";
+      if (privateNoteDraft) {
+        const privEntry = `[${stamp}] ${privateNoteDraft}`;
+        updatedPrivate = updatedPrivate ? `${privEntry}\n${updatedPrivate}` : privEntry;
+      }
+
+      const holdOnly = isHoldDisposition(statusText);
+      const settledDate = holdOnly ? null : card.querySelector(".settled-date-input").value || getTodayIso();
+      const paidAmt = holdOnly ? 0 : Number(card.querySelector(".final-amt-input").value) || 0;
+
+      const res = await fetch(
+        `${SUPABASE_URL}/rest/v1/grievances?building_id=eq.${BUILDING_ID}&tracking_id=eq.${encodeURIComponent(tid)}`,
+        {
+          method: "PATCH",
+          headers: restHeaders(),
+          body: JSON.stringify({
+            disposition: holdOnly ? null : statusText,
+            settled_date: settledDate,
+            amount_paid: paidAmt,
+            notes_public: noteText || item.notes_public || null,
+            timeline_history: updatedTimeline,
+            notes_private: updatedPrivate || null,
+            bofpitic,
+            nps,
+            steward_verified: true,
+            needs_review: false,
+          }),
+        }
+      );
+
+      if (!res.ok) {
+        alert(`Failed to update case (${res.status})`);
+        return;
+      }
+
+      const rows = await res.json();
+      if (rows[0]) {
+        const idx = allGrievances.findIndex((g) => g.tracking_id === tid);
+        if (idx >= 0) allGrievances[idx] = rows[0];
+      }
+
+      if (!holdOnly && expandedCardId === tid) {
+        expandedCardId = null;
+        openDocsCards.delete(tid);
+      }
+      applyFilters();
+    }
+
+    async function unlockSettledCard(tid) {
+      const res = await fetch(
+        `${SUPABASE_URL}/rest/v1/grievances?building_id=eq.${BUILDING_ID}&tracking_id=eq.${encodeURIComponent(tid)}`,
+        {
+          method: "PATCH",
+          headers: restHeaders(),
+          body: JSON.stringify({
+            disposition: null,
+            settled_date: null,
+          }),
+        }
+      );
+      if (res.ok) {
+        const rows = await res.json();
+        if (rows[0]) {
+          const idx = allGrievances.findIndex((g) => g.tracking_id === tid);
+          if (idx >= 0) allGrievances[idx] = rows[0];
+        }
+        applyFilters();
+      }
+    }
+
+    async function saveQuickPrivateNote(tid, btnElem) {
+      const card = document.getElementById(`card-${tid}`);
+      const item = allGrievances.find((g) => g.tracking_id === tid);
+      if (!card || !item) return;
+
+      const input = card.querySelector(".worksheet-notes-input");
+      const text = input.value.trim();
+      if (!text) return;
+
+      const stamp = `${currentStewardName} (${new Date().toLocaleDateString("en-US")})`;
+      const entry = `[${stamp}] ${text}`;
+      const combined = item.notes_private ? `${entry}\n${item.notes_private}` : entry;
+
+      btnElem.disabled = true;
+
+      const res = await fetch(
+        `${SUPABASE_URL}/rest/v1/grievances?building_id=eq.${BUILDING_ID}&tracking_id=eq.${encodeURIComponent(tid)}`,
+        {
+          method: "PATCH",
+          headers: restHeaders(),
+          body: JSON.stringify({ notes_private: combined }),
+        }
+      );
+
+      if (res.ok) {
+        const rows = await res.json();
+        if (rows[0]) {
+          const idx = allGrievances.findIndex((g) => g.tracking_id === tid);
+          if (idx >= 0) allGrievances[idx] = rows[0];
+        }
+        applyFilters();
+      } else {
+        alert("Failed to save note.");
+        btnElem.disabled = false;
+      }
+    }
+
+    /* EDIT MODAL */
+    function openEditModal(tid) {
+      const item = allGrievances.find((g) => g.tracking_id === tid);
+      if (!item) return;
+
+      document.getElementById("edit-tracking-id").value = tid;
+      document.getElementById("edit-gr-fullname").value =
+        `${item.first_name || ""} ${item.last_name || ""}`.trim() || item.raw_ocr_name || "";
+      document.getElementById("edit-gr-empid").value = item.employee_id || "";
+      document.getElementById("edit-gr-amount").value = Number(item.amount_claimed || 0).toFixed(2);
+      document.getElementById("edit-gr-vdate").value = item.violation_date ? item.violation_date.split("T")[0] : "";
+      document.getElementById("edit-gr-fdate").value = item.file_date ? item.file_date.split("T")[0] : "";
+      document.getElementById("edit-gr-vtype").value = item.claim_type || "Other";
+      document.getElementById("edit-gr-article").value = item.article_number || "";
+      document.getElementById("edit-gr-summary").value = item.short_summary || "";
+      document.getElementById("edit-gr-steward").value = item.steward_of_record || "K_Owens";
+
+      const subSel = document.getElementById("edit-gr-subtype");
+      subSel.innerHTML = buildSubViolationOptionsHtml(item.sub_violation || "");
+      const customSub = document.getElementById("edit-gr-custom-subtype");
+      customSub.style.display = "none";
+      customSub.value = "";
+
+      const supSel = document.getElementById("edit-gr-supervisor");
+      const supLookupName = item.supervisor_name || item.manager_name || "";
+      if (item.supervisor_id) {
+        supSel.value = item.supervisor_id;
+      } else if (supLookupName) {
+        const match = activeSupervisors.find((s) => s.name.toLowerCase() === supLookupName.trim().toLowerCase());
+        supSel.value = match ? match.supervisor_id : "";
+      } else {
+        supSel.value = "";
+      }
+
+      document.getElementById("edit-modal-overlay").style.display = "flex";
+    }
+
+    function closeEditModal() {
+      document.getElementById("edit-modal-overlay").style.display = "none";
+    }
+
+    function toggleCustomSubInput(selId, inputId) {
+      const sel = document.getElementById(selId);
+      const inp = document.getElementById(inputId);
+      if (sel.value === "CUSTOM_OTHER") {
+        inp.style.display = "block";
+        inp.focus();
+      } else {
+        inp.style.display = "none";
+      }
+    }
+
+    function handleModalRosterSelection(inputElem) {
+      const typed = inputElem.value.trim().toLowerCase();
+      const match = masterRoster.find(
+        (m) => `${m.first_name || ""} ${m.last_name || ""}`.trim().toLowerCase() === typed
+      );
+      if (match) {
+        document.getElementById("edit-gr-empid").value = match.employee_id || "";
+      }
+    }
+
+    async function saveModalEdits() {
+      const tid = document.getElementById("edit-tracking-id").value;
+      const fullName = document.getElementById("edit-gr-fullname").value.trim();
+      const empIdRaw = document.getElementById("edit-gr-empid").value.trim();
+      const empId = /^\d+$/.test(empIdRaw) && empIdRaw.length < 7 ? empIdRaw.padStart(7, "0") : empIdRaw;
+
+      if (!fullName || !empId) {
+        alert("Member Name and Driver ID are required.");
+        return;
+      }
+
+      const parts = fullName.split(/\s+/);
+      const firstName = parts[0] || "";
+      const lastName = parts.slice(1).join(" ") || "";
+      const rawSub = document.getElementById("edit-gr-subtype").value;
+      let subViol = rawSub;
+      if (rawSub === "CUSTOM_OTHER") {
+        subViol = document.getElementById("edit-gr-custom-subtype").value.trim();
+      }
+
+      const supId = document.getElementById("edit-gr-supervisor").value || null;
+      const supObj = activeSupervisors.find((s) => s.supervisor_id === supId);
+      const rosterMember = masterRoster.find((m) => (m.employee_id || "").trim() === empId);
+      const shortSummary = document.getElementById("edit-gr-summary").value.trim() || null;
+
+      const btn = document.getElementById("btn-save-gr");
+      btn.disabled = true;
+      btn.textContent = "Saving...";
+
+      const res = await fetch(
+        `${SUPABASE_URL}/rest/v1/grievances?building_id=eq.${BUILDING_ID}&tracking_id=eq.${encodeURIComponent(tid)}`,
+        {
+          method: "PATCH",
+          headers: restHeaders(),
+          body: JSON.stringify({
+            member_id: rosterMember?.member_id || null,
+            employee_id: empId,
+            first_name: firstName,
+            last_name: lastName,
+            amount_claimed: Number(document.getElementById("edit-gr-amount").value) || 0,
+            violation_date: document.getElementById("edit-gr-vdate").value || null,
+            file_date: document.getElementById("edit-gr-fdate").value || null,
+            claim_type: document.getElementById("edit-gr-vtype").value,
+            sub_violation: subViol || null,
+            supervisor_id: supId,
+            supervisor_name: supObj?.name || null,
+            manager_name: supObj?.name || null,
+            article_number: document.getElementById("edit-gr-article").value.trim() || null,
+            short_summary: shortSummary,
+            steward_of_record: document.getElementById("edit-gr-steward").value,
+          }),
+        }
+      );
+
+      btn.disabled = false;
+      btn.textContent = "Save Changes";
+
+      if (res.ok) {
+        if (subViol && !subViolationOptions.some((x) => x.toLowerCase() === subViol.toLowerCase())) {
+          if (confirm(`Save new sub-violation "${subViol}" to your building's dropdown list?`)) {
+            await saveNewDropdownOption("sub_violation", subViol, null);
+          }
+        }
+        const rows = await res.json();
+        if (rows[0]) {
+          const idx = allGrievances.findIndex((g) => g.tracking_id === tid);
+          if (idx >= 0) allGrievances[idx] = rows[0];
+        }
+        closeEditModal();
+        applyFilters();
+      } else {
+        alert(`Save failed (${res.status})`);
+      }
+    }
+
+    async function deleteGrievanceFromModal() {
+      const tid = document.getElementById("edit-tracking-id").value;
+      if (!confirm("Permanently delete this grievance record?")) return;
+
+      const res = await fetch(
+        `${SUPABASE_URL}/rest/v1/grievances?building_id=eq.${BUILDING_ID}&tracking_id=eq.${encodeURIComponent(tid)}`,
+        { method: "DELETE", headers: restHeaders("return=minimal") }
+      );
+
+      if (res.ok) {
+        allGrievances = allGrievances.filter((g) => g.tracking_id !== tid);
+        recentlyAddedIds.delete(tid);
+        closeEditModal();
+        applyFilters();
+      } else {
+        alert("Delete failed.");
+      }
+    }
+
+    /* ADD MISSING MEMBER MODAL (AUTO-FILLED FROM GRIEVANCE RECORD) */
+    function openNewMemberModalFromItem(tid, overrideName = "", overrideEmpId = "") {
+      const item = allGrievances.find((g) => g.tracking_id === tid);
+      const card = document.getElementById(`card-${tid}`);
+
+      const rawName =
+        overrideName ||
+        card?.querySelector(".rv-name")?.value.trim() ||
+        `${item?.first_name || ""} ${item?.last_name || ""}`.trim() ||
+        item?.raw_ocr_name ||
+        "";
+      const rawEmpId =
+        overrideEmpId ||
+        card?.querySelector(".rv-empid")?.value.trim() ||
+        item?.employee_id ||
+        "";
+      const rawSenDate =
+        (item?.seniority_date || item?.raw_ocr_seniority_date || "").split("T")[0];
+      const rawPhone =
+        item?.phone_number || item?.phone || item?.raw_ocr_phone || "";
+
+      const parts = rawName.trim().split(/\s+/);
+      document.getElementById("add-fname").value = parts[0] || "";
+      document.getElementById("add-lname").value = parts.slice(1).join(" ") || "";
+      document.getElementById("add-empid").value = rawEmpId;
+      document.getElementById("add-sen-date").value = /^\d{4}-\d{2}-\d{2}$/.test(rawSenDate) ? rawSenDate : "";
+      document.getElementById("add-phone").value = rawPhone;
+      document.getElementById("new-member-modal-overlay").style.display = "flex";
+    }
+
+    function openNewMemberModal(fullName, empId) {
+      const parts = (fullName || "").trim().split(/\s+/);
+      document.getElementById("add-fname").value = parts[0] || "";
+      document.getElementById("add-lname").value = parts.slice(1).join(" ") || "";
+      document.getElementById("add-empid").value = empId || "";
+      document.getElementById("add-sen-date").value = "";
+      document.getElementById("add-phone").value = "";
+      document.getElementById("new-member-modal-overlay").style.display = "flex";
+    }
+
+    function closeNewMemberModal() {
+      document.getElementById("new-member-modal-overlay").style.display = "none";
+    }
+
+    async function saveNewMemberToRoster() {
+      const firstName = document.getElementById("add-fname").value.trim();
+      const lastName = document.getElementById("add-lname").value.trim();
+      const empIdRaw = document.getElementById("add-empid").value.trim();
+      const empId = /^\d+$/.test(empIdRaw) && empIdRaw.length < 7 ? empIdRaw.padStart(7, "0") : empIdRaw;
+      const senDate = document.getElementById("add-sen-date").value || null;
+      const phone = document.getElementById("add-phone").value.trim() || null;
+
+      if (!firstName || !lastName || !empId) {
+        alert("First Name, Last Name, and Employee ID are required.");
+        return;
+      }
+
+      const btn = document.getElementById("btn-save-new-member");
+      btn.disabled = true;
+      btn.textContent = "Saving...";
+
+      const basePayload = {
+        building_id: BUILDING_ID,
+        employee_id: empId,
+        first_name: firstName,
+        last_name: lastName,
+        phone,
+        work_group: document.getElementById("add-workgroup").value,
+        ft_pt: document.getElementById("add-ftpt").value,
+        is_active: true,
+      };
+
+      let res = await fetch(`${SUPABASE_URL}/rest/v1/members`, {
+        method: "POST",
+        headers: restHeaders(),
+        body: JSON.stringify(senDate ? { ...basePayload, seniority_date: senDate } : basePayload),
+      });
+
+      if (!res.ok && senDate) {
+        res = await fetch(`${SUPABASE_URL}/rest/v1/members`, {
+          method: "POST",
+          headers: restHeaders(),
+          body: JSON.stringify(basePayload),
+        });
+      }
+
+      btn.disabled = false;
+      btn.textContent = "Save to Roster";
+
+      if (!res.ok) {
+        alert(`Failed to add member (${res.status})`);
+        return;
+      }
+
+      const inserted = await res.json();
+      if (inserted[0]) {
+        masterRoster.push(inserted[0]);
+        populateRosterDatalist();
+      }
+      closeNewMemberModal();
+      renderCards();
+      alert("Member added to roster! Tap Verify & Approve again.");
+    }
+
+    /* MULTI-FILE & CAMERA BATCH QUEUE + SEQUENTIAL UPLOADER */
+    function handleBatchFileSelect(inputElem) {
+      const files = Array.from(inputElem.files || []);
+      inputElem.value = "";
+      if (!files.length) return;
+
+      files.forEach((file) => {
+        pendingBatchItems.push({
+          id: crypto.randomUUID(),
+          name: file.name,
+          file,
+          sizeKB: Math.max(1, Math.round(file.size / 1024)),
+        });
+      });
+      renderBatchQueue();
+    }
+
+    function openBatchCameraScanner() {
+      if (!window.TAGSScanner) {
+        alert("Camera scanner module (scanner.js) not loaded.");
+        return;
+      }
+      window.TAGSScanner.openForBatch({
+        roster: masterRoster,
+        onBatchReady: (packets) => {
+          packets.forEach((pkt) => {
+            pendingBatchItems.push({
+              id: crypto.randomUUID(),
+              name: pkt.name,
+              bytes: pkt.bytes,
+              blob: pkt.blob,
+              mime: pkt.mime,
+              sizeKB: pkt.sizeKB,
+              pageCount: pkt.pageCount,
+            });
+          });
+          renderBatchQueue();
+        },
+      });
+    }
+
+    function removeBatchQueueItem(id) {
+      pendingBatchItems = pendingBatchItems.filter((x) => x.id !== id);
+      renderBatchQueue();
+    }
+
+    function renderBatchQueue() {
+      const listEl = document.getElementById("batchQueueList");
+      const submitBtn = document.getElementById("scanSubmit");
+      const dz = document.getElementById("batch-file-dropzone");
+      const dzTitle = document.getElementById("batch-dropzone-title");
+      const dzSub = document.getElementById("batch-dropzone-sub");
+
+      if (!pendingBatchItems.length) {
+        listEl.classList.add("hidden");
+        listEl.innerHTML = "";
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Upload & Scan Batch";
+        dz.classList.remove("has-file");
+        dzTitle.textContent = "📁 Tap to Upload Document(s)";
+        dzSub.textContent = "Choose one or multiple PDFs / photos";
+        return;
+      }
+
+      dz.classList.add("has-file");
+      dzTitle.textContent = `✓ ${pendingBatchItems.length} File${pendingBatchItems.length === 1 ? "" : "s"} Queued`;
+      dzSub.textContent = "Tap to add more files from device";
+
+      listEl.classList.remove("hidden");
+      listEl.innerHTML = pendingBatchItems
+        .map((item) => {
+          const meta = item.pageCount ? `${item.pageCount}p • ${item.sizeKB} KB` : `${item.sizeKB} KB`;
+          return `
+            <div class="batch-queue-item">
+              <span class="batch-queue-name">${escapeHtml(item.name)}</span>
+              <span class="batch-queue-meta">${meta}</span>
+              <button type="button" class="batch-queue-rm" onclick="removeBatchQueueItem('${item.id}')" title="Remove">×</button>
+            </div>`;
+        })
+        .join("");
+
+      submitBtn.disabled = false;
+      submitBtn.textContent = `Upload & Scan Batch (${pendingBatchItems.length})`;
+    }
+
+    document.getElementById("scanForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!pendingBatchItems.length) return;
+
+      const banner = document.getElementById("scanBanner");
+      const btn = document.getElementById("scanSubmit");
+      const itemsToProcess = [...pendingBatchItems];
+      const stewardCode = document.getElementById("stewardCode").value;
+
+      btn.disabled = true;
+      banner.className = "scan-banner";
+
+      let loggedCount = 0;
+      let flaggedCount = 0;
+      const newIds = [];
+      const errors = [];
+
+      try {
+        for (let i = 0; i < itemsToProcess.length; i++) {
+          const item = itemsToProcess[i];
+          banner.textContent = `Reading ${i + 1} of ${itemsToProcess.length}: ${item.name}...`;
+          banner.className = "scan-banner show ok";
+
+          try {
+            const mem = item.blob
+              ? { blob: item.blob, sizeKB: item.sizeKB }
+              : await readFileIntoMemory(item.file);
+
+            banner.textContent = `Scanning ${i + 1} of ${itemsToProcess.length}: ${item.name} (${mem.sizeKB} KB)...`;
+
+            const fd = new FormData();
+            fd.append("file", mem.blob, item.name);
+            fd.append("building_id", BUILDING_ID);
+            fd.append("steward_of_record", stewardCode);
+            if (currentMember?.member_id) {
+              fd.append("assigned_steward_id", currentMember.member_id);
+            }
+
+            const res = await fetch(SCAN_URL, {
+              method: "POST",
+              body: fd,
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok || data.error) {
+              throw new Error(data.error || data.message || `Scan failed (${res.status})`);
+            }
+
+            loggedCount += 1;
+            if (data.grievance?.tracking_id) {
+              newIds.push(data.grievance.tracking_id);
+            }
+            if (data.grievance?.needs_review) flaggedCount += 1;
+          } catch (fileErr) {
+            errors.push(`${item.name}: ${fileErr.message}`);
+          }
+        }
+
+        pendingBatchItems = [];
+        renderBatchQueue();
+
+        if (newIds.length > 0) {
+          recentlyAddedIds = new Set(newIds);
+          const stChk = document.querySelector(`.steward-filter-chk[value="${stewardCode}"]`);
+          if (stChk && !stChk.checked) stChk.checked = true;
+        }
+
+        await refreshAllData();
+
+        const summaryMsg =
+          `Upload successful — ${loggedCount} of ${itemsToProcess.length} logged` +
+          (flaggedCount ? ` (${flaggedCount} sent to Needs Review)` : "") +
+          (errors.length ? ` • ${errors.length} failed: ${errors.join(" | ")}` : ".");
+
+        banner.textContent = summaryMsg;
+        banner.className = `scan-banner show ${loggedCount > 0 ? "ok" : "err"}`;
+      } finally {
+        btn.disabled = pendingBatchItems.length === 0;
+      }
+    });
+
+    /* PRE-PRINT SETUP & MULTI-FORMAT SPREADSHEET EXPORT (.XLSX / .CSV / .ODS) */
+    const ALL_EXPORT_COLUMNS = [
+      { key: "row_num", label: "#" },
+      { key: "driver", label: "Driver & Emp ID" },
+      { key: "tracking_id", label: "Tracking ID" },
+      { key: "file_date", label: "File Date" },
+      { key: "viol_date", label: "Viol. Date" },
+      { key: "type_sub", label: "Type & Sub-Violation" },
+      { key: "article", label: "Article #" },
+      { key: "supervisor", label: "Supervisor" },
+      { key: "summary", label: "Quick Summary" },
+      { key: "steward", label: "Steward" },
+      { key: "claimed", label: "Claimed $" },
+      { key: "paid", label: "Paid $" },
+      { key: "status_notes", label: "Status & Notes" },
+    ];
+
+    function openExportSetupModal(defaultFormat = "print") {
+      if (!filteredGrievances.length) {
+        alert("No rows in the current filtered docket to print or export.");
+        return;
+      }
+      const titles = {
+        print: "Pre-Print Setup — Local 710 Docket",
+        xlsx: "Export Excel (.xlsx) — Local 710 Docket",
+        csv: "Export CSV (.csv) — Local 710 Docket",
+        ods: "Export OpenDocument (.ods) — Local 710 Docket",
+      };
+      document.getElementById("export-modal-title").textContent = titles[defaultFormat] || titles.print;
+      updatePrintPageRule();
+      document.getElementById("export-setup-overlay").style.display = "flex";
+    }
+
+    function closeExportSetupModal() {
+      document.getElementById("export-setup-overlay").style.display = "none";
+    }
+
+    function updatePrintPageRule() {
+      const ori = document.getElementById("exp-orientation").value || "landscape";
+      document.getElementById("dynamic-print-page-style").textContent = `@page { size: ${ori}; margin: 0.45in; }`;
+    }
+
+    function applyExportPreset(presetName) {
+      const checks = Array.from(document.querySelectorAll(".exp-col-chk"));
+      if (presetName === "hearing") {
+        const keep = new Set(["row_num", "driver", "viol_date", "type_sub", "article", "summary", "claimed", "paid", "status_notes"]);
+        checks.forEach((c) => (c.checked = keep.has(c.value)));
+        document.getElementById("exp-orientation").value = "landscape";
+        document.getElementById("exp-fontsize").value = "11px";
+        document.getElementById("exp-inc-header").checked = true;
+        document.getElementById("exp-inc-footer").checked = true;
+      } else if (presetName === "quick") {
+        const keep = new Set(["row_num", "driver", "viol_date", "type_sub", "claimed", "status_notes"]);
+        checks.forEach((c) => (c.checked = keep.has(c.value)));
+        document.getElementById("exp-orientation").value = "portrait";
+        document.getElementById("exp-fontsize").value = "10px";
+        document.getElementById("exp-inc-header").checked = true;
+        document.getElementById("exp-inc-footer").checked = false;
+      }
+      updatePrintPageRule();
+    }
+
+    function saveCustomPreset() {
+      const selectedCols = Array.from(document.querySelectorAll(".exp-col-chk:checked")).map((c) => c.value);
+      const cfg = {
+        cols: selectedCols,
+        orientation: document.getElementById("exp-orientation").value,
+        fontSize: document.getElementById("exp-fontsize").value,
+        incHeader: document.getElementById("exp-inc-header").checked,
+        incFooter: document.getElementById("exp-inc-footer").checked,
+      };
+      localStorage.setItem(CUSTOM_PRESET_KEY, JSON.stringify(cfg));
+      alert("Saved your custom docket layout preset on this device.");
+    }
+
+    function loadCustomPreset() {
+      const raw = localStorage.getItem(CUSTOM_PRESET_KEY);
+      if (!raw) {
+        alert("No custom preset saved yet. Choose columns/options and tap 'Save as My Preset'.");
+        return;
+      }
+      try {
+        const cfg = JSON.parse(raw);
+        if (Array.isArray(cfg.cols)) {
+          document.querySelectorAll(".exp-col-chk").forEach((c) => (c.checked = cfg.cols.includes(c.value)));
+        }
+        if (cfg.orientation) document.getElementById("exp-orientation").value = cfg.orientation;
+        if (cfg.fontSize) document.getElementById("exp-fontsize").value = cfg.fontSize;
+        if (typeof cfg.incHeader === "boolean") document.getElementById("exp-inc-header").checked = cfg.incHeader;
+        if (typeof cfg.incFooter === "boolean") document.getElementById("exp-inc-footer").checked = cfg.incFooter;
+        updatePrintPageRule();
+      } catch {
+        alert("Could not load saved custom preset.");
+      }
+    }
+
+    function getSelectedExportRows() {
+      const activeKeys = Array.from(document.querySelectorAll(".exp-col-chk:checked")).map((c) => c.value);
+      const cols = ALL_EXPORT_COLUMNS.filter((c) => activeKeys.includes(c.key));
+      if (!cols.length) cols.push(ALL_EXPORT_COLUMNS[1], ALL_EXPORT_COLUMNS[5], ALL_EXPORT_COLUMNS[12]);
+
+      const rows = filteredGrievances.map((item, idx) => {
+        const fullName = `${item.first_name || ""} ${item.last_name || ""}`.trim() || item.raw_ocr_name || "Unknown";
+        const driverCell = item.employee_id ? `${fullName} (#${item.employee_id})` : fullName;
+        const typeSubCell = [item.claim_type, item.sub_violation].filter(Boolean).join(" • ") || "—";
+        const supCell = item.supervisor_name || item.manager_name || "—";
+        const claimedStr = `$${Number(item.amount_claimed || 0).toFixed(2)}`;
+        const paidStr = `$${Number(item.amount_paid || 0).toFixed(2)}`;
+        const statusParts = [];
+        if (item.disposition) {
+          statusParts.push(`${item.disposition}${item.settled_date ? ` (${formatToUsDate(item.settled_date)})` : ""}`);
+        } else if (item.needs_review) {
+          statusParts.push("NEEDS REVIEW");
+        } else {
+          statusParts.push("OPEN");
+        }
+        if (item.notes_public) statusParts.push(item.notes_public);
+        if (item.notes_private) statusParts.push(`[Private: ${item.notes_private}]`);
+
+        const map = {
+          row_num: String(idx + 1),
+          driver: driverCell,
+          tracking_id: item.tracking_id || "",
+          file_date: formatToUsDate(item.file_date || "N/A"),
+          viol_date: formatToUsDate(item.violation_date || "N/A"),
+          type_sub: typeSubCell,
+          article: item.article_number || "—",
+          supervisor: supCell,
+          summary: item.short_summary || "",
+          steward: item.steward_of_record || "—",
+          claimed: claimedStr,
+          paid: paidStr,
+          status_notes: statusParts.join(" — "),
+        };
+        return cols.map((c) => map[c.key] ?? "");
+      });
+
+      return { cols, rows };
+    }
+
+    function runConfiguredExport(format) {
+      updatePrintPageRule();
+      const { cols, rows } = getSelectedExportRows();
+      const incHeader = document.getElementById("exp-inc-header").checked;
+      const incFooter = document.getElementById("exp-inc-footer").checked;
+      const fontSize = document.getElementById("exp-fontsize").value || "11px";
+      const nextLocalLabel = nextLocalHearingObj ? formatToUsDate(nextLocalHearingObj.dateStr) : "TBD";
+
+      if (format === "print") {
+        closeExportSetupModal();
+        const widthPct = (100 / cols.length).toFixed(2);
+        const headerHtml = incHeader
+          ? `<div class="print-header">Local 710 Grievance Docket — ${isArchiveView ? "Archive" : "Active Board"}</div>
+             <div class="print-meta">Generated: ${new Date().toLocaleString("en-US")} | Next Local: ${escapeHtml(nextLocalLabel)} | Cases: ${rows.length}</div>`
+          : "";
+        const footerHtml = incFooter
+          ? `<div class="print-footer-note">Total Rows: ${rows.length} • TAGS ${window.TAGS_CONFIG?.version || "v4.0"}</div>`
+          : "";
+
+        const tableHtml = `
+          ${headerHtml}
+          <table class="print-table" style="font-size:${fontSize};">
+            <thead>
+              <tr>${cols.map((c) => `<th style="width:${widthPct}%;">${escapeHtml(c.label)}</th>`).join("")}</tr>
+            </thead>
+            <tbody>
+              ${rows
+                .map(
+                  (r) =>
+                    `<tr>${r.map((cell, i) => `<td${cols[i]?.key === "status_notes" ? ' style="white-space:pre-wrap;line-height:1.3;"' : ""}>${escapeHtml(cell)}</td>`).join("")}</tr>`
+                )
+                .join("")}
+            </tbody>
+          </table>
+          ${footerHtml}`;
+
+        document.getElementById("print-section").innerHTML = tableHtml;
+        window.print();
+        return;
+      }
+
+      const stampFile = getTodayIso();
+      if (format === "csv") {
+        const escapeCsv = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+        const csvLines = [cols.map((c) => escapeCsv(c.label)).join(","), ...rows.map((r) => r.map(escapeCsv).join(","))];
+        triggerDownloadBlob(new Blob([csvLines.join("\r\n")], { type: "text/csv;charset=utf-8" }), `TAGS-Docket-${stampFile}.csv`);
+      } else if (format === "ods") {
+        const odsBlob = buildOdsBlob(cols.map((c) => c.label), rows);
+        triggerDownloadBlob(odsBlob, `TAGS-Docket-${stampFile}.ods`);
+      } else if (format === "xlsx") {
+        const xlsxBlob = buildXlsxBlob(cols.map((c) => c.label), rows);
+        triggerDownloadBlob(xlsxBlob, `TAGS-Docket-${stampFile}.xlsx`);
+      }
+      closeExportSetupModal();
+    }
+
+    function triggerDownloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    /* PURE-JS ZIP & SPREADSHEET BUILDERS (.XLSX AND .ODS) */
+    const CRC32_TABLE = (() => {
+      const t = new Uint32Array(256);
+      for (let n = 0; n < 256; n++) {
+        let c = n;
+        for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+        t[n] = c >>> 0;
+      }
+      return t;
+    })();
+
+    function crc32Bytes(bytes) {
+      let c = 0xffffffff;
+      for (let i = 0; i < bytes.length; i++) {
+        c = CRC32_TABLE[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
+      }
+      return (c ^ 0xffffffff) >>> 0;
+    }
+
+    function buildStoreZip(entries) {
+      const enc = new TextEncoder();
+      const localParts = [];
+      const centralParts = [];
+      let offset = 0;
+
+      for (const entry of entries) {
+        const nameBytes = enc.encode(entry.name);
+        const dataBytes = entry.data instanceof Uint8Array ? entry.data : enc.encode(entry.data);
+        const crc = crc32Bytes(dataBytes);
+        const size = dataBytes.length;
+
+        const localHeader = new Uint8Array(30 + nameBytes.length);
+        const lv = new DataView(localHeader.buffer);
+        lv.setUint32(0, 0x04034b50, true);
+        lv.setUint16(4, 20, true);
+        lv.setUint16(6, 0x0800, true);
+        lv.setUint16(8, 0, true);
+        lv.setUint16(10, 0, true);
+        lv.setUint16(12, 0x0021, true);
+        lv.setUint32(14, crc, true);
+        lv.setUint32(18, size, true);
+        lv.setUint32(22, size, true);
+        lv.setUint16(26, nameBytes.length, true);
+        lv.setUint16(28, 0, true);
+        localHeader.set(nameBytes, 30);
+
+        localParts.push(localHeader, dataBytes);
+
+        const centralHeader = new Uint8Array(46 + nameBytes.length);
+        const cv = new DataView(centralHeader.buffer);
+        cv.setUint32(0, 0x02014b50, true);
+        cv.setUint16(4, 20, true);
+        cv.setUint16(6, 20, true);
+        cv.setUint16(8, 0x0800, true);
+        cv.setUint16(10, 0, true);
+        cv.setUint16(12, 0, true);
+        cv.setUint16(14, 0x0021, true);
+        cv.setUint32(16, crc, true);
+        cv.setUint32(20, size, true);
+        cv.setUint32(24, size, true);
+        cv.setUint16(28, nameBytes.length, true);
+        cv.setUint16(30, 0, true);
+        cv.setUint16(32, 0, true);
+        cv.setUint16(34, 0, true);
+        cv.setUint16(36, 0, true);
+        cv.setUint32(38, 0, true);
+        cv.setUint32(42, offset, true);
+        centralHeader.set(nameBytes, 46);
+
+        centralParts.push(centralHeader);
+        offset += localHeader.length + dataBytes.length;
+      }
+
+      const centralSize = centralParts.reduce((acc, b) => acc + b.length, 0);
+      const eocd = new Uint8Array(22);
+      const ev = new DataView(eocd.buffer);
+      ev.setUint32(0, 0x06054b50, true);
+      ev.setUint16(4, 0, true);
+      ev.setUint16(6, 0, true);
+      ev.setUint16(8, entries.length, true);
+      ev.setUint16(10, entries.length, true);
+      ev.setUint32(12, centralSize, true);
+      ev.setUint32(16, offset, true);
+      ev.setUint16(20, 0, true);
+
+      return new Blob([...localParts, ...centralParts, eocd], { type: "application/octet-stream" });
+    }
+
+    function xmlEsc(v) {
+      return String(v ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function colLetter(n) {
+      let s = "";
+      let num = n + 1;
+      while (num > 0) {
+        const rem = (num - 1) % 26;
+        s = String.fromCharCode(65 + rem) + s;
+        num = Math.floor((num - 1) / 26);
+      }
+      return s;
+    }
+
+    function buildOdsBlob(headers, rows) {
+      const allRows = [headers, ...rows];
+      const tableRowsXml = allRows
+        .map(
+          (r) =>
+            `<table:table-row>${r
+              .map((val) => `<table:table-cell office:value-type="string"><text:p>${xmlEsc(val)}</text:p></table:table-cell>`)
+              .join("")}</table:table-row>`
+        )
+        .join("");
+
+      const contentXml = `<?xml version="1.0" encoding="UTF-8"?>
+<office:document-content xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0"
+  xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0"
+  xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0"
+  office:version="1.2">
+  <office:body>
+    <office:spreadsheet>
+      <table:table table:name="Docket">${tableRowsXml}</table:table>
+    </office:spreadsheet>
+  </office:body>
+</office:document-content>`;
+
+      const manifestXml = `<?xml version="1.0" encoding="UTF-8"?>
+<manifest:manifest xmlns:manifest="urn:oasis:names:tc:opendocument:xmlns:manifest:1.0" manifest:version="1.2">
+  <manifest:file-entry manifest:full-path="/" manifest:version="1.2" manifest:media-type="application/vnd.oasis.opendocument.spreadsheet"/>
+  <manifest:file-entry manifest:full-path="content.xml" manifest:media-type="text/xml"/>
+</manifest:manifest>`;
+
+      return buildStoreZip([
+        { name: "mimetype", data: "application/vnd.oasis.opendocument.spreadsheet" },
+        { name: "META-INF/manifest.xml", data: manifestXml },
+        { name: "content.xml", data: contentXml },
+      ]);
+    }
+
+    function buildXlsxBlob(headers, rows) {
+      const allRows = [headers, ...rows];
+      const sheetRowsXml = allRows
+        .map((r, rIdx) => {
+          const rowNum = rIdx + 1;
+          const cellsXml = r
+            .map((val, cIdx) => {
+              const ref = `${colLetter(cIdx)}${rowNum}`;
+              return `<c r="${ref}" t="inlineStr"><is><t>${xmlEsc(val)}</t></is></c>`;
+            })
+            .join("");
+          return `<row r="${rowNum}">${cellsXml}</row>`;
+        })
+        .join("");
+
+      const sheetXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <sheetData>${sheetRowsXml}</sheetData>
+</worksheet>`;
+
+      const workbookXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+  <sheets><sheet name="Docket" sheetId="1" r:id="rId1"/></sheets>
+</workbook>`;
+
+      const workbookRels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>
+</Relationships>`;
+
+      const rootRels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>
+</Relationships>`;
+
+      const contentTypes = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+  <Default Extension="xml" ContentType="application/xml"/>
+  <Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
+  <Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.worksheet+xml"/>
+</Types>`;
+
+      return buildStoreZip([
+        { name: "[Content_Types].xml", data: contentTypes },
+        { name: "_rels/.rels", data: rootRels },
+        { name: "xl/workbook.xml", data: workbookXml },
+        { name: "xl/_rels/workbook.xml.rels", data: workbookRels },
+        { name: "xl/worksheets/sheet1.xml", data: sheetXml },
+      ]);
+    }
+
+    refreshAllData();
+  </script>
+</body>
+</html>
