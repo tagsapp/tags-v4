@@ -8,7 +8,7 @@
     version: "v4.0",
     logoPath: "assets/tags-logo-blank.png",
     // Adjust sessionKeys if your index.html stores the session under a different key
-    sessionKeys: ["tags_session", "tagsUser", "tags_user"],
+    sessionKeys: ["tags_v4_member", "tags_session", "tagsUser", "tags_user"],
     themeKey: "tags_theme",
     viewAsKey: "tags_view_as",
     routes: {
