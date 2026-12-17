@@ -7,16 +7,22 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="tags.css" />
+  <script src="tags-shell.js"></script>
+  <script>
+    TAGS_SHELL.applyTheme();
+    TAGS_SHELL.requireAuth({ staffOnly: false });
+  </script>
   <style>
     :root {
-      --bg: #0b0f17;
-      --surface: #111827;
-      --card: #131a26;
-      --card-2: #192232;
-      --border: #263248;
-      --text: #f1f5f9;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
+      --bg: var(--bg-page);
+      --surface: var(--bg-surface);
+      --card: var(--bg-card);
+      --card-2: var(--bg-card-hover);
+      --border: var(--border-subtle);
+      --text: var(--text-primary);
+      --muted: var(--text-muted);
+      --accent: var(--accent-primary);
       --accent-ink: #06131d;
       --ok: #22c55e;
       --warn: #f59e0b;
@@ -29,37 +35,18 @@
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
     body {
-      margin: 0;
       min-height: 100vh;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: radial-gradient(circle at top, #172338 0%, var(--bg) 55%);
-      color: var(--text);
       padding-bottom: calc(88px + var(--safe-bottom));
     }
 
-    /* ---------- Top App Bar ---------- */
-    .topbar {
-      position: sticky;
-      top: 0;
-      z-index: 40;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 12px 14px;
-      background: rgba(11, 15, 23, 0.92);
-      backdrop-filter: blur(12px);
-      border-bottom: 1px solid var(--border);
-    }
-
     .icon-btn {
-      width: 42px;
-      height: 42px;
-      border-radius: 11px;
-      border: 1px solid var(--border);
-      background: var(--card-2);
-      color: var(--text);
-      font-size: 1.25rem;
+      width: 38px;
+      height: 38px;
+      border-radius: 9px;
+      border: 1px solid rgba(248, 250, 252, 0.2);
+      background: rgba(255, 255, 255, 0.08);
+      color: #f8fafc;
+      font-size: 1.2rem;
       font-weight: 700;
       display: inline-flex;
       align-items: center;
@@ -67,184 +54,21 @@
       cursor: pointer;
       flex-shrink: 0;
     }
-
     .icon-btn:active { transform: scale(0.95); }
-
-    .topbar-center {
-      flex: 1;
-      min-width: 0;
-      text-align: center;
-    }
-
-    .topbar-title {
-      font-size: 1rem;
-      font-weight: 800;
-      letter-spacing: 0.02em;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .topbar-sub {
-      font-size: 0.72rem;
-      color: var(--accent);
-      font-weight: 600;
-    }
-
-    /* ---------- Left Slide-Out Drawer ---------- */
-    .backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.65);
-      z-index: 60;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.2s ease;
-    }
-    .backdrop.open { opacity: 1; pointer-events: auto; }
-
-    .drawer {
-      position: fixed;
-      top: 0;
-      left: 0;
-      bottom: 0;
-      width: min(300px, 84vw);
-      background: var(--card);
-      border-right: 1px solid var(--border);
-      z-index: 70;
-      transform: translateX(-105%);
-      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
-      display: flex;
-      flex-direction: column;
-      padding: 18px 16px calc(20px + var(--safe-bottom));
-      overflow-y: auto;
-    }
-    .drawer.open { transform: translateX(0); }
-
-    .drawer-brand {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      padding-bottom: 14px;
-      border-bottom: 1px solid var(--border);
-      margin-bottom: 14px;
-    }
-
-    /* Shared Dynamic TAGS Badge + Weathered Role Stamp */
-    .tags-badge {
-      position: relative;
-      display: inline-block;
-      width: 146px;
-      container-type: inline-size;
-      user-select: none;
-      margin-bottom: 8px;
-    }
-    .tags-badge img {
-      display: block;
-      width: 100%;
-      height: auto;
-      filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.55));
-    }
-    .tags-version {
-      position: absolute;
-      top: 91.2%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      font-family: "Segoe UI", system-ui, sans-serif;
-      font-weight: 800;
-      font-size: 5.2cqw;
-      letter-spacing: 0.03em;
-      color: #ffffff;
-      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95);
-      white-space: nowrap;
-    }
-    .tags-stamp {
-      position: absolute;
-      top: 50.5%;
-      left: 50%;
-      transform: translate(-50%, -50%) rotate(-15deg) scaleY(1.16);
-      padding: 1.5cqw 3.2cqw 1cqw;
-      border: 1.8cqw solid currentColor;
-      border-radius: 2.2cqw;
-      background: transparent;
-      font-family: "Black Ops One", Impact, "Arial Black", sans-serif;
-      font-weight: 400;
-      font-size: 14.2cqw;
-      line-height: 0.95;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-      opacity: 0.92;
-      white-space: nowrap;
-      pointer-events: none;
-      filter: url(#stamp-grunge);
-    }
-    .stamp-member  { display: none; }
-    .stamp-steward { color: #d91414; }
-    .stamp-ba      { color: #f59e0b; font-size: 8.6cqw; }
-    .stamp-admin   { color: #38bdf8; font-size: 15cqw; }
-
-    .drawer-user {
-      text-align: center;
-      font-size: 0.85rem;
-      line-height: 1.35;
-    }
-    .drawer-user strong { display: block; font-size: 0.95rem; }
-    .drawer-user span { color: var(--muted); font-size: 0.78rem; }
-
-    .nav-section-label {
-      font-size: 0.7rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--muted);
-      margin: 12px 6px 6px;
-    }
-
-    .nav-link {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      width: 100%;
-      padding: 11px 12px;
-      border-radius: 10px;
-      border: 1px solid transparent;
-      background: transparent;
-      color: var(--text);
-      text-decoration: none;
-      font-size: 0.92rem;
-      font-weight: 600;
-      cursor: pointer;
-      text-align: left;
-      margin-bottom: 4px;
-    }
-    .nav-link:hover, .nav-link:active {
-      background: var(--card-2);
-      border-color: var(--border);
-    }
-    .nav-link.active {
-      background: rgba(56, 189, 248, 0.14);
-      border-color: rgba(56, 189, 248, 0.35);
-      color: var(--accent);
-    }
-
-    .drawer-footer {
-      margin-top: auto;
-      padding-top: 12px;
-      border-top: 1px solid var(--border);
-    }
 
     /* ---------- Right Three-Dot View Popover ---------- */
     .view-menu {
       position: fixed;
-      top: 60px;
+      top: 62px;
       right: 12px;
-      width: 260px;
+      width: 265px;
       background: var(--card);
+      color: var(--text);
       border: 1px solid var(--border);
       border-radius: 14px;
       padding: 12px;
-      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.6);
-      z-index: 65;
+      box-shadow: var(--shadow-card);
+      z-index: 950;
       display: none;
     }
     .view-menu.open { display: block; }
@@ -294,6 +118,7 @@
       border-radius: 12px;
       padding: 4px;
       margin-bottom: 14px;
+      box-shadow: var(--shadow-card);
     }
     .seg-btn {
       border: 1px solid transparent;
@@ -306,7 +131,7 @@
       cursor: pointer;
     }
     .seg-btn.active {
-      background: var(--card-2);
+      background: var(--surface);
       color: var(--text);
       border-color: var(--border);
     }
@@ -324,6 +149,7 @@
       border-radius: 12px;
       padding: 10px 12px;
       cursor: pointer;
+      box-shadow: var(--shadow-card);
     }
     .anchor-card:active { border-color: var(--accent); }
     .anchor-label {
@@ -357,6 +183,7 @@
       border-radius: 16px;
       padding: 14px;
       margin-bottom: 14px;
+      box-shadow: var(--shadow-card);
     }
 
     .cal-nav {
@@ -378,7 +205,7 @@
       padding: 0 10px;
       border-radius: 9px;
       border: 1px solid var(--border);
-      background: var(--card-2);
+      background: var(--surface);
       color: var(--text);
       font-size: 0.85rem;
       font-weight: 700;
@@ -408,7 +235,7 @@
       min-height: 48px;
       border-radius: 10px;
       border: 1px solid transparent;
-      background: rgba(25, 34, 50, 0.45);
+      background: rgba(148, 163, 184, 0.1);
       color: var(--text);
       display: flex;
       flex-direction: column;
@@ -419,23 +246,23 @@
       font-size: 0.84rem;
       font-weight: 600;
     }
-    .day-cell.other-month { opacity: 0.28; }
+    .day-cell.other-month { opacity: 0.32; }
     .day-cell.is-today {
       border-color: var(--accent);
-      background: rgba(56, 189, 248, 0.14);
+      background: rgba(56, 189, 248, 0.16);
     }
     .day-cell.is-selected {
-      border-color: #ffffff;
-      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.4);
-      background: var(--card-2);
+      border-color: var(--text);
+      box-shadow: 0 0 0 1px var(--border-strong);
+      background: var(--surface);
     }
     .day-cell.in-blackout {
       background: repeating-linear-gradient(
         -45deg,
-        rgba(245, 158, 11, 0.14),
-        rgba(245, 158, 11, 0.14) 5px,
-        rgba(25, 34, 50, 0.45) 5px,
-        rgba(25, 34, 50, 0.45) 10px
+        rgba(245, 158, 11, 0.16),
+        rgba(245, 158, 11, 0.16) 5px,
+        rgba(148, 163, 184, 0.08) 5px,
+        rgba(148, 163, 184, 0.08) 10px
       );
     }
     .day-cell.is-no-work {
@@ -500,6 +327,7 @@
       cursor: pointer;
       padding: 4px 6px;
     }
+    html[data-theme="light"] .link-btn { color: #0284c7; }
 
     .event-card {
       position: relative;
@@ -510,6 +338,7 @@
       border-radius: 14px;
       padding: 13px 14px;
       margin-bottom: 10px;
+      box-shadow: var(--shadow-card);
     }
     .event-card.type-paid_holiday    { border-left-color: var(--ok); }
     .event-card.type-no_work         { border-left-color: var(--err); background: linear-gradient(135deg, rgba(239, 68, 68, 0.12), var(--card) 60%); }
@@ -566,6 +395,13 @@
     .pill-union    { background: rgba(168, 85, 247, 0.16); color: #e9d5ff; border-color: rgba(168, 85, 247, 0.4); }
     .pill-steward  { background: rgba(234, 179, 8, 0.16); color: #fef08a; border-color: rgba(234, 179, 8, 0.4); }
 
+    html[data-theme="light"] .pill-holiday  { color: #15803d; }
+    html[data-theme="light"] .pill-nowork   { color: #b91c1c; }
+    html[data-theme="light"] .pill-blackout { color: #b45309; }
+    html[data-theme="light"] .pill-hearing  { color: #0369a1; }
+    html[data-theme="light"] .pill-union    { color: #6b21a8; }
+    html[data-theme="light"] .pill-steward  { color: #854d0e; }
+
     .event-date-txt {
       font-size: 0.78rem;
       color: var(--muted);
@@ -593,9 +429,9 @@
     .event-rule {
       font-size: 0.82rem;
       line-height: 1.45;
-      color: #cbd5e1;
-      background: rgba(11, 15, 23, 0.5);
-      border: 1px solid rgba(38, 50, 72, 0.7);
+      color: var(--text-secondary);
+      background: var(--surface);
+      border: 1px solid var(--border);
       border-radius: 8px;
       padding: 8px 10px;
       margin-top: 6px;
@@ -611,7 +447,7 @@
       padding: 7px 11px;
       border-radius: 8px;
       border: 1px solid var(--border);
-      background: var(--card-2);
+      background: var(--surface);
       color: var(--text);
       font-size: 0.78rem;
       font-weight: 700;
@@ -622,15 +458,16 @@
       border-color: rgba(56, 189, 248, 0.4);
       color: var(--accent);
     }
+    html[data-theme="light"] .chip-btn.primary { color: #0369a1; }
     .chip-btn.danger {
       background: rgba(239, 68, 68, 0.14);
       border-color: rgba(239, 68, 68, 0.4);
-      color: #fca5a5;
+      color: #ef4444;
     }
     .chip-btn.ok {
       background: rgba(34, 197, 94, 0.14);
       border-color: rgba(34, 197, 94, 0.4);
-      color: #86efac;
+      color: #16a34a;
     }
 
     /* ---------- Article 6 Pocket Rules Tab ---------- */
@@ -640,16 +477,18 @@
       border-radius: 14px;
       padding: 15px;
       margin-bottom: 12px;
+      box-shadow: var(--shadow-card);
     }
     .rule-card h3 {
       margin: 0 0 8px;
       font-size: 0.96rem;
       color: var(--accent);
     }
+    html[data-theme="light"] .rule-card h3 { color: #0369a1; }
     .rule-card p, .rule-card li {
       font-size: 0.86rem;
       line-height: 1.5;
-      color: #cbd5e1;
+      color: var(--text-secondary);
     }
     .rule-card ul { margin: 6px 0 0; padding-left: 18px; }
     .rule-card li { margin-bottom: 5px; }
@@ -697,7 +536,7 @@
       position: fixed;
       inset: 0;
       background: rgba(0, 0, 0, 0.72);
-      z-index: 80;
+      z-index: 2100;
       display: none;
       align-items: flex-end;
       justify-content: center;
@@ -711,6 +550,7 @@
       max-height: 90vh;
       overflow-y: auto;
       background: var(--card);
+      color: var(--text);
       border: 1px solid var(--border);
       border-radius: 18px;
       padding: 18px;
@@ -723,6 +563,16 @@
       margin-bottom: 14px;
     }
     .modal-head h3 { margin: 0; font-size: 1.02rem; }
+    .modal-close-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 1rem;
+      cursor: pointer;
+    }
 
     .field { margin-bottom: 12px; }
     .field label {
@@ -737,7 +587,7 @@
       padding: 11px 12px;
       border-radius: 10px;
       border: 1px solid var(--border);
-      background: var(--bg);
+      background: var(--bg-input);
       color: var(--text);
       font-size: 0.95rem;
       font-family: inherit;
@@ -759,7 +609,7 @@
       cursor: pointer;
     }
     .btn-primary { background: var(--accent); color: var(--accent-ink); }
-    .btn-secondary { background: var(--card-2); color: var(--text); border: 1px solid var(--border); }
+    .btn-secondary { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
 
     .empty-state {
       text-align: center;
@@ -783,7 +633,7 @@
       border-radius: 999px;
       font-size: 0.84rem;
       font-weight: 700;
-      z-index: 95;
+      z-index: 2200;
       opacity: 0;
       pointer-events: none;
       transition: all 0.2s ease;
@@ -812,45 +662,6 @@
     </defs>
   </svg>
 
-  <!-- Top App Bar: Left Drawer (Nav/Files) | Right 3-Dot (View Filters) -->
-  <header class="topbar">
-    <button type="button" class="icon-btn" id="openDrawerBtn" aria-label="Open Navigation Menu">☰</button>
-    <div class="topbar-center">
-      <div class="topbar-title">Schedule &amp; Holidays</div>
-      <div class="topbar-sub" id="topbarSub">Local 710 • Article 6</div>
-    </div>
-    <button type="button" class="icon-btn" id="openViewMenuBtn" aria-label="View Options">⋮</button>
-  </header>
-
-  <!-- Left Navigation & Files Drawer -->
-  <div class="backdrop" id="drawerBackdrop"></div>
-  <aside class="drawer" id="navDrawer" aria-label="App Navigation">
-    <div class="drawer-brand">
-      <div class="tags-badge">
-        <img src="assets/tags-logo-blank.png" alt="TAGS v4.0" />
-        <span class="tags-version" id="drawerVersion">v4.0</span>
-        <span class="tags-stamp stamp-member" id="drawerStamp">MEMBER</span>
-      </div>
-      <div class="drawer-user" id="drawerUser">
-        <strong>Guest Member</strong>
-        <span>Sign in for full access</span>
-      </div>
-    </div>
-
-    <div class="nav-section-label">Workspace</div>
-    <a class="nav-link" href="index.html">🏠 Home &amp; Sign-In</a>
-    <a class="nav-link" href="docket.html">📋 Grievance Docket</a>
-    <a class="nav-link active" href="calendar.html">📅 Calendar &amp; Art. 6 Holidays</a>
-
-    <div class="nav-section-label">Calendar Tools</div>
-    <button type="button" class="nav-link" id="exportAllIcsBtn">📥 Export Upcoming (.ics)</button>
-    <button type="button" class="nav-link hidden" id="drawerAddBtn">➕ Add Event / Local Hearing</button>
-
-    <div class="drawer-footer">
-      <button type="button" class="nav-link" id="drawerAuthBtn" style="color: #fca5a5;">🚪 Sign Out</button>
-    </div>
-  </aside>
-
   <!-- Right Three-Dot View & Layer Menu -->
   <div class="view-menu" id="viewMenu" role="menu">
     <div class="view-menu-title">Visible Layers</div>
@@ -878,7 +689,8 @@
       <span>Show Past Dates (Agenda)</span>
       <input type="checkbox" id="fltPast" />
     </label>
-    <div style="margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border);">
+    <div style="margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 6px;">
+      <button type="button" class="btn-full btn-secondary" id="exportAllIcsBtn" style="padding: 9px; font-size: 0.84rem;">📥 Export Upcoming (.ics)</button>
       <button type="button" class="btn-full btn-secondary" id="refreshBtn" style="padding: 9px; font-size: 0.84rem;">↻ Sync with Database</button>
     </div>
   </div>
@@ -1013,7 +825,7 @@
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
       <div class="modal-head">
         <h3 id="modalTitle">Add Schedule Item</h3>
-        <button type="button" class="icon-btn" id="closeModalBtn" style="width: 34px; height: 34px; font-size: 1rem;">✕</button>
+        <button type="button" class="modal-close-btn" id="closeModalBtn">✕</button>
       </div>
 
       <form id="eventForm">
@@ -1079,13 +891,32 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
-    const TAGS_VERSION = "v4.0";
     const SUPABASE_URL = "https://yojbwzyrbcsbguouqucj.supabase.co";
     const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_n93F_k_ZUJmpdAUPVqXhQg_e1ELH2We";
     const DEFAULT_BUILDING_ID = "11111111-1111-4111-8111-111111111710";
-    const SESSION_KEY = "tags_v4_member";
 
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
+    // ---------- Mount Shared TAGS Shell ----------
+    const shell = TAGS_SHELL.mountShell({
+      title: "Schedule & Holidays",
+      activePage: "calendar"
+    });
+    const currentMember = shell?.session || null;
+    const isElevated = Boolean(shell?.roleMeta?.isStaff);
+
+    // Inject right-side 3-dot View Layers button into shared topbar
+    const topbarRight = document.getElementById("tagsTopbarRight");
+    if (topbarRight) {
+      topbarRight.innerHTML = `<button type="button" class="icon-btn" id="openViewMenuBtn" aria-label="View Options">⋮</button>`;
+    }
+
+    if (isElevated) {
+      document.getElementById("fabAddBtn").classList.remove("hidden");
+      document.getElementById("fltStewardWrap").classList.remove("hidden");
+      document.getElementById("legendSteward").classList.remove("hidden");
+      document.getElementById("addOnSelectedDayBtn").classList.remove("hidden");
+    }
 
     // ---------- Date Utilities (Timezone-Safe Local Dates) ----------
     function pad2(n) { return String(n).padStart(2, "0"); }
@@ -1114,60 +945,6 @@
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;")
         .replace(/'/g, "&#39;");
-    }
-
-    // ---------- Session & Role Setup ----------
-    let currentMember = null;
-    try {
-      const raw = localStorage.getItem(SESSION_KEY);
-      if (raw) currentMember = JSON.parse(raw);
-    } catch (_) {}
-
-    const roleRaw = (currentMember?.role || "member").toLowerCase();
-    const isElevated = ["steward", "building_admin", "chief_steward", "ba", "business_agent", "admin", "developer", "system_developer"].includes(roleRaw);
-
-    function applyBadgeRole(role) {
-      const stampEl = document.getElementById("drawerStamp");
-      document.getElementById("drawerVersion").textContent = TAGS_VERSION;
-      stampEl.className = "tags-stamp";
-      if (["admin", "developer", "system_developer"].includes(role)) {
-        stampEl.textContent = "ADMIN";
-        stampEl.classList.add("stamp-admin");
-      } else if (["ba", "business_agent"].includes(role)) {
-        stampEl.textContent = "BUSINESS AGENT";
-        stampEl.classList.add("stamp-ba");
-      } else if (["steward", "building_admin", "chief_steward"].includes(role)) {
-        stampEl.textContent = "STEWARD";
-        stampEl.classList.add("stamp-steward");
-      } else {
-        stampEl.textContent = "MEMBER";
-        stampEl.classList.add("stamp-member");
-      }
-    }
-
-    applyBadgeRole(roleRaw);
-
-    const drawerUserEl = document.getElementById("drawerUser");
-    const drawerAuthBtn = document.getElementById("drawerAuthBtn");
-    if (currentMember) {
-      drawerUserEl.innerHTML = `
-        <strong>${escapeHtml(currentMember.first_name)} ${escapeHtml(currentMember.last_name)}</strong>
-        <span>${escapeHtml(currentMember.steward_label || currentMember.role)} • #${escapeHtml(currentMember.employee_id)}</span>
-      `;
-      document.getElementById("topbarSub").textContent =
-        `Local 710 • ${currentMember.work_group || "FTW"}`;
-      drawerAuthBtn.textContent = "🚪 Sign Out";
-    } else {
-      drawerAuthBtn.textContent = "🔑 Sign In";
-      drawerAuthBtn.style.color = "var(--accent)";
-    }
-
-    if (isElevated) {
-      document.getElementById("fabAddBtn").classList.remove("hidden");
-      document.getElementById("drawerAddBtn").classList.remove("hidden");
-      document.getElementById("fltStewardWrap").classList.remove("hidden");
-      document.getElementById("legendSteward").classList.remove("hidden");
-      document.getElementById("addOnSelectedDayBtn").classList.remove("hidden");
     }
 
     // ---------- App State ----------
@@ -1207,25 +984,9 @@
       toastTimer = setTimeout(() => el.classList.remove("show"), 2800);
     }
 
-    // ---------- Drawer & View Menu Controls ----------
-    const navDrawer = document.getElementById("navDrawer");
-    const drawerBackdrop = document.getElementById("drawerBackdrop");
+    // ---------- View Menu Controls ----------
     const viewMenu = document.getElementById("viewMenu");
-
-    function closeDrawer() {
-      navDrawer.classList.remove("open");
-      drawerBackdrop.classList.remove("open");
-    }
-    function openDrawer() {
-      viewMenu.classList.remove("open");
-      navDrawer.classList.add("open");
-      drawerBackdrop.classList.add("open");
-    }
-
-    document.getElementById("openDrawerBtn").addEventListener("click", openDrawer);
-    drawerBackdrop.addEventListener("click", closeDrawer);
-
-    document.getElementById("openViewMenuBtn").addEventListener("click", (e) => {
+    document.getElementById("openViewMenuBtn")?.addEventListener("click", (e) => {
       e.stopPropagation();
       viewMenu.classList.toggle("open");
     });
@@ -1233,11 +994,6 @@
       if (!viewMenu.contains(e.target) && e.target.id !== "openViewMenuBtn") {
         viewMenu.classList.remove("open");
       }
-    });
-
-    drawerAuthBtn.addEventListener("click", () => {
-      if (currentMember) localStorage.removeItem(SESSION_KEY);
-      window.location.href = "index.html";
     });
 
     // ---------- Tab Switching ----------
@@ -1290,9 +1046,7 @@
 
       if (evRes.data && Array.isArray(evRes.data)) {
         evRes.data.forEach((row) => {
-          // Keep global/local rows + rows for this building
           if (row.building_id && row.building_id !== buildingId) return;
-          // Enforce role visibility
           if (row.visibility === "steward_only" && !isElevated) return;
 
           combined.push({
@@ -1525,14 +1279,10 @@
       card.querySelector(".btn-ics").addEventListener("click", () => downloadIcs([item], `TAGS-${item.startDate}.ics`));
 
       const cancelBtn = card.querySelector(".btn-toggle-cancel");
-      if (cancelBtn) {
-        cancelBtn.addEventListener("click", () => toggleHearingCanceled(item));
-      }
+      if (cancelBtn) cancelBtn.addEventListener("click", () => toggleHearingCanceled(item));
 
       const delBtn = card.querySelector(".btn-delete");
-      if (delBtn) {
-        delBtn.addEventListener("click", () => deleteScheduleItem(item));
-      }
+      if (delBtn) delBtn.addEventListener("click", () => deleteScheduleItem(item));
 
       return card;
     }
@@ -1549,7 +1299,6 @@
       if (dayItems.length) {
         dayItems.forEach((item) => list.appendChild(buildEventCard(item)));
       } else {
-        // Also show what's coming up later in this month so the screen is immediately useful
         const monthPrefix = `${viewYear}-${pad2(viewMonth + 1)}`;
         const monthItems = visibleItems.filter(
           (i) => i.startDate.startsWith(monthPrefix) || (i.endDate && i.endDate.startsWith(monthPrefix))
@@ -1678,7 +1427,7 @@
     }
 
     document.getElementById("exportAllIcsBtn").addEventListener("click", () => {
-      closeDrawer();
+      viewMenu.classList.remove("open");
       exportAllUpcoming();
     });
     document.getElementById("agendaExportBtn").addEventListener("click", exportAllUpcoming);
@@ -1699,7 +1448,7 @@
     evCategory.addEventListener("change", syncModalFields);
 
     function openAddModal(prefillDate, defaultCat = "local_hearing") {
-      closeDrawer();
+      viewMenu.classList.remove("open");
       document.getElementById("eventForm").reset();
       evCategory.value = defaultCat;
       document.getElementById("evDate").value = prefillDate || selectedYMD || todayYMD;
@@ -1709,7 +1458,6 @@
     function closeAddModal() { modalWrap.classList.remove("open"); }
 
     document.getElementById("fabAddBtn").addEventListener("click", () => openAddModal(selectedYMD));
-    document.getElementById("drawerAddBtn").addEventListener("click", () => openAddModal(selectedYMD));
     document.getElementById("addOnSelectedDayBtn").addEventListener("click", () => openAddModal(selectedYMD));
     document.getElementById("closeModalBtn").addEventListener("click", closeAddModal);
     modalWrap.addEventListener("click", (e) => { if (e.target === modalWrap) closeAddModal(); });
@@ -1740,7 +1488,6 @@
 
           const { error } = await sb.from("local_hearings").insert(payload);
           if (error) {
-            // Fallback: save into calendar_events as local_hearing if local_hearings has custom required columns
             const { error: fbErr } = await sb.from("calendar_events").insert({
               building_id: buildingId,
               event_type: "local_hearing",
