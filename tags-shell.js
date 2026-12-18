@@ -173,7 +173,24 @@
 
     const isLight = document.documentElement.getAttribute("data-theme") === "light";
 
-    const shellHtml = `
+        if (!document.getElementById("stamp-grunge")) {
+      document.body.insertAdjacentHTML(
+        "afterbegin",
+        `<svg width="0" height="0" style="position:absolute;pointer-events:none;" aria-hidden="true">
+          <defs>
+            <filter id="stamp-grunge" x="-15%" y="-15%" width="130%" height="130%">
+              <feTurbulence type="fractalNoise" baseFrequency="0.14" numOctaves="3" seed="7" result="noise" />
+              <feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 10 -6.8" in="noise" result="specks" />
+              <feComposite in="SourceGraphic" in2="specks" operator="out" result="distressed" />
+              <feDropShadow dx="0" dy="1.5" stdDeviation="1.4" flood-color="#000000" flood-opacity="0.75" />
+            </filter>
+          </defs>
+        </svg>`
+      );
+    }
+
+     
+     const shellHtml = `
       <header class="tags-topbar">
         <div class="tags-topbar-left">
           <button type="button" id="tagsMenuBtn" class="tags-menu-btn" aria-label="Open menu">☰</button>
