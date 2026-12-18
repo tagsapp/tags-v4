@@ -1344,6 +1344,11 @@
 
         <div id="batchQueueList" class="batch-queue-list hidden"></div>
 
+        <label style="display: flex; align-items: center; gap: 8px; margin-top: 10px; padding: 8px 10px; border-radius: 8px; background: var(--bg-input); border: 1px solid var(--border); font-size: 12px; font-weight: 700; cursor: pointer;">
+          <input type="checkbox" id="scanAlreadySentHall" style="width: 16px; height: 16px; accent-color: var(--accent);" />
+          <span>Already Sent to Hall (skip auto-email for this batch)</span>
+        </label>
+
         <div class="scanner-footer-row">
           <div class="input-wrapper">
             <span class="input-label">Steward of Record</span>
@@ -1483,6 +1488,13 @@
             <option value="D_Gerardot">D_Gerardot (Derek Gerardot)</option>
             <option value="R_Hicks">R_Hicks (Ronald Hicks)</option>
           </select>
+        </div>
+
+        <div class="input-wrapper" style="grid-column: span 2;">
+          <label style="display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 700; cursor: pointer; padding: 6px 2px;">
+            <input type="checkbox" id="edit-gr-hall-sent" style="width: 16px; height: 16px; accent-color: var(--accent);" />
+            <span>Already Sent to Hall <span id="edit-gr-hall-sent-ts" style="font-weight: 600; color: var(--text-muted); font-size: 11px;"></span></span>
+          </label>
         </div>
       </div>
 
@@ -2305,6 +2317,25 @@
         });
       }
       return docs;
+    }
+
+    async function cleanupGrievanceStorage(item) {
+      if (!item) return;
+      const paths = [];
+      if (item.pdf_storage_path) {
+        paths.push(item.pdf_storage_path.replace(/^\/+/, ""));
+      }
+      if (Array.isArray(item.related_docs)) {
+        item.related_docs.forEach((d) => {
+          if (d && d.path) paths.push(String(d.path).replace(/^\/+/, ""));
+        });
+      }
+      if (!paths.length) return;
+      try {
+        await sb.storage.from("grievance-pdfs").remove(paths);
+      } catch (err) {
+        console.warn("Storage cleanup warning:", err);
+      }
     }
 
     /* LOAD ROSTER, SUPERVISORS, DROPDOWNS, HEARINGS & GRIEVANCES */
@@ -3162,6 +3193,13 @@
                         <input type="text" class="rv-summary" value="${escapeHtml(item.short_summary || "")}" placeholder="Brief factual headline..." />
                       </div>
 
+                      <div class="input-wrapper" style="grid-column: span 2;">
+                        <label style="display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; cursor: pointer; padding: 4px 2px;">
+                          <input type="checkbox" class="rv-hall-sent" ${item.hall_sent_at ? "checked" : ""} style="width: 16px; height: 16px; accent-color: var(--accent);" />
+                          <span>Already Sent to Hall (skip auto-email)</span>
+                        </label>
+                      </div>
+
                       <div class="input-wrapper">
                         <span class="input-label">&nbsp;</span>
                         <button type="button" class="btn-action btn-danger-soft" style="width: 100%;" onclick="deleteGrievanceCard('${escapeHtml(tid)}', this)">Delete</button>
@@ -3332,7 +3370,7 @@
                       placeholder="Settlement terms or hold note..."
                       maxlength="200"
                     />
-                    <div style="display: flex; gap: 12px; margin-top: 6px; font-size: 11px; font-weight: 700; color: var(--text-muted);">
+                    <div style="display: flex; flex-wrap: wrap; gap: 12px; margin-top: 6px; font-size: 11px; font-weight: 700; color: var(--text-muted);">
                       <label style="display: flex; align-items: center; gap: 4px; cursor: pointer;">
                         <input type="checkbox" class="chk-bofpi" ${item.bofpitic ? "checked" : ""} ${isSettled ? "disabled" : ""} style="width: 14px; height: 14px; accent-color: var(--accent);" />
                         B.O.F.P.I.T.I.C.
@@ -3340,6 +3378,10 @@
                       <label style="display: flex; align-items: center; gap: 4px; cursor: pointer;">
                         <input type="checkbox" class="chk-nps" ${item.nps ? "checked" : ""} ${isSettled ? "disabled" : ""} style="width: 14px; height: 14px; accent-color: var(--accent);" />
                         N.P.S.
+                      </label>
+                      <label style="display: flex; align-items: center; gap: 4px; cursor: pointer;" title="${item.hall_sent_at ? `Sent ${formatToUsDate(item.hall_sent_at)}` : "Check if manually emailed to Hall"}">
+                        <input type="checkbox" class="chk-hall-sent" ${item.hall_sent_at ? "checked" : ""} onchange="toggleHallSentFlag('${escapeHtml(tid)}', this)" style="width: 14px; height: 14px; accent-color: var(--accent-green);" />
+                        ${item.hall_sent_at ? `Sent to Hall (${formatShortMMDDYY(item.hall_sent_at)})` : "Sent to Hall"}
                       </label>
                     </div>
                   </div>
@@ -3456,6 +3498,7 @@
       const amtClaimed = Number(card.querySelector(".rv-amt").value) || 0;
       const stewardCode = card.querySelector(".rv-steward").value;
       const shortSummary = card.querySelector(".rv-summary")?.value.trim() || null;
+      const hallSentChecked = Boolean(card.querySelector(".rv-hall-sent")?.checked);
 
       if (!empId) {
         alert("Enter a valid Employee ID before verifying.");
@@ -3509,6 +3552,7 @@
             short_summary: shortSummary,
             amount_claimed: amtClaimed,
             steward_of_record: stewardCode,
+            hall_sent_at: hallSentChecked ? (originalItem?.hall_sent_at || new Date().toISOString()) : null,
             needs_review: false,
             steward_verified: true,
             audit_reasons: [],
@@ -3595,20 +3639,23 @@
 
     async function deleteGrievanceCard(tid, btnElem) {
       if (!confirm("Permanently delete this grievance record? This cannot be undone.")) return;
+      const targetItem = allGrievances.find((g) => g.tracking_id === tid);
       btnElem.disabled = true;
 
       const res = await fetch(
         `${SUPABASE_URL}/rest/v1/grievances?building_id=eq.${BUILDING_ID}&tracking_id=eq.${encodeURIComponent(tid)}`,
-        { method: "DELETE", headers: restHeaders("return=minimal") }
+        { method: "DELETE", headers: restHeaders("return=representation") }
       );
 
-      if (res.ok) {
+      const deletedRows = res.ok ? await res.json().catch(() => []) : [];
+      if (res.ok && Array.isArray(deletedRows) && deletedRows.length > 0) {
+        await cleanupGrievanceStorage(targetItem);
         allGrievances = allGrievances.filter((g) => g.tracking_id !== tid);
         recentlyAddedIds.delete(tid);
         if (expandedCardId === tid) expandedCardId = null;
         applyFilters();
       } else {
-        alert("Delete failed.");
+        alert("Delete failed or was blocked by database permissions.");
         btnElem.disabled = false;
       }
     }
@@ -3791,6 +3838,36 @@
       }
     }
 
+    async function toggleHallSentFlag(tid, chkElem) {
+      const item = allGrievances.find((g) => g.tracking_id === tid);
+      if (!item) return;
+
+      const nextVal = chkElem.checked ? (item.hall_sent_at || new Date().toISOString()) : null;
+      chkElem.disabled = true;
+
+      const res = await fetch(
+        `${SUPABASE_URL}/rest/v1/grievances?building_id=eq.${BUILDING_ID}&tracking_id=eq.${encodeURIComponent(tid)}`,
+        {
+          method: "PATCH",
+          headers: restHeaders(),
+          body: JSON.stringify({ hall_sent_at: nextVal }),
+        }
+      );
+
+      chkElem.disabled = false;
+      if (res.ok) {
+        const rows = await res.json();
+        if (rows[0]) {
+          const idx = allGrievances.findIndex((g) => g.tracking_id === tid);
+          if (idx >= 0) allGrievances[idx] = rows[0];
+        }
+        renderCards();
+      } else {
+        chkElem.checked = !chkElem.checked;
+        alert(`Failed to update Sent to Hall status (${res.status})`);
+      }
+    }
+
     async function saveQuickPrivateNote(tid, btnElem) {
       const card = document.getElementById(`card-${tid}`);
       const item = allGrievances.find((g) => g.tracking_id === tid);
@@ -3862,6 +3939,11 @@
         supSel.value = "";
       }
 
+      document.getElementById("edit-gr-hall-sent").checked = Boolean(item.hall_sent_at);
+      document.getElementById("edit-gr-hall-sent-ts").textContent = item.hall_sent_at
+        ? `(Stamped ${formatToUsDate(item.hall_sent_at)})`
+        : "(Will skip auto-email)";
+
       document.getElementById("edit-modal-overlay").style.display = "flex";
     }
 
@@ -3914,6 +3996,8 @@
       const supObj = activeSupervisors.find((s) => s.supervisor_id === supId);
       const rosterMember = masterRoster.find((m) => (m.employee_id || "").trim() === empId);
       const shortSummary = document.getElementById("edit-gr-summary").value.trim() || null;
+      const existingItem = allGrievances.find((g) => g.tracking_id === tid);
+      const hallSentChecked = document.getElementById("edit-gr-hall-sent").checked;
 
       const btn = document.getElementById("btn-save-gr");
       btn.disabled = true;
@@ -3940,6 +4024,7 @@
             article_number: document.getElementById("edit-gr-article").value.trim() || null,
             short_summary: shortSummary,
             steward_of_record: document.getElementById("edit-gr-steward").value,
+            hall_sent_at: hallSentChecked ? (existingItem?.hall_sent_at || new Date().toISOString()) : null,
           }),
         }
       );
@@ -3968,19 +4053,22 @@
     async function deleteGrievanceFromModal() {
       const tid = document.getElementById("edit-tracking-id").value;
       if (!confirm("Permanently delete this grievance record?")) return;
+      const targetItem = allGrievances.find((g) => g.tracking_id === tid);
 
       const res = await fetch(
         `${SUPABASE_URL}/rest/v1/grievances?building_id=eq.${BUILDING_ID}&tracking_id=eq.${encodeURIComponent(tid)}`,
-        { method: "DELETE", headers: restHeaders("return=minimal") }
+        { method: "DELETE", headers: restHeaders("return=representation") }
       );
 
-      if (res.ok) {
+      const deletedRows = res.ok ? await res.json().catch(() => []) : [];
+      if (res.ok && Array.isArray(deletedRows) && deletedRows.length > 0) {
+        await cleanupGrievanceStorage(targetItem);
         allGrievances = allGrievances.filter((g) => g.tracking_id !== tid);
         recentlyAddedIds.delete(tid);
         closeEditModal();
         applyFilters();
       } else {
-        alert("Delete failed.");
+        alert("Delete failed or was blocked by database permissions.");
       }
     }
 
@@ -4181,6 +4269,7 @@
       const btn = document.getElementById("scanSubmit");
       const itemsToProcess = [...pendingBatchItems];
       const stewardCode = document.getElementById("stewardCode").value;
+      const alreadySentHall = Boolean(document.getElementById("scanAlreadySentHall")?.checked);
 
       btn.disabled = true;
       banner.className = "scan-banner";
@@ -4221,8 +4310,19 @@
             }
 
             loggedCount += 1;
-            if (data.grievance?.tracking_id) {
-              newIds.push(data.grievance.tracking_id);
+            const newTid = data.grievance?.tracking_id;
+            if (newTid) {
+              newIds.push(newTid);
+              if (alreadySentHall) {
+                await fetch(
+                  `${SUPABASE_URL}/rest/v1/grievances?building_id=eq.${BUILDING_ID}&tracking_id=eq.${encodeURIComponent(newTid)}`,
+                  {
+                    method: "PATCH",
+                    headers: restHeaders("return=minimal"),
+                    body: JSON.stringify({ hall_sent_at: new Date().toISOString() }),
+                  }
+                ).catch(() => {});
+              }
             }
             if (data.grievance?.needs_review) flaggedCount += 1;
           } catch (fileErr) {
@@ -4232,6 +4332,8 @@
 
         pendingBatchItems = [];
         renderBatchQueue();
+        const sentChk = document.getElementById("scanAlreadySentHall");
+        if (sentChk) sentChk.checked = false;
 
         if (newIds.length > 0) {
           recentlyAddedIds = new Set(newIds);
@@ -4243,6 +4345,7 @@
 
         const summaryMsg =
           `Upload successful — ${loggedCount} of ${itemsToProcess.length} logged` +
+          (alreadySentHall && loggedCount > 0 ? " (marked Already Sent to Hall)" : "") +
           (flaggedCount ? ` (${flaggedCount} sent to Needs Review)` : "") +
           (errors.length ? ` • ${errors.length} failed: ${errors.join(" | ")}` : ".");
 
@@ -4657,6 +4760,6 @@
 
     refreshAllData();
   </script>
-    <script src="print-builder.js"></script>
+  <script src="print-builder.js"></script>
 </body>
 </html>
