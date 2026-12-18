@@ -1,5 +1,5 @@
 /* ==========================================================================
-   TAGS v4.0 — Standalone Live Print Preview & Drag-Resize Column Engine
+   TAGS v4.0 — Standalone Live Print Preview & Column Layout Engine
    Drop-in module for docket.html (zero HTML changes required)
    ========================================================================== */
 (function (global) {
@@ -23,6 +23,8 @@
   };
 
   let customWidths = loadSavedWidths();
+  let selectedColKey = null;
+  let currentScale = 1;
   let initialized = false;
 
   function loadSavedWidths() {
@@ -49,8 +51,14 @@
         max-width: 920px;
       }
 
+      /* Hide the original duplicate column checkbox grid */
+      #export-col-list.pb-hidden-orig,
+      .pb-hidden-orig {
+        display: none !important;
+      }
+
       .pb-wrap {
-        margin-top: 12px;
+        margin-top: 10px;
         border: 1px solid var(--border);
         border-radius: 10px;
         background: var(--bg-input);
@@ -84,7 +92,7 @@
         display: flex;
         flex-wrap: wrap;
         gap: 5px;
-        margin-bottom: 10px;
+        margin-bottom: 8px;
       }
 
       .pb-col-pill {
@@ -104,47 +112,105 @@
         color: var(--accent);
       }
 
+      /* Tap-to-nudge width bar for mobile & quick tweaks */
+      .pb-nudge-bar {
+        display: none;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 6px;
+        padding: 7px 9px;
+        margin-bottom: 8px;
+        border-radius: 8px;
+        background: var(--bg-card);
+        border: 1px solid var(--accent);
+      }
+      .pb-nudge-bar.open {
+        display: flex;
+      }
+      .pb-nudge-name {
+        font-size: 12px;
+        font-weight: 800;
+        color: var(--text-main);
+      }
+      .pb-nudge-pct {
+        font-size: 11px;
+        font-weight: 700;
+        color: var(--accent);
+        margin-left: 4px;
+      }
+      .pb-nudge-btns {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 4px;
+      }
+      .pb-nudge-btn {
+        padding: 4px 8px;
+        border-radius: 6px;
+        border: 1px solid var(--border);
+        background: var(--bg-subtle);
+        color: var(--text-main);
+        font-size: 11px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .pb-nudge-btn:active {
+        transform: scale(0.96);
+      }
+      .pb-nudge-btn.danger {
+        color: var(--danger);
+        border-color: rgba(239, 68, 68, 0.4);
+        background: var(--danger-soft);
+      }
+
+      /* Auto-scaled full-sheet stage */
       .pb-stage {
         width: 100%;
-        overflow-x: auto;
         background: #334155;
         border-radius: 8px;
-        padding: 12px;
+        padding: 10px;
         display: flex;
         justify-content: center;
+        overflow: hidden;
+      }
+
+      .pb-paper-sizer {
+        position: relative;
+        flex-shrink: 0;
       }
 
       .pb-paper {
+        position: absolute;
+        top: 0;
+        left: 0;
         background: #ffffff;
         color: #000000;
         box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
-        padding: 16px;
+        padding: 18px;
         border-radius: 3px;
-        width: 100%;
-        min-width: 560px;
-        max-width: 840px;
-        transition: max-width 0.18s ease;
+        width: 820px;
+        transform-origin: top left;
       }
       .pb-paper.is-portrait {
-        max-width: 580px;
-        min-width: 420px;
+        width: 600px;
       }
 
       .pb-paper-header {
         text-align: center;
         font-weight: 800;
-        font-size: 13px;
+        font-size: 14px;
         margin-bottom: 2px;
       }
       .pb-paper-meta {
         text-align: center;
-        font-size: 10px;
+        font-size: 10.5px;
         color: #334155;
         margin-bottom: 8px;
       }
       .pb-paper-footer {
         text-align: right;
-        font-size: 9.5px;
+        font-size: 10px;
         color: #475569;
         margin-top: 8px;
       }
@@ -174,31 +240,19 @@
         text-transform: uppercase;
         font-size: 0.85em;
         user-select: none;
-        padding-right: 16px;
-      }
-
-      .pb-th-hide {
-        position: absolute;
-        top: 2px;
-        right: 5px;
-        background: transparent;
-        border: none;
-        color: #64748b;
-        font-size: 11px;
-        font-weight: 900;
         cursor: pointer;
-        padding: 0 2px;
-        line-height: 1;
+        transition: background-color 0.12s;
       }
-      .pb-th-hide:hover {
-        color: #dc2626;
+      .pb-table th.pb-col-selected {
+        background: #bae6fd;
+        box-shadow: inset 0 0 0 2px #0284c7;
       }
 
       .pb-resizer {
         position: absolute;
         top: 0;
-        right: -4px;
-        width: 9px;
+        right: -5px;
+        width: 10px;
         height: 100%;
         cursor: col-resize;
         z-index: 5;
@@ -209,7 +263,7 @@
         position: absolute;
         top: 2px;
         bottom: 2px;
-        left: 3px;
+        left: 4px;
         width: 2px;
         background: rgba(2, 132, 199, 0.45);
         border-radius: 2px;
@@ -222,10 +276,10 @@
 
       .pb-more-note {
         text-align: center;
-        font-size: 10px;
+        font-size: 10.5px;
         color: #64748b;
         font-style: italic;
-        padding: 5px;
+        padding: 6px;
       }
 
       @media print {
@@ -237,7 +291,6 @@
     document.head.appendChild(style);
   }
 
-  /* Compute normalized percentages for the currently visible columns */
   function getNormalizedWidths(cols) {
     const raw = cols.map((c) => {
       const saved = Number(customWidths[c.key]);
@@ -245,16 +298,16 @@
       return DEFAULT_WEIGHTS[c.key] || 10;
     });
     const total = raw.reduce((a, b) => a + b, 0) || 100;
-    const pcts = raw.map((w) => (w / total) * 100);
     const map = {};
     cols.forEach((c, idx) => {
-      map[c.key] = pcts[idx];
+      map[c.key] = (raw[idx] / total) * 100;
     });
     return map;
   }
 
   function resetColumnWidths() {
     customWidths = {};
+    selectedColKey = null;
     saveWidths();
     renderLivePreview();
   }
@@ -263,8 +316,36 @@
     const chk = document.querySelector(`.exp-col-chk[value="${colKey}"]`);
     if (!chk) return;
     const checkedCount = document.querySelectorAll(".exp-col-chk:checked").length;
-    if (chk.checked && checkedCount <= 1) return; // keep at least 1 column
+    if (chk.checked && checkedCount <= 1) return;
     chk.checked = !chk.checked;
+    if (!chk.checked && selectedColKey === colKey) selectedColKey = null;
+    renderLivePreview();
+  }
+
+  function nudgeSelectedColumn(mode) {
+    if (!selectedColKey || typeof global.getSelectedExportRows !== "function") return;
+    const { cols } = global.getSelectedExportRows();
+    const widths = getNormalizedWidths(cols);
+
+    // Seed all visible columns so nudging stays proportional
+    cols.forEach((c) => {
+      customWidths[c.key] = widths[c.key];
+    });
+
+    const cur = customWidths[selectedColKey] || 10;
+    if (mode === "minus") {
+      customWidths[selectedColKey] = Math.max(4, cur - 3.5);
+    } else if (mode === "plus") {
+      customWidths[selectedColKey] = Math.min(48, cur + 3.5);
+    } else if (mode === "narrow") {
+      customWidths[selectedColKey] = 6;
+    } else if (mode === "med") {
+      customWidths[selectedColKey] = 13;
+    } else if (mode === "wide") {
+      customWidths[selectedColKey] = 24;
+    }
+
+    saveWidths();
     renderLivePreview();
   }
 
@@ -273,32 +354,46 @@
     if (!modal || document.getElementById("pb-preview-wrap")) return;
 
     modal.classList.add("pb-expanded");
+
+    // Hide original checkbox grid + its heading label
+    const origGrid = document.getElementById("export-col-list");
+    if (origGrid) {
+      origGrid.classList.add("pb-hidden-orig");
+      if (origGrid.previousElementSibling?.classList.contains("input-label")) {
+        origGrid.previousElementSibling.classList.add("pb-hidden-orig");
+      }
+    }
+
     const btnRow = modal.querySelector(".modal-btn-row");
     const wrap = document.createElement("div");
     wrap.id = "pb-preview-wrap";
     wrap.className = "pb-wrap";
     wrap.innerHTML = `
       <div class="pb-toolbar">
-        <span class="pb-title">Live Print Preview</span>
-        <span class="pb-hint">Drag blue dividers to resize columns</span>
+        <span class="pb-title">Columns &amp; Live Sheet Preview</span>
+        <span class="pb-hint">Tap a column header to resize</span>
         <button type="button" class="mini-pill-btn" id="pb-reset-widths-btn">↺ Reset Widths</button>
       </div>
       <div class="pb-pill-bar" id="pb-pill-bar"></div>
-      <div class="pb-stage">
-        <div class="pb-paper" id="pb-paper"></div>
+      <div class="pb-nudge-bar" id="pb-nudge-bar"></div>
+      <div class="pb-stage" id="pb-stage">
+        <div class="pb-paper-sizer" id="pb-paper-sizer">
+          <div class="pb-paper" id="pb-paper"></div>
+        </div>
       </div>
     `;
     modal.insertBefore(wrap, btnRow);
 
     document.getElementById("pb-reset-widths-btn")?.addEventListener("click", resetColumnWidths);
 
-    // Re-render live preview whenever any modal control changes
     ["exp-orientation", "exp-fontsize", "exp-inc-header", "exp-inc-footer"].forEach((id) => {
       document.getElementById(id)?.addEventListener("change", renderLivePreview);
     });
     document.querySelectorAll(".exp-col-chk").forEach((chk) => {
       chk.addEventListener("change", renderLivePreview);
     });
+
+    window.addEventListener("resize", fitPaperToStage);
   }
 
   function renderPillBar() {
@@ -317,6 +412,64 @@
     });
   }
 
+  function renderNudgeBar(cols, widths) {
+    const bar = document.getElementById("pb-nudge-bar");
+    if (!bar) return;
+    const activeCol = cols.find((c) => c.key === selectedColKey);
+    if (!activeCol) {
+      bar.classList.remove("open");
+      bar.innerHTML = "";
+      return;
+    }
+
+    const esc = global.escapeHtml || ((s) => String(s ?? ""));
+    const pct = Math.round(widths[activeCol.key] || 10);
+
+    bar.classList.add("open");
+    bar.innerHTML = `
+      <div>
+        <span class="pb-nudge-name">${esc(activeCol.label)}</span>
+        <span class="pb-nudge-pct">${pct}%</span>
+      </div>
+      <div class="pb-nudge-btns">
+        <button type="button" class="pb-nudge-btn" data-act="minus">−</button>
+        <button type="button" class="pb-nudge-btn" data-act="plus">+</button>
+        <button type="button" class="pb-nudge-btn" data-act="narrow">Narrow</button>
+        <button type="button" class="pb-nudge-btn" data-act="med">Med</button>
+        <button type="button" class="pb-nudge-btn" data-act="wide">Wide</button>
+        <button type="button" class="pb-nudge-btn danger" data-act="hide">Hide</button>
+      </div>
+    `;
+
+    bar.querySelectorAll(".pb-nudge-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const act = btn.dataset.act;
+        if (act === "hide") {
+          toggleColumnByKey(selectedColKey);
+        } else {
+          nudgeSelectedColumn(act);
+        }
+      });
+    });
+  }
+
+  function fitPaperToStage() {
+    const stage = document.getElementById("pb-stage");
+    const sizer = document.getElementById("pb-paper-sizer");
+    const paper = document.getElementById("pb-paper");
+    if (!stage || !sizer || !paper) return;
+
+    const availableW = Math.max(220, stage.clientWidth - 20);
+    const logicalW = paper.classList.contains("is-portrait") ? 600 : 820;
+    currentScale = Math.min(1, availableW / logicalW);
+
+    paper.style.transform = `scale(${currentScale})`;
+    const scaledW = Math.round(logicalW * currentScale);
+    const scaledH = Math.ceil(paper.offsetHeight * currentScale);
+    sizer.style.width = `${scaledW}px`;
+    sizer.style.height = `${scaledH}px`;
+  }
+
   function renderLivePreview() {
     mountPreviewUI();
     renderPillBar();
@@ -331,9 +484,14 @@
     const incFooter = document.getElementById("exp-inc-footer")?.checked ?? true;
     const widths = getNormalizedWidths(cols);
 
+    if (selectedColKey && !cols.some((c) => c.key === selectedColKey)) {
+      selectedColKey = null;
+    }
+    renderNudgeBar(cols, widths);
+
     paper.classList.toggle("is-portrait", ori === "portrait");
 
-    const previewRows = rows.slice(0, 8);
+    const previewRows = rows.slice(0, 7);
     const esc = global.escapeHtml || ((s) => String(s ?? ""));
     const headerHtml = incHeader
       ? `<div class="pb-paper-header">Local 710 Grievance Docket — Preview</div>
@@ -353,20 +511,13 @@
           idx < cols.length - 1
             ? `<span class="pb-resizer" data-left="${c.key}" data-right="${cols[idx + 1].key}" title="Drag to resize"></span>`
             : "";
-        return `
-          <th data-col-key="${c.key}">
-            <span>${esc(c.label)}</span>
-            <button type="button" class="pb-th-hide" data-hide-col="${c.key}" title="Hide column">×</button>
-            ${resizer}
-          </th>`;
+        const selCls = selectedColKey === c.key ? "pb-col-selected" : "";
+        return `<th class="${selCls}" data-col-key="${c.key}"><span>${esc(c.label)}</span>${resizer}</th>`;
       })
       .join("");
 
     const tbodyHtml = previewRows
-      .map(
-        (r) =>
-          `<tr>${r.map((cell) => `<td>${esc(cell)}</td>`).join("")}</tr>`
-      )
+      .map((r) => `<tr>${r.map((cell) => `<td>${esc(cell)}</td>`).join("")}</tr>`)
       .join("");
 
     const moreHtml =
@@ -385,35 +536,39 @@
       ${footerHtml}
     `;
 
-    // Wire column-header × buttons
-    paper.querySelectorAll(".pb-th-hide").forEach((btn) => {
-      btn.addEventListener("click", (e) => {
-        e.stopPropagation();
-        toggleColumnByKey(btn.dataset.hideCol);
+    // Tap column header to open/switch the nudge bar
+    paper.querySelectorAll("th[data-col-key]").forEach((th) => {
+      th.addEventListener("click", () => {
+        const key = th.dataset.colKey;
+        selectedColKey = selectedColKey === key ? null : key;
+        renderLivePreview();
       });
     });
 
-    // Wire drag-to-resize dividers
+    // Desktop / tablet drag-to-resize dividers (scale-compensated)
     paper.querySelectorAll(".pb-resizer").forEach((handle) => {
+      handle.addEventListener("click", (e) => e.stopPropagation());
       handle.addEventListener("pointerdown", (e) => startColumnDrag(e, handle, cols, widths));
     });
+
+    requestAnimationFrame(fitPaperToStage);
   }
 
   function startColumnDrag(e, handle, cols, currentWidths) {
     e.preventDefault();
+    e.stopPropagation();
     const table = handle.closest("table");
     if (!table) return;
 
     const leftKey = handle.dataset.left;
     const rightKey = handle.dataset.right;
-    const tableWidth = table.getBoundingClientRect().width || 600;
+    const logicalTableW = (table.getBoundingClientRect().width / (currentScale || 1)) || 600;
     const startX = e.clientX;
     const startLeftPct = currentWidths[leftKey];
     const startRightPct = currentWidths[rightKey];
     const pairTotal = startLeftPct + startRightPct;
     const minPct = 4;
 
-    // Lock all current normalized widths into customWidths so dragging is 1:1
     cols.forEach((c) => {
       customWidths[c.key] = currentWidths[c.key];
     });
@@ -425,9 +580,10 @@
     const rightColEl = table.querySelector(`col[data-col-key="${rightKey}"]`);
 
     const onMove = (ev) => {
-      const deltaPct = ((ev.clientX - startX) / tableWidth) * 100;
-      let nextLeft = Math.max(minPct, Math.min(pairTotal - minPct, startLeftPct + deltaPct));
-      let nextRight = pairTotal - nextLeft;
+      const logicalDelta = (ev.clientX - startX) / (currentScale || 1);
+      const deltaPct = (logicalDelta / logicalTableW) * 100;
+      const nextLeft = Math.max(minPct, Math.min(pairTotal - minPct, startLeftPct + deltaPct));
+      const nextRight = pairTotal - nextLeft;
 
       customWidths[leftKey] = nextLeft;
       customWidths[rightKey] = nextRight;
@@ -441,6 +597,7 @@
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
       saveWidths();
+      fitPaperToStage();
     };
 
     window.addEventListener("pointermove", onMove);
@@ -452,7 +609,6 @@
     initialized = true;
     injectStyles();
 
-    // Wrap openExportSetupModal
     if (typeof global.openExportSetupModal === "function") {
       const origOpen = global.openExportSetupModal;
       global.openExportSetupModal = function (...args) {
@@ -461,7 +617,6 @@
       };
     }
 
-    // Wrap applyExportPreset & loadCustomPreset so preview updates
     if (typeof global.applyExportPreset === "function") {
       const origPreset = global.applyExportPreset;
       global.applyExportPreset = function (...args) {
@@ -479,7 +634,6 @@
       };
     }
 
-    // Wrap runConfiguredExport so 'print' uses exact dragged column widths
     if (typeof global.runConfiguredExport === "function") {
       const origRun = global.runConfiguredExport;
       global.runConfiguredExport = function (format) {
