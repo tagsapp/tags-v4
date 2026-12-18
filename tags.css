@@ -136,47 +136,55 @@ body {
 .tags-badge-wrap {
   position: relative;
   display: inline-block;
-  width: 100%;
-  max-width: 140px;
+  width: 148px;
   container-type: inline-size;
+  user-select: none;
 }
 .tags-badge-wrap img {
   display: block;
   width: 100%;
   height: auto;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.55));
 }
 .tags-badge-version {
   position: absolute;
   top: 91.2%;
   left: 50%;
   transform: translate(-50%, -50%);
-  font-size: 5.2cqw;
+  font-family: "Segoe UI", system-ui, sans-serif;
   font-weight: 800;
-  color: #e2e8f0;
-  letter-spacing: 0.04em;
+  font-size: 5.2cqw;
+  letter-spacing: 0.03em;
+  color: #ffffff;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95);
   pointer-events: none;
   white-space: nowrap;
 }
 .tags-badge-stamp {
   position: absolute;
-  top: 47%;
+  top: 50.5%;
   left: 50%;
-  transform: translate(-50%, -50%) rotate(-14deg);
-  padding: 2cqw 5cqw;
+  transform: translate(-50%, -50%) rotate(-15deg) scaleY(1.16);
+  padding: 1.5cqw 3.2cqw 1cqw;
   border: 1.8cqw solid currentColor;
-  border-radius: 3cqw;
-  font-size: 8.5cqw;
-  font-weight: 900;
-  letter-spacing: 0.08em;
+  border-radius: 2.2cqw;
+  background: transparent;
+  font-family: "Black Ops One", Impact, "Arial Black", sans-serif;
+  font-weight: 400;
+  font-size: 14.2cqw;
+  line-height: 0.95;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
-  background: rgba(15, 23, 42, 0.72);
+  opacity: 0.92;
   pointer-events: none;
   white-space: nowrap;
+  filter: url(#stamp-grunge);
 }
-.tags-badge-stamp.role-steward { color: var(--role-steward); }
-.tags-badge-stamp.role-ba      { color: var(--role-ba); }
-.tags-badge-stamp.role-admin   { color: var(--role-admin); }
+.tags-badge-stamp.role-steward { color: #d91414; }
+.tags-badge-stamp.role-ba      { color: #f59e0b; font-size: 8.6cqw; }
+.tags-badge-stamp.role-admin   { color: #38bdf8; font-size: 15cqw; }
 .tags-badge-stamp.role-member  { display: none; }
+
 
 /* --- Top-Left Slide-Out App Drawer --- */
 .tags-drawer-backdrop {
