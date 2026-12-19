@@ -1873,6 +1873,48 @@
     }
 
     function resetStewardFilterToDefault() {
+          const STEWARD_FILTER_KEY = "tags_v4_steward_filter";
+    const STEWARD_OVERRIDE_HOURS = 4; // Swap to 24 for a full-day override
+
+    function saveStewardFilterOverride() {
+      const selected = Array.from(document.querySelectorAll(".steward-filter-chk:checked")).map((c) => c.value);
+      const myCode = currentMember?.legacy_steward_code;
+      if (myCode && selected.length === 1 && selected[0] === myCode) {
+        localStorage.removeItem(STEWARD_FILTER_KEY);
+        return;
+      }
+      localStorage.setItem(
+        STEWARD_FILTER_KEY,
+        JSON.stringify({
+          selected,
+          expiresAt: Date.now() + STEWARD_OVERRIDE_HOURS * 60 * 60 * 1000,
+        })
+      );
+    }
+
+    function initStewardFilter() {
+      const chks = Array.from(document.querySelectorAll(".steward-filter-chk"));
+      chks.forEach((c) => {
+        c.addEventListener("change", () => {
+          if (!isArchiveView) saveStewardFilterOverride();
+        });
+      });
+
+      try {
+        const raw = localStorage.getItem(STEWARD_FILTER_KEY);
+        if (raw) {
+          const saved = JSON.parse(raw);
+          if (saved?.expiresAt && Date.now() < saved.expiresAt && Array.isArray(saved.selected)) {
+            chks.forEach((c) => (c.checked = saved.selected.includes(c.value)));
+            return;
+          }
+          localStorage.removeItem(STEWARD_FILTER_KEY);
+        }
+      } catch (_) {}
+
+      resetStewardFilterToDefault();
+    }
+
       const chks = Array.from(document.querySelectorAll(".steward-filter-chk"));
       const myCode = currentMember?.legacy_steward_code;
       if (myCode && chks.some((c) => c.value === myCode)) {
