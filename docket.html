@@ -1872,13 +1872,44 @@
       applyFilters();
     }
 
-    function resetStewardFilterToDefault() {
-          const STEWARD_FILTER_KEY = "tags_v4_steward_filter";
+        const STEWARD_FILTER_KEY = "tags_v4_steward_filter";
     const STEWARD_OVERRIDE_HOURS = 4; // Swap to 24 for a full-day override
+
+    function getMyStewardCode() {
+      if (currentMember?.legacy_steward_code) return currentMember.legacy_steward_code;
+      const fullName = `${currentMember?.first_name || ""} ${currentMember?.last_name || ""}`.trim().toLowerCase();
+      if (!fullName) return null;
+      const match = Array.from(document.querySelectorAll(".steward-filter-chk")).find(
+        (c) => (c.getAttribute("data-name") || "").trim().toLowerCase() === fullName
+      );
+      return match ? match.value : null;
+    }
+
+    function applyCoveragePreset(mode) {
+      const chks = Array.from(document.querySelectorAll(".steward-filter-chk"));
+      if (mode === "all") {
+        chks.forEach((c) => (c.checked = true));
+      } else if (mode === "mine") {
+        const myCode = getMyStewardCode() || "K_Owens";
+        chks.forEach((c) => (c.checked = c.value === myCode));
+      }
+      saveStewardFilterOverride();
+      applyFilters();
+    }
+
+    function resetStewardFilterToDefault() {
+      const chks = Array.from(document.querySelectorAll(".steward-filter-chk"));
+      const myCode = getMyStewardCode();
+      if (myCode && chks.some((c) => c.value === myCode)) {
+        chks.forEach((c) => (c.checked = c.value === myCode));
+      } else {
+        chks.forEach((c) => (c.checked = true));
+      }
+    }
 
     function saveStewardFilterOverride() {
       const selected = Array.from(document.querySelectorAll(".steward-filter-chk:checked")).map((c) => c.value);
-      const myCode = currentMember?.legacy_steward_code;
+      const myCode = getMyStewardCode();
       if (myCode && selected.length === 1 && selected[0] === myCode) {
         localStorage.removeItem(STEWARD_FILTER_KEY);
         return;
@@ -1915,14 +1946,6 @@
       resetStewardFilterToDefault();
     }
 
-      const chks = Array.from(document.querySelectorAll(".steward-filter-chk"));
-      const myCode = currentMember?.legacy_steward_code;
-      if (myCode && chks.some((c) => c.value === myCode)) {
-        chks.forEach((c) => (c.checked = c.value === myCode));
-      } else {
-        chks.forEach((c) => (c.checked = true));
-      }
-    }
 
     /* VIEW TABS & ARCHIVE MODE */
     function setActiveTab(tab, btn) {
@@ -4800,7 +4823,9 @@
       ]);
     }
 
+    initStewardFilter();
     refreshAllData();
+
   </script>
   <script src="print-builder.js"></script>
 </body>
