@@ -3961,6 +3961,17 @@ updatePendingHallCount();
       if (el) el.textContent = String(count);
     }
 
+    function pingThresholdDispatch() {
+  fetch(`${SUPABASE_URL}/functions/v1/dispatch-hall-packets`, {
+    method: "POST",
+    headers: {
+      apikey: SUPABASE_ANON_KEY,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ building_id: BUILDING_ID, threshold_only: true }),
+  }).catch(() => {});
+}
+
     async function triggerManualHallDispatch() {
       const pendingCount = allGrievances.filter((g) => !g.hall_sent_at && g.steward_verified === true).length;
       if (pendingCount === 0) {
