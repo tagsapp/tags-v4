@@ -1736,7 +1736,7 @@
         <div class="tags-drawer-section" style="padding: 10px 2px 0; margin-top: 8px;">
           <div class="tags-drawer-label" style="padding: 0 10px;">Docket File Actions</div>
           <button type="button" class="tags-drawer-link" onclick="closeShellDrawer(); openScannerPanel();">📤 Import / Scan Batch</button>
-          <button type="button" class="tags-drawer-link" id="btn-manual-dispatch" onclick="closeShellDrawer(); triggerManualHallDispatch();">📤 Send Pending to Hall (<span id="pending-hall-count">0</span>)</button>
+          <button type="button" class="tags-drawer-link" id="btn-manual-dispatch" onclick="closeShellDrawer(); triggerManualHallDispatch();"><span>📤 Send Pending to Hall (<span id="pending-hall-count">0</span>)</span></button>
           <button type="button" class="tags-drawer-link" onclick="closeShellDrawer(); openExportSetupModal('print');">🖨️ Print Active Board...</button>
           <button type="button" class="tags-drawer-link" onclick="closeShellDrawer(); openExportSetupModal('xlsx');">📊 Export Excel (.xlsx)</button>
           <button type="button" class="tags-drawer-link" onclick="closeShellDrawer(); openExportSetupModal('csv');">📄 Export CSV (.csv)</button>
@@ -2985,9 +2985,12 @@
       document.getElementById("metric-settled-count").textContent = String(settledCount);
       document.getElementById("metric-settled-paid").textContent = `$${settledPaid.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
+      
       const modePrefix = isArchiveView ? "Archive" : "Docket";
-      document.getElementById("steward-info").textContent =
-        `${modePrefix}: ${reviewCount} Review • ${openCount} Open • ${settledCount} Settled`;
+document.getElementById("steward-info").textContent =
+  `${modePrefix}: ${reviewCount} Review • ${openCount} Open • ${settledCount} Settled`;
+updatePendingHallCount();
+
     }
 
     /* ACCORDION TOGGLE */
