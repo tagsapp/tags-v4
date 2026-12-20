@@ -3958,10 +3958,11 @@ updatePendingHallCount();
     }
 
       function updatePendingHallCount() {
-      const count = allGrievances.filter((g) => !g.hall_sent_at && !g.needs_review).length;
+      const count = allGrievances.filter((g) => !g.hall_sent_at && g.steward_verified === true).length;
       const el = document.getElementById("pending-hall-count");
       if (el) el.textContent = String(count);
     }
+
 
     function pingThresholdDispatch() {
   fetch(`${SUPABASE_URL}/functions/v1/dispatch-hall-packets`, {
