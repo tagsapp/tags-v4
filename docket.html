@@ -1861,19 +1861,9 @@
       document.getElementById("settings-overlay").style.display = "none";
     }
 
-    function applyCoveragePreset(mode) {
-      const chks = Array.from(document.querySelectorAll(".steward-filter-chk"));
-      if (mode === "all") {
-        chks.forEach((c) => (c.checked = true));
-      } else if (mode === "mine") {
-        const myCode = currentMember?.legacy_steward_code || "K_Owens";
-        chks.forEach((c) => (c.checked = c.value === myCode));
-      }
-      applyFilters();
-    }
-
         const STEWARD_FILTER_KEY = "tags_v4_steward_filter";
     const STEWARD_OVERRIDE_HOURS = 4; // Swap to 24 for a full-day override
+    const DISPLAY_PREFS_KEY = "tags_v4_docket_prefs";
 
     function getMyStewardCode() {
       if (currentMember?.legacy_steward_code) return currentMember.legacy_steward_code;
@@ -1924,7 +1914,27 @@
     }
 
     function initStewardFilter() {
-          const DISPLAY_PREFS_KEY = "tags_v4_docket_prefs";
+      const chks = Array.from(document.querySelectorAll(".steward-filter-chk"));
+      chks.forEach((c) => {
+        c.addEventListener("change", () => {
+          if (!isArchiveView) saveStewardFilterOverride();
+        });
+      });
+
+      try {
+        const raw = localStorage.getItem(STEWARD_FILTER_KEY);
+        if (raw) {
+          const saved = JSON.parse(raw);
+          if (saved?.expiresAt && Date.now() < saved.expiresAt && Array.isArray(saved.selected)) {
+            chks.forEach((c) => (c.checked = saved.selected.includes(c.value)));
+            return;
+          }
+          localStorage.removeItem(STEWARD_FILTER_KEY);
+        }
+      } catch (_) {}
+
+      resetStewardFilterToDefault();
+    }
 
     function saveDisplayPrefs() {
       localStorage.setItem(
@@ -1952,27 +1962,6 @@
       hideEl.addEventListener("change", saveDisplayPrefs);
     }
 
-      const chks = Array.from(document.querySelectorAll(".steward-filter-chk"));
-      chks.forEach((c) => {
-        c.addEventListener("change", () => {
-          if (!isArchiveView) saveStewardFilterOverride();
-        });
-      });
-
-      try {
-        const raw = localStorage.getItem(STEWARD_FILTER_KEY);
-        if (raw) {
-          const saved = JSON.parse(raw);
-          if (saved?.expiresAt && Date.now() < saved.expiresAt && Array.isArray(saved.selected)) {
-            chks.forEach((c) => (c.checked = saved.selected.includes(c.value)));
-            return;
-          }
-          localStorage.removeItem(STEWARD_FILTER_KEY);
-        }
-      } catch (_) {}
-
-      resetStewardFilterToDefault();
-    }
 
 
     /* VIEW TABS & ARCHIVE MODE */
