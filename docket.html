@@ -1924,6 +1924,34 @@
     }
 
     function initStewardFilter() {
+          const DISPLAY_PREFS_KEY = "tags_v4_docket_prefs";
+
+    function saveDisplayPrefs() {
+      localStorage.setItem(
+        DISPLAY_PREFS_KEY,
+        JSON.stringify({
+          groupBySteward: document.getElementById("toggle-group-steward").checked,
+          hideSettled: document.getElementById("toggle-hide-settled").checked,
+        })
+      );
+    }
+
+    function initDisplayPrefs() {
+      const grpEl = document.getElementById("toggle-group-steward");
+      const hideEl = document.getElementById("toggle-hide-settled");
+
+      try {
+        const saved = JSON.parse(localStorage.getItem(DISPLAY_PREFS_KEY) || "null");
+        if (saved) {
+          if (typeof saved.groupBySteward === "boolean") grpEl.checked = saved.groupBySteward;
+          if (typeof saved.hideSettled === "boolean") hideEl.checked = saved.hideSettled;
+        }
+      } catch (_) {}
+
+      grpEl.addEventListener("change", saveDisplayPrefs);
+      hideEl.addEventListener("change", saveDisplayPrefs);
+    }
+
       const chks = Array.from(document.querySelectorAll(".steward-filter-chk"));
       chks.forEach((c) => {
         c.addEventListener("change", () => {
@@ -4823,8 +4851,10 @@
       ]);
     }
 
+    initDisplayPrefs();
     initStewardFilter();
     refreshAllData();
+
 
   </script>
   <script src="print-builder.js"></script>
