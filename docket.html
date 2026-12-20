@@ -3962,7 +3962,7 @@ updatePendingHallCount();
     }
 
     async function triggerManualHallDispatch() {
-      const pendingCount = allGrievances.filter((g) => !g.hall_sent_at && !g.needs_review).length;
+      const pendingCount = allGrievances.filter((g) => !g.hall_sent_at && g.steward_verified === true).length;
       if (pendingCount === 0) {
         alert("No verified unsent grievances waiting in the queue.");
         return;
