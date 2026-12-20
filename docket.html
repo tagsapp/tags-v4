@@ -1696,6 +1696,7 @@
     const PROJECT_REF = "yojbwzyrbcsbguouqucj";
     const SUPABASE_URL = `https://${PROJECT_REF}.supabase.co`;
     const SCAN_URL = `${SUPABASE_URL}/functions/v1/scan-grievance`;
+    const DISPATCH_URL = `${SUPABASE_URL}/functions/v1/dispatch-hall-packets`;
     const BUILDING_ID = "11111111-1111-4111-8111-111111111710";
     const SUPABASE_ANON_KEY = "sb_publishable_n93F_k_ZUJmpdAUPVqXhQg_e1ELH2We";
     const CUSTOM_PRESET_KEY = "tags_v4_docket_print_preset";
@@ -1735,6 +1736,7 @@
         <div class="tags-drawer-section" style="padding: 10px 2px 0; margin-top: 8px;">
           <div class="tags-drawer-label" style="padding: 0 10px;">Docket File Actions</div>
           <button type="button" class="tags-drawer-link" onclick="closeShellDrawer(); openScannerPanel();">📤 Import / Scan Batch</button>
+          <button type="button" class="tags-drawer-link" id="btn-manual-dispatch" onclick="closeShellDrawer(); triggerManualHallDispatch();">📤 Send Pending to Hall (<span id="pending-hall-count">0</span>)</button>
           <button type="button" class="tags-drawer-link" onclick="closeShellDrawer(); openExportSetupModal('print');">🖨️ Print Active Board...</button>
           <button type="button" class="tags-drawer-link" onclick="closeShellDrawer(); openExportSetupModal('xlsx');">📊 Export Excel (.xlsx)</button>
           <button type="button" class="tags-drawer-link" onclick="closeShellDrawer(); openExportSetupModal('csv');">📄 Export CSV (.csv)</button>
@@ -3950,6 +3952,50 @@
       }
     }
 
+      function updatePendingHallCount() {
+      const count = allGrievances.filter((g) => !g.hall_sent_at && !g.needs_review).length;
+      const el = document.getElementById("pending-hall-count");
+      if (el) el.textContent = String(count);
+    }
+
+    async function triggerManualHallDispatch() {
+      const pendingCount = allGrievances.filter((g) => !g.hall_sent_at && !g.needs_review).length;
+      if (pendingCount === 0) {
+        alert("No verified unsent grievances waiting in the queue.");
+        return;
+      }
+
+      if (!confirm(`Send ${pendingCount} pending verified grievance${pendingCount === 1 ? "" : "s"} to the Hall right now?`)) {
+        return;
+      }
+
+      const btn = document.getElementById("btn-manual-dispatch");
+      if (btn) btn.disabled = true;
+
+      try {
+        const res = await fetch(DISPATCH_URL, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            apikey: SUPABASE_ANON_KEY,
+          },
+          body: JSON.stringify({}),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || data.error) {
+          throw new Error(data.error || data.message || `Dispatch failed (${res.status})`);
+        }
+
+        await refreshAllData();
+        alert(`Dispatched! ${data.sent ?? data.count ?? pendingCount} grievance(s) processed.`);
+      } catch (err) {
+        alert(`Manual dispatch error: ${err.message}`);
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    
     async function saveQuickPrivateNote(tid, btnElem) {
       const card = document.getElementById(`card-${tid}`);
       const item = allGrievances.find((g) => g.tracking_id === tid);
@@ -4840,6 +4886,7 @@
       ]);
     }
 
+    updatePendingHallCount();
     initDisplayPrefs();
     initStewardFilter();
     refreshAllData();
