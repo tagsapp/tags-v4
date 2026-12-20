@@ -3671,7 +3671,9 @@ updatePendingHallCount();
       }
       applyFilters();
       showUndoToast();
+      if (!hallSentChecked) pingThresholdDispatch();
     }
+
 
     function showUndoToast() {
       clearTimeout(undoTimer);
@@ -4484,6 +4486,8 @@ updatePendingHallCount();
         }
 
         await refreshAllData();
+        if (loggedCount > 0 && !alreadySentHall) pingThresholdDispatch();
+
 
         const summaryMsg =
           `Upload successful — ${loggedCount} of ${itemsToProcess.length} logged` +
