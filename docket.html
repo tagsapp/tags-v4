@@ -1274,6 +1274,10 @@
         <input type="checkbox" id="toggle-hide-settled" onchange="applyFilters()" style="width: 17px; height: 17px; accent-color: var(--accent);" />
       </label>
       <label class="settings-item">
+       <span>⚖️ Precedents Library</span>
+       <input type="checkbox" id="toggle-precedent-menu" onchange="setPrecedentMode(this.checked)" style="width: 17px; height: 17px; accent-color: var(--accent);" />
+      </label>
+      <label class="settings-item">
         <span>Archive View (Full History)</span>
         <input type="checkbox" id="toggle-archive-menu" onchange="setArchiveMode(this.checked)" style="width: 17px; height: 17px; accent-color: var(--accent);" />
       </label>
@@ -1319,6 +1323,16 @@
       <span>🗄️ Archive Mode Active: Showing full building history across all stewards (Last Local window bypassed)</span>
       <button type="button" class="mini-pill-btn accent" onclick="setArchiveMode(false)">Exit Archive</button>
     </div>
+
+    <div id="precedent-mode-banner" class="archive-mode-banner hidden" style="flex-wrap: wrap;">
+  <span>⚖️ Precedents Library</span>
+  <div class="prec-scope-tabs">
+    <button type="button" class="prec-scope-tab active" data-pscope="all" onclick="setPrecedentScopeFilter('all', this)">All</button>
+    <button type="button" class="prec-scope-tab" data-pscope="center" onclick="setPrecedentScopeFilter('center', this)">This Building</button>
+    <button type="button" class="prec-scope-tab" data-pscope="local" onclick="setPrecedentScopeFilter('local', this)">Local 710</button>
+  </div>
+  <button type="button" class="mini-pill-btn accent" onclick="setPrecedentMode(false)">Exit</button>
+</div>
 
     <!-- COLLAPSIBLE MULTI-FILE & CAMERA BATCH SCANNER -->
     <section id="scanner-panel" class="scanner-panel">
@@ -1691,6 +1705,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
   <script src="scanner.js"></script>
+  <script src="precedents.js"></script>
 
   <script>
     const PROJECT_REF = "yojbwzyrbcsbguouqucj";
@@ -1790,6 +1805,36 @@
     let currentStewardName = "Steward";
     let activeTab = "all";
     let isArchiveView = false;
+    let isPrecedentView = false;
+let precedentScopeFilter = "all"; // 'all' | 'center' | 'local'
+let localPrecedentsList = [];
+let currentLocalId = null;
+
+async function setPrecedentMode(enabled) {
+  isPrecedentView = Boolean(enabled);
+  document.getElementById("toggle-precedent-menu").checked = isPrecedentView;
+  document.getElementById("precedent-mode-banner").classList.toggle("hidden", !isPrecedentView);
+
+  if (isPrecedentView) {
+    isArchiveView = false;
+    document.getElementById("toggle-archive-menu").checked = false;
+    document.getElementById("archive-mode-banner").classList.add("hidden");
+    document.querySelectorAll(".steward-filter-chk").forEach((c) => (c.checked = true));
+    if (currentLocalId && window.TAGSPrecedents) {
+      localPrecedentsList = await window.TAGSPrecedents.fetchLocalPrecedents(currentLocalId);
+    }
+  } else {
+    resetStewardFilterToDefault();
+  }
+  applyFilters();
+}
+
+function setPrecedentScopeFilter(scope, btn) {
+  precedentScopeFilter = scope;
+  document.querySelectorAll(".prec-scope-tab").forEach((b) => b.classList.remove("active"));
+  if (btn) btn.classList.add("active");
+  applyFilters();
+}
     let expandedCardId = null;
     let openDocsCards = new Set();
     let recentlyAddedIds = new Set();
@@ -1973,6 +2018,9 @@
 
       activeTab = tab;
       isArchiveView = enteringArchive;
+      isPrecedentView = false;
+document.getElementById("toggle-precedent-menu").checked = false;
+document.getElementById("precedent-mode-banner").classList.add("hidden");
       document.getElementById("toggle-archive-menu").checked = isArchiveView;
       document.getElementById("archive-mode-banner").classList.toggle("hidden", !isArchiveView);
 
