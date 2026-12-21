@@ -2438,6 +2438,11 @@ document.getElementById("precedent-mode-banner").classList.add("hidden");
 
     function getCardDocs(item) {
       const docs = [];
+      if (item._isCrossBarn) {
+  return Array.isArray(item.precedent_docs)
+    ? item.precedent_docs.filter((d) => d && d.path).map((d, i) => ({ label: d.label || `Document ${i + 1}`, path: d.path }))
+    : [];
+}
       if (item.pdf_storage_path) {
         docs.push({ label: "Grievance Form", path: item.pdf_storage_path });
       }
@@ -2485,6 +2490,9 @@ document.getElementById("precedent-mode-banner").classList.add("hidden");
           fetch(`${SUPABASE_URL}/rest/v1/members?building_id=eq.${BUILDING_ID}&select=member_id,employee_id,first_name,last_name,work_group&order=last_name.asc&limit=1000`, {
             headers: restHeaders(),
           }),
+          fetch(`${SUPABASE_URL}/rest/v1/buildings?building_id=eq.${BUILDING_ID}&select=local_id,building_name`, {
+  headers: restHeaders(),
+}),
         ]);
 
         if (!grievRes.ok) throw new Error(`Failed to load grievances (${grievRes.status})`);
@@ -2492,6 +2500,8 @@ document.getElementById("precedent-mode-banner").classList.add("hidden");
         allGrievances = await grievRes.json();
         activeSupervisors = supRes.ok ? await supRes.json() : [];
         masterRoster = memRes.ok ? await memRes.json() : [];
+        const bldgRows = bldgRes.ok ? await bldgRes.json() : [];
+currentLocalId = bldgRows[0]?.local_id || null;
 
         populateRosterDatalist();
         populateModalSupervisorSelect();
@@ -2986,6 +2996,24 @@ document.getElementById("precedent-mode-banner").classList.add("hidden");
       const hideSettled = document.getElementById("toggle-hide-settled").checked;
       const rawSearch = (document.getElementById("global-search-input").value || "").trim();
 
+      if (isPrecedentView) {
+  const ownPrec = allGrievances.filter((g) => Boolean(g.is_precedent));
+  const ownIds = new Set(ownPrec.map((g) => g.tracking_id));
+  const crossBarn = localPrecedentsList
+    .filter((g) => !ownIds.has(g.tracking_id))
+    .map((g) => ({ ...g, _isCrossBarn: true }));
+
+  const combined = [...ownPrec, ...crossBarn].filter((item) => {
+    if (precedentScopeFilter === "center") return item.building_id === BUILDING_ID;
+    if (precedentScopeFilter === "local") return item.precedent_scope === "local";
+    return true;
+  });
+
+  filteredGrievances = combined.filter((item) => matchesSmartSearch(item, rawSearch));
+  updateStats();
+  renderCards();
+  return;
+}
       filteredGrievances = allGrievances.filter((item) => {
         if (!isInActiveDocketWindow(item)) return false;
 
