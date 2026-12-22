@@ -2480,7 +2480,7 @@ document.getElementById("precedent-mode-banner").classList.add("hidden");
       try {
         await Promise.all([loadDropdownOptions(), loadLocalHearings()]);
 
-        const [grievRes, supRes, memRes] = await Promise.all([
+        const [grievRes, supRes, memRes, bldgRes] = await Promise.all([
           fetch(`${SUPABASE_URL}/rest/v1/grievances?building_id=eq.${BUILDING_ID}&order=violation_date.desc.nullslast,created_at.desc&limit=500`, {
             headers: restHeaders(),
           }),
@@ -3482,7 +3482,9 @@ updatePendingHallCount();
           const statusPillHtml = isSettled
             ? `<span class="status-pill pill-settled">${escapeHtml(item.disposition || "Settled")}</span>`
             : `<span class="status-pill pill-open">Open</span>`;
-
+          const precPillHtml = item.is_precedent
+            ? `<span class="status-pill pill-precedent">⚖️ ${item.precedent_scope === "local" ? "Local 710" : "Center"}${item._isCrossBarn && item.source_building_name ? ` • ${escapeHtml(item.source_building_name)}` : ""}</span>`
+            : "";
           const docsBadgeHtml = purged
             ? `<span class="status-pill pill-purged">Purged</span>`
             : docCount > 0
@@ -3542,10 +3544,18 @@ updatePendingHallCount();
                         <input type="checkbox" class="chk-nps" ${item.nps ? "checked" : ""} ${isSettled ? "disabled" : ""} style="width: 14px; height: 14px; accent-color: var(--accent);" />
                         N.P.S.
                       </label>
-                      <label style="display: flex; align-items: center; gap: 4px; cursor: pointer;" title="${item.hall_sent_at ? `Sent ${formatToUsDate(item.hall_sent_at)}` : "Check if manually emailed to Hall"}">
-                        <input type="checkbox" class="chk-hall-sent" ${item.hall_sent_at ? "checked" : ""} onchange="toggleHallSentFlag('${escapeHtml(tid)}', this)" style="width: 14px; height: 14px; accent-color: var(--accent-green);" />
-                        ${item.hall_sent_at ? `Sent to Hall (${formatShortMMDDYY(item.hall_sent_at)})` : "Sent to Hall"}
-                      </label>
+                      ${
+  isSettled && !item._isCrossBarn
+    ? `<button type="button" class="prec-pill-btn ${item.is_precedent ? "is-active" : ""}" onclick="TAGSPrecedents.openModal(allGrievances.find(g => g.tracking_id === '${escapeHtml(tid)}'))">
+         ⚖️ ${item.is_precedent ? (item.precedent_scope === "local" ? "Local 710 Precedent" : "Center Precedent") : "Mark Precedent"}
+       </button>`
+    : !isSettled && !item.hall_sent_at && !item._isCrossBarn
+      ? `<label style="display: flex; align-items: center; gap: 4px; cursor: pointer;" title="Check if manually emailed to Hall">
+           <input type="checkbox" class="chk-hall-sent" onchange="toggleHallSentFlag('${escapeHtml(tid)}', this)" style="width: 14px; height: 14px; accent-color: var(--accent-green);" />
+           Sent to Hall
+         </label>`
+      : ""
+}
                     </div>
                   </div>
 
@@ -3582,6 +3592,7 @@ updatePendingHallCount();
                   </div>
                 </div>
 
+                ${item.precedent_note ? `<div class="prec-takeaway-box"><b style="color:#c084fc;">⚖️ Precedent Ruling:</b> ${escapeHtml(item.precedent_note)}</div>` : ""}
                 ${privateNotesHtml}
                 ${timelineHtml}
                 ${bodyHtml}
@@ -3597,6 +3608,7 @@ updatePendingHallCount();
                     <span class="g-driver-name">${escapeHtml(empName)}</span>
                     ${isJustAdded ? `<span class="status-pill pill-new">Just Added</span>` : ""}
                     ${statusPillHtml}
+                    ${precPillHtml}
                     ${buildSupervisorPillHtml(item)}
                     ${docsBadgeHtml}
                   </div>
@@ -4984,6 +4996,24 @@ updatePendingHallCount();
     updatePendingHallCount();
     initDisplayPrefs();
     initStewardFilter();
+    if (window.TAGSPrecedents) {
+  window.TAGSPrecedents.init({
+    SUPABASE_URL,
+    BUILDING_ID,
+    sb,
+    restHeaders,
+    getCardDocs,
+    getCurrentMember: () => currentMember,
+    onPrecedentUpdated: async (updatedRow) => {
+      const idx = allGrievances.findIndex((g) => g.tracking_id === updatedRow.tracking_id);
+      if (idx >= 0) allGrievances[idx] = updatedRow;
+      if (isPrecedentView && currentLocalId) {
+        localPrecedentsList = await window.TAGSPrecedents.fetchLocalPrecedents(currentLocalId);
+      }
+      applyFilters();
+    },
+  });
+}
     refreshAllData();
 
 
