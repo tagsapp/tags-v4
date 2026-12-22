@@ -3512,6 +3512,13 @@ updatePendingHallCount();
                   <span>Claimed: <b>$${origAmt}</b></span>
                   <span>Supervisor: <b>${escapeHtml(supName || "—")}</b></span>
                   ${item.article_number ? `<span>Article: <b>${escapeHtml(item.article_number)}</b></span>` : ""}
+                  ${!item._isCrossBarn ? (
+  item.hall_sent_at
+    ? `<span style="color: var(--accent-green);">✉️ Hall: <b>Sent (${formatShortMMDDYY(item.hall_sent_at)})</b></span>`
+    : item.steward_verified
+      ? `<span style="color: var(--warn);">✉️ Hall: <b>Pending (noon run)</b></span>`
+      : `<span style="color: var(--danger);">✉️ Hall: <b>Not sent</b></span>`
+) : ""}
                   <button type="button" class="btn-action" style="height: 26px; padding: 0 9px; font-size: 11px; margin-left: auto;" onclick="openEditModal('${escapeHtml(tid)}')">Edit Fields</button>
                 </div>
 
