@@ -978,7 +978,8 @@
       const last_name = document.getElementById("hs-lname").value.trim();
       const local_id = document.getElementById("hs-local").value;
       const role = document.getElementById("hs-role").value;
-      const phone = document.getElementById("hs-phone").value.trim() || null;
+      const phone_number = document.getElementById("hs-phone").value.trim() || null;
+
 
       if (!first_name || !last_name) {
         alert("First Name and Last Name are required.");
@@ -992,15 +993,16 @@
       const res = await fetch(`${SUPABASE_URL}/rest/v1/members`, {
         method: "POST",
         headers: restHeaders(),
-        body: JSON.stringify({
+                body: JSON.stringify({
           first_name,
           last_name,
           local_id,
           building_id: null,
           role,
-          phone,
+          phone_number,
           is_active: true,
         }),
+
       });
 
       btn.disabled = false;
