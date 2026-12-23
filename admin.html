@@ -1,0 +1,1023 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>TAGS v4.0 — Admin &amp; Building Console</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="tags.css" />
+  <script src="tags-shell.js"></script>
+  <script>
+    TAGS_SHELL.applyTheme();
+    TAGS_SHELL.requireAuth({ staffOnly: true });
+  </script>
+  <style>
+    :root {
+      --bg-main: var(--bg-page);
+      --bg-subtle: var(--bg-surface);
+      --accent: var(--accent-primary);
+      --accent-ink: #06131f;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --accent-green: #22c55e;
+      --green-soft: rgba(34, 197, 94, 0.15);
+      --danger: #ef4444;
+      --danger-soft: rgba(239, 68, 68, 0.14);
+      --warn: #f59e0b;
+      --warn-soft: rgba(245, 158, 11, 0.15);
+      --border: var(--border-subtle);
+      --text-main: var(--text-primary);
+      --shadow: var(--shadow-card);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    html[data-theme="light"] {
+      --accent: #0369a1;
+      --accent-ink: #ffffff;
+      --accent-soft: rgba(3, 105, 161, 0.11);
+      --accent-green: #15803d;
+      --green-soft: rgba(21, 128, 61, 0.12);
+      --danger: #b91c1c;
+      --danger-soft: rgba(185, 28, 28, 0.11);
+      --warn: #b45309;
+      --warn-soft: rgba(180, 83, 9, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      padding-bottom: calc(64px + var(--safe-bottom));
+    }
+
+    .hidden { display: none !important; }
+
+    .btn-primary-sm {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border: none;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      height: 36px;
+    }
+
+    .admin-container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 16px 14px;
+    }
+
+    .role-banner {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: var(--shadow);
+    }
+
+    .quick-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .tab-pill {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .tab-pill.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .panel-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: var(--shadow);
+      margin-bottom: 14px;
+    }
+
+    .panel-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .panel-title {
+      font-size: 14px;
+      font-weight: 800;
+    }
+
+    .item-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 12px;
+      border-radius: 10px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      margin-bottom: 8px;
+    }
+
+    .item-main {
+      min-width: 180px;
+      flex: 1;
+    }
+
+    .item-name {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .item-sub {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+      word-break: break-word;
+    }
+
+    .status-pill {
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      white-space: nowrap;
+    }
+
+    .pill-owner { background: rgba(168, 85, 247, 0.18); color: #c084fc; border: 1px solid rgba(168, 85, 247, 0.4); }
+    .pill-local { background: var(--accent-soft); color: var(--accent); border: 1px solid rgba(56, 189, 248, 0.35); }
+    .pill-ba { background: var(--green-soft); color: var(--accent-green); border: 1px solid rgba(34, 197, 94, 0.35); }
+    .pill-badmin { background: var(--warn-soft); color: var(--warn); border: 1px solid rgba(245, 158, 11, 0.35); }
+    .pill-muted { background: var(--bg-subtle); color: var(--text-muted); border: 1px solid var(--border); }
+
+    html[data-theme="light"] .pill-owner { color: #7e22ce; }
+
+    .ba-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .chk-card {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 10px 11px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      cursor: pointer;
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+
+    .chk-card input {
+      width: 17px;
+      height: 17px;
+      accent-color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .input-wrapper {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .input-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    input[type="text"],
+    select {
+      width: 100%;
+      height: 39px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      border-radius: 8px;
+      padding: 0 11px;
+      font-size: 13px;
+      outline: none;
+    }
+
+    input:focus, select:focus { border-color: var(--accent); }
+
+    .filter-bar {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr 1fr;
+      gap: 9px;
+      margin-bottom: 12px;
+    }
+    @media (max-width: 640px) {
+      .filter-bar { grid-template-columns: 1fr; }
+    }
+
+    .btn-action {
+      height: 38px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      color: var(--text-main);
+      padding: 0 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn-action:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-submit { background: var(--accent-green); color: #fff; border: none; }
+
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(4px);
+      z-index: 4000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+
+    .custom-modal {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      width: 100%;
+      max-width: 520px;
+      padding: 20px;
+      box-shadow: var(--shadow);
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .modal-title {
+      font-size: 17px;
+      font-weight: 800;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-btn-row {
+      display: flex;
+      gap: 9px;
+      margin-top: 16px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--bg-card);
+      border: 1px solid var(--accent-green);
+      color: var(--text-main);
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: var(--shadow);
+      z-index: 5000;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="admin-container">
+    <div id="access-denied" class="panel-card hidden" style="text-align: center; padding: 36px 20px;">
+      <div style="font-size: 18px; font-weight: 800; margin-bottom: 6px;">Access Restricted</div>
+      <div style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px;">
+        Admin Console is only available to Building Admins, Business Agents, Local Admins, and Platform Owners.
+      </div>
+      <a href="docket.html" class="btn-action btn-primary-sm" style="text-decoration: none;">Return to Docket</a>
+    </div>
+
+    <div id="admin-workspace" class="hidden">
+      <div class="role-banner">
+        <div>
+          <div style="font-size: 14px; font-weight: 800;" id="admin-user-title">Loading...</div>
+          <div style="font-size: 11.5px; color: var(--text-muted);" id="admin-user-scope">Loading scope...</div>
+        </div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <button type="button" id="btn-new-bldg-top" class="btn-primary-sm hidden" onclick="openNewBuildingModal()">+ New Building</button>
+          <button type="button" id="btn-new-staff-top" class="btn-action hidden" onclick="openHallStaffModal()">+ Add Hall Staff</button>
+        </div>
+      </div>
+
+      <div class="quick-tabs">
+        <button type="button" class="tab-pill active" id="tab-btn-buildings" data-tab="buildings" onclick="switchTab('buildings', this)">Buildings</button>
+        <button type="button" class="tab-pill hidden" id="tab-btn-ba-access" data-tab="ba-access" onclick="switchTab('ba-access', this)">BA Building Access</button>
+        <button type="button" class="tab-pill" id="tab-btn-roles" data-tab="roles" onclick="switchTab('roles', this)">Members &amp; Roles</button>
+      </div>
+
+      <!-- TAB 1: BUILDINGS -->
+      <section id="tab-buildings" class="panel-card">
+        <div class="panel-head">
+          <span class="panel-title">Buildings &amp; Inbound Email Slugs</span>
+          <span id="bldg-count-lbl" style="font-size: 11.5px; color: var(--text-muted); font-weight: 700;">0 buildings</span>
+        </div>
+        <div id="buildings-list"></div>
+      </section>
+
+      <!-- TAB 2: BA BUILDING ACCESS -->
+      <section id="tab-ba-access" class="panel-card hidden">
+        <div class="panel-head">
+          <span class="panel-title">Primary BA Building Assignments</span>
+          <span style="font-size: 11px; color: var(--text-muted); font-weight: 600;">Drives default "My Buildings" &amp; Coverage grouping</span>
+        </div>
+        <div class="input-wrapper" style="max-width: 380px; margin-bottom: 12px;">
+          <span class="input-label">Select Business Agent</span>
+          <select id="ba-select" onchange="renderBaCheckboxes()"></select>
+        </div>
+        <div id="ba-buildings-grid" class="ba-grid"></div>
+        <div style="margin-top: 14px; display: flex; justify-content: flex-end;">
+          <button type="button" id="btn-save-ba-access" class="btn-action btn-submit" onclick="saveBaAssignments()">Save BA Assignments</button>
+        </div>
+      </section>
+
+      <!-- TAB 3: MEMBERS & ROLES -->
+      <section id="tab-roles" class="panel-card hidden">
+        <div class="panel-head">
+          <span class="panel-title">Members &amp; 6-Tier Role Management</span>
+          <span id="member-count-lbl" style="font-size: 11.5px; color: var(--text-muted); font-weight: 700;">0 shown</span>
+        </div>
+        <div class="filter-bar">
+          <input type="text" id="member-search" placeholder="Search name or Employee ID..." oninput="renderMembers()" />
+          <select id="member-role-filter" onchange="renderMembers()">
+            <option value="">All Roles</option>
+            <option value="platform_owner">Platform Owner</option>
+            <option value="local_admin">Local Admin</option>
+            <option value="ba">Business Agent (BA)</option>
+            <option value="building_admin">Building Admin</option>
+            <option value="steward">Steward</option>
+            <option value="member">Member</option>
+          </select>
+          <select id="member-bldg-filter" onchange="renderMembers()">
+            <option value="">All Buildings</option>
+          </select>
+        </div>
+        <div id="members-list"></div>
+      </section>
+    </div>
+  </div>
+
+  <!-- + NEW BUILDING MODAL -->
+  <div id="new-bldg-modal" class="modal-overlay" onclick="if(event.target===this)closeModal('new-bldg-modal')">
+    <div class="custom-modal">
+      <div class="modal-title">
+        <span>+ New Building</span>
+        <button type="button" class="btn-action" style="height: 30px; padding: 0 9px;" onclick="closeModal('new-bldg-modal')">✕</button>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 11px;">
+        <div class="input-wrapper">
+          <span class="input-label">Local *</span>
+          <select id="nb-local"></select>
+        </div>
+        <div class="input-wrapper">
+          <span class="input-label">Building Name *</span>
+          <input type="text" id="nb-name" placeholder="e.g. Fort Wayne East" oninput="previewBuildingSlug()" />
+        </div>
+        <div class="input-wrapper">
+          <span class="input-label">Inbound Email Slug (@tagsapp.org) *</span>
+          <input type="text" id="nb-slug" placeholder="fort-wayne-east" style="font-family: monospace; font-weight: 700;" oninput="nbSlugEdited=true; updateSlugPreview()" />
+          <div id="nb-slug-preview" style="font-size: 11.5px; color: var(--accent); font-weight: 700; margin-top: 2px;">—</div>
+        </div>
+      </div>
+      <div class="modal-btn-row">
+        <button type="button" class="btn-action" style="flex: 1;" onclick="closeModal('new-bldg-modal')">Cancel</button>
+        <button type="button" id="btn-create-bldg" class="btn-action btn-submit" style="flex: 1.4;" onclick="createBuilding()">Create Building</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- + ADD NON-UPS HALL STAFF MODAL -->
+  <div id="hall-staff-modal" class="modal-overlay" onclick="if(event.target===this)closeModal('hall-staff-modal')">
+    <div class="custom-modal">
+      <div class="modal-title">
+        <span>+ Add Hall Staff (Non-UPS)</span>
+        <button type="button" class="btn-action" style="height: 30px; padding: 0 9px;" onclick="closeModal('hall-staff-modal')">✕</button>
+      </div>
+      <div style="font-size: 11.5px; color: var(--text-muted); margin-bottom: 10px;">
+        Leaves <b>building_id</b> blank so non-UPS staff (like Hall IT) never appear on any barn's seniority list.
+      </div>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+        <div class="input-wrapper">
+          <span class="input-label">First Name *</span>
+          <input type="text" id="hs-fname" />
+        </div>
+        <div class="input-wrapper">
+          <span class="input-label">Last Name *</span>
+          <input type="text" id="hs-lname" />
+        </div>
+        <div class="input-wrapper">
+          <span class="input-label">Local *</span>
+          <select id="hs-local"></select>
+        </div>
+        <div class="input-wrapper">
+          <span class="input-label">Role *</span>
+          <select id="hs-role"></select>
+        </div>
+        <div class="input-wrapper" style="grid-column: span 2;">
+          <span class="input-label">Phone (optional)</span>
+          <input type="text" id="hs-phone" placeholder="e.g. 708-555-0199" />
+        </div>
+      </div>
+      <div class="modal-btn-row">
+        <button type="button" class="btn-action" style="flex: 1;" onclick="closeModal('hall-staff-modal')">Cancel</button>
+        <button type="button" id="btn-save-hall-staff" class="btn-action btn-submit" style="flex: 1.4;" onclick="saveHallStaff()">Add Staff Member</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- EDIT MEMBER ROLE MODAL -->
+  <div id="edit-role-modal" class="modal-overlay" onclick="if(event.target===this)closeModal('edit-role-modal')">
+    <div class="custom-modal">
+      <div class="modal-title">
+        <span>Edit Role &amp; Steward Code</span>
+        <button type="button" class="btn-action" style="height: 30px; padding: 0 9px;" onclick="closeModal('edit-role-modal')">✕</button>
+      </div>
+      <input type="hidden" id="er-member-id" />
+      <div id="er-member-summary" style="font-size: 13px; font-weight: 700; margin-bottom: 12px; color: var(--accent);"></div>
+      <div style="display: flex; flex-direction: column; gap: 11px;">
+        <div class="input-wrapper">
+          <span class="input-label">Role</span>
+          <select id="er-role"></select>
+        </div>
+        <div class="input-wrapper">
+          <span class="input-label">Legacy Steward Code (optional — leave blank for BAs on leave)</span>
+          <input type="text" id="er-steward-code" placeholder="e.g. K_Owens" />
+        </div>
+        <div class="input-wrapper">
+          <span class="input-label">Steward Label (optional)</span>
+          <input type="text" id="er-steward-label" placeholder="e.g. West Center Steward" />
+        </div>
+      </div>
+      <div class="modal-btn-row">
+        <button type="button" class="btn-action" style="flex: 1;" onclick="closeModal('edit-role-modal')">Cancel</button>
+        <button type="button" id="btn-save-role" class="btn-action btn-submit" style="flex: 1.4;" onclick="saveMemberRole()">Save Role</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const PROJECT_REF = "yojbwzyrbcsbguouqucj";
+    const SUPABASE_URL = `https://${PROJECT_REF}.supabase.co`;
+    const SUPABASE_ANON_KEY = "sb_publishable_n93F_k_ZUJmpdAUPVqXhQg_e1ELH2We";
+
+    const ROLE_RANK = {
+      member: 1,
+      steward: 2,
+      building_admin: 3,
+      ba: 4,
+      local_admin: 5,
+      platform_owner: 6,
+    };
+
+    const ROLE_LABELS = {
+      member: "Member",
+      steward: "Steward",
+      building_admin: "Building Admin",
+      ba: "Business Agent",
+      local_admin: "Local Admin",
+      platform_owner: "Platform Owner",
+    };
+
+    const shell = TAGS_SHELL.mountShell({
+      title: "Admin",
+      activePage: "admin",
+    });
+    const currentMember = shell?.session || null;
+    const myRole = String(currentMember?.role || "member").toLowerCase();
+    const myRank = ROLE_RANK[myRole] || 0;
+    const myLocalId = currentMember?.local_id || null;
+    const myBuildingId = currentMember?.building_id || null;
+
+    let localsList = [];
+    let buildingsList = [];
+    let membersList = [];
+    let baAccessRows = [];
+    let nbSlugEdited = false;
+
+    function restHeaders(prefer = "return=representation") {
+      return {
+        apikey: SUPABASE_ANON_KEY,
+        "Content-Type": "application/json",
+        Prefer: prefer,
+      };
+    }
+
+    function esc(s) {
+      return String(s ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      clearTimeout(window._adminToastT);
+      window._adminToastT = setTimeout(() => (el.style.display = "none"), 3200);
+    }
+
+    function openModal(id) {
+      document.getElementById(id).style.display = "flex";
+    }
+    function closeModal(id) {
+      document.getElementById(id).style.display = "none";
+    }
+
+    function switchTab(name, btn) {
+      document.querySelectorAll(".tab-pill").forEach((b) => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      document.getElementById("tab-buildings").classList.toggle("hidden", name !== "buildings");
+      document.getElementById("tab-ba-access").classList.toggle("hidden", name !== "ba-access");
+      document.getElementById("tab-roles").classList.toggle("hidden", name !== "roles");
+    }
+
+    function roleBadgeClass(role) {
+      if (role === "platform_owner") return "pill-owner";
+      if (role === "local_admin") return "pill-local";
+      if (role === "ba") return "pill-ba";
+      if (role === "building_admin") return "pill-badmin";
+      return "pill-muted";
+    }
+
+    async function initAdmin() {
+      if (myRank < ROLE_RANK.building_admin) {
+        document.getElementById("access-denied").classList.remove("hidden");
+        return;
+      }
+
+      document.getElementById("admin-workspace").classList.remove("hidden");
+      const fullName = `${currentMember.first_name || ""} ${currentMember.last_name || ""}`.trim() || "Admin";
+      document.getElementById("admin-user-title").textContent = `${fullName} — ${ROLE_LABELS[myRole] || myRole}`;
+
+      const scopeText =
+        myRole === "platform_owner"
+          ? "Scope: All Locals & All Buildings"
+          : myRank >= ROLE_RANK.ba
+            ? `Scope: Local ${myLocalId || "Assigned"}`
+            : "Scope: Home Building Only";
+      document.getElementById("admin-user-scope").textContent = scopeText;
+
+      if (myRank >= ROLE_RANK.ba) {
+        document.getElementById("btn-new-bldg-top").classList.remove("hidden");
+        document.getElementById("tab-btn-ba-access").classList.remove("hidden");
+      }
+      if (myRank >= ROLE_RANK.local_admin) {
+        document.getElementById("btn-new-staff-top").classList.remove("hidden");
+      }
+
+      await loadAdminData();
+    }
+
+    async function loadAdminData() {
+      const bldgFilter =
+        myRole === "platform_owner"
+          ? ""
+          : myRank >= ROLE_RANK.ba && myLocalId
+            ? `local_id=eq.${encodeURIComponent(myLocalId)}&`
+            : `building_id=eq.${encodeURIComponent(myBuildingId)}&`;
+
+      const memFilter =
+        myRole === "platform_owner"
+          ? ""
+          : myRank >= ROLE_RANK.ba && myLocalId
+            ? `local_id=eq.${encodeURIComponent(myLocalId)}&`
+            : `building_id=eq.${encodeURIComponent(myBuildingId)}&`;
+
+      const [locRes, bldgRes, memRes, baRes] = await Promise.all([
+        fetch(`${SUPABASE_URL}/rest/v1/locals?order=local_id.asc`, { headers: restHeaders() }),
+        fetch(`${SUPABASE_URL}/rest/v1/buildings?${bldgFilter}order=building_name.asc`, { headers: restHeaders() }),
+        fetch(
+          `${SUPABASE_URL}/rest/v1/members?${memFilter}select=member_id,building_id,local_id,employee_id,first_name,last_name,role,legacy_steward_code,steward_label,is_active&order=last_name.asc,first_name.asc&limit=1000`,
+          { headers: restHeaders() }
+        ),
+        fetch(`${SUPABASE_URL}/rest/v1/ba_building_access?limit=1000`, { headers: restHeaders() }),
+      ]);
+
+      localsList = locRes.ok ? await locRes.json() : [];
+      buildingsList = bldgRes.ok ? await bldgRes.json() : [];
+      membersList = memRes.ok ? await memRes.json() : [];
+      baAccessRows = baRes.ok ? await baRes.json() : [];
+
+      renderBuildings();
+      populateLocalAndBuildingSelects();
+      populateBaSelector();
+      renderBaCheckboxes();
+      renderMembers();
+    }
+
+    function populateLocalAndBuildingSelects() {
+      const availLocals =
+        myRole === "platform_owner"
+          ? localsList
+          : localsList.filter((l) => String(l.local_id) === String(myLocalId));
+
+      const locOpts = availLocals
+        .map((l) => `<option value="${esc(l.local_id)}">${esc(l.local_name || `Local ${l.local_id}`)}</option>`)
+        .join("");
+      document.getElementById("nb-local").innerHTML = locOpts || `<option value="${esc(myLocalId || "")}">Local ${esc(myLocalId || "")}</option>`;
+      document.getElementById("hs-local").innerHTML = locOpts || `<option value="${esc(myLocalId || "")}">Local ${esc(myLocalId || "")}</option>`;
+
+      const bldgFilter = document.getElementById("member-bldg-filter");
+      bldgFilter.innerHTML =
+        `<option value="">All Buildings</option>` +
+        `<option value="__NONE__">Hall / No Building</option>` +
+        buildingsList.map((b) => `<option value="${esc(b.building_id)}">${esc(b.building_name)}</option>`).join("");
+    }
+
+    function renderBuildings() {
+      document.getElementById("bldg-count-lbl").textContent = `${buildingsList.length} building${buildingsList.length === 1 ? "" : "s"}`;
+      const el = document.getElementById("buildings-list");
+      if (!buildingsList.length) {
+        el.innerHTML = `<div style="font-size:13px;color:var(--text-muted);padding:12px 0;">No buildings found in your scope.</div>`;
+        return;
+      }
+
+      el.innerHTML = buildingsList
+        .map((b) => {
+          const slug = b.inbound_slug ? `${b.inbound_slug}@tagsapp.org` : "No slug set";
+          const assignedCount = baAccessRows.filter((r) => r.building_id === b.building_id).length;
+          return `
+            <div class="item-row">
+              <div class="item-main">
+                <div class="item-name">${esc(b.building_name)}</div>
+                <div class="item-sub">Local ${esc(b.local_id || "—")} • Inbound: <b style="font-family:monospace;">${esc(slug)}</b></div>
+              </div>
+              <span class="status-pill pill-muted">${assignedCount} BA${assignedCount === 1 ? "" : "s"} Assigned</span>
+            </div>`;
+        })
+        .join("");
+    }
+
+    /* + NEW BUILDING WITH COLLISION-SAFE AUTO-GENERATED SLUG */
+    function slugifyBuilding(name) {
+      return String(name || "")
+        .toLowerCase()
+        .trim()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "")
+        .slice(0, 40);
+    }
+
+    function makeCollisionSafeSlug(base) {
+      const taken = new Set(buildingsList.map((b) => String(b.inbound_slug || "").toLowerCase()));
+      if (!base) return "";
+      if (!taken.has(base)) return base;
+      let i = 2;
+      while (taken.has(`${base}-${i}`)) i++;
+      return `${base}-${i}`;
+    }
+
+    function previewBuildingSlug() {
+      if (nbSlugEdited) return;
+      const base = slugifyBuilding(document.getElementById("nb-name").value);
+      document.getElementById("nb-slug").value = makeCollisionSafeSlug(base);
+      updateSlugPreview();
+    }
+
+    function updateSlugPreview() {
+      const val = slugifyBuilding(document.getElementById("nb-slug").value);
+      document.getElementById("nb-slug-preview").textContent = val ? `Email: ${val}@tagsapp.org` : "—";
+    }
+
+    function openNewBuildingModal() {
+      nbSlugEdited = false;
+      document.getElementById("nb-name").value = "";
+      document.getElementById("nb-slug").value = "";
+      updateSlugPreview();
+      openModal("new-bldg-modal");
+    }
+
+    async function createBuilding() {
+      const localId = document.getElementById("nb-local").value;
+      const name = document.getElementById("nb-name").value.trim();
+      const rawSlug = slugifyBuilding(document.getElementById("nb-slug").value);
+      const slug = makeCollisionSafeSlug(rawSlug);
+
+      if (!name || !slug) {
+        alert("Building Name and Inbound Slug are required.");
+        return;
+      }
+
+      const btn = document.getElementById("btn-create-bldg");
+      btn.disabled = true;
+      btn.textContent = "Creating...";
+
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/buildings`, {
+        method: "POST",
+        headers: restHeaders(),
+        body: JSON.stringify({
+          local_id: localId || myLocalId,
+          building_name: name,
+          inbound_slug: slug,
+        }),
+      });
+
+      btn.disabled = false;
+      btn.textContent = "Create Building";
+
+      if (!res.ok) {
+        const msg = await res.text().catch(() => "");
+        alert(`Failed to create building (${res.status}): ${msg}`);
+        return;
+      }
+
+      closeModal("new-bldg-modal");
+      showToast(`Created ${name} (${slug}@tagsapp.org)`);
+      await loadAdminData();
+    }
+
+    /* BA BUILDING ACCESS */
+    function populateBaSelector() {
+      const bas = membersList.filter((m) => m.role === "ba");
+      const sel = document.getElementById("ba-select");
+      if (!bas.length) {
+        sel.innerHTML = `<option value="">No Business Agents yet (promote one in Members & Roles)</option>`;
+        return;
+      }
+      const prev = sel.value;
+      sel.innerHTML = bas
+        .map((m) => `<option value="${esc(m.member_id)}">${esc(`${m.first_name || ""} ${m.last_name || ""}`.trim())} (Local ${esc(m.local_id || "—")})</option>`)
+        .join("");
+      if (prev && bas.some((b) => b.member_id === prev)) sel.value = prev;
+    }
+
+    function renderBaCheckboxes() {
+      const baId = document.getElementById("ba-select").value;
+      const grid = document.getElementById("ba-buildings-grid");
+      const saveBtn = document.getElementById("btn-save-ba-access");
+
+      if (!baId) {
+        grid.innerHTML = `<div style="font-size:12.5px;color:var(--text-muted);">Select a BA above to manage their primary buildings.</div>`;
+        saveBtn.disabled = true;
+        return;
+      }
+      saveBtn.disabled = false;
+
+      const assigned = new Set(baAccessRows.filter((r) => r.member_id === baId).map((r) => r.building_id));
+      grid.innerHTML = buildingsList
+        .map(
+          (b) => `
+          <label class="chk-card">
+            <input type="checkbox" class="ba-bldg-chk" value="${esc(b.building_id)}" ${assigned.has(b.building_id) ? "checked" : ""} />
+            <span>${esc(b.building_name)}</span>
+          </label>`
+        )
+        .join("");
+    }
+
+    async function saveBaAssignments() {
+      const baId = document.getElementById("ba-select").value;
+      if (!baId) return;
+
+      const checkedIds = Array.from(document.querySelectorAll(".ba-bldg-chk:checked")).map((c) => c.value);
+      const existingIds = new Set(baAccessRows.filter((r) => r.member_id === baId).map((r) => r.building_id));
+      const checkedSet = new Set(checkedIds);
+
+      const toAdd = checkedIds.filter((id) => !existingIds.has(id));
+      const toRemove = [...existingIds].filter((id) => !checkedSet.has(id));
+
+      const btn = document.getElementById("btn-save-ba-access");
+      btn.disabled = true;
+      btn.textContent = "Saving...";
+
+      for (const bId of toAdd) {
+        await fetch(`${SUPABASE_URL}/rest/v1/ba_building_access`, {
+          method: "POST",
+          headers: restHeaders("return=minimal"),
+          body: JSON.stringify({ member_id: baId, building_id: bId }),
+        });
+      }
+      for (const bId of toRemove) {
+        await fetch(
+          `${SUPABASE_URL}/rest/v1/ba_building_access?member_id=eq.${encodeURIComponent(baId)}&building_id=eq.${encodeURIComponent(bId)}`,
+          { method: "DELETE", headers: restHeaders("return=minimal") }
+        );
+      }
+
+      btn.disabled = false;
+      btn.textContent = "Save BA Assignments";
+      showToast("BA building assignments saved");
+      await loadAdminData();
+    }
+
+    /* MEMBERS & 6-TIER ROLE MANAGER */
+    function renderMembers() {
+      const q = (document.getElementById("member-search").value || "").trim().toLowerCase();
+      const roleF = document.getElementById("member-role-filter").value;
+      const bldgF = document.getElementById("member-bldg-filter").value;
+
+      const bldgMap = Object.fromEntries(buildingsList.map((b) => [b.building_id, b.building_name]));
+
+      const filtered = membersList.filter((m) => {
+        if (roleF && m.role !== roleF) return false;
+        if (bldgF === "__NONE__" && m.building_id) return false;
+        if (bldgF && bldgF !== "__NONE__" && m.building_id !== bldgF) return false;
+        if (q) {
+          const hay = `${m.first_name || ""} ${m.last_name || ""} ${m.employee_id || ""} ${m.legacy_steward_code || ""}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      document.getElementById("member-count-lbl").textContent = `${filtered.length} shown`;
+      const el = document.getElementById("members-list");
+      if (!filtered.length) {
+        el.innerHTML = `<div style="font-size:13px;color:var(--text-muted);padding:12px 0;">No matching members.</div>`;
+        return;
+      }
+
+      el.innerHTML = filtered
+        .slice(0, 150)
+        .map((m) => {
+          const full = `${m.first_name || ""} ${m.last_name || ""}`.trim() || "Unnamed";
+          const bName = m.building_id ? (bldgMap[m.building_id] || "Building") : "Hall / Non-UPS";
+          const targetRank = ROLE_RANK[m.role] || 1;
+          const isMe = m.member_id === currentMember.member_id;
+          const canEdit = !isMe && m.role !== "platform_owner" && myRank > targetRank;
+
+          return `
+            <div class="item-row">
+              <div class="item-main">
+                <div class="item-name">${esc(full)} <span class="status-pill ${roleBadgeClass(m.role)}" style="margin-left:6px;">${esc(ROLE_LABELS[m.role] || m.role)}</span></div>
+                <div class="item-sub">${esc(bName)}${m.employee_id ? ` • ID ${esc(m.employee_id)}` : ""}${m.legacy_steward_code ? ` • Code: ${esc(m.legacy_steward_code)}` : ""}</div>
+              </div>
+              ${
+                canEdit
+                  ? `<button type="button" class="btn-action" onclick="openEditRoleModal('${esc(m.member_id)}')">Edit Role</button>`
+                  : `<span style="font-size:11px;color:var(--text-muted);font-weight:700;">${isMe ? "You" : "Protected"}</span>`
+              }
+            </div>`;
+        })
+        .join("");
+    }
+
+    function openEditRoleModal(memberId) {
+      const m = membersList.find((x) => x.member_id === memberId);
+      if (!m) return;
+
+      document.getElementById("er-member-id").value = memberId;
+      document.getElementById("er-member-summary").textContent = `${m.first_name || ""} ${m.last_name || ""}`.trim();
+      document.getElementById("er-steward-code").value = m.legacy_steward_code || "";
+      document.getElementById("er-steward-label").value = m.steward_label || "";
+
+      const allowedRoles = Object.entries(ROLE_RANK)
+        .filter(([r, rank]) => rank < myRank && r !== "platform_owner")
+        .map(([r]) => `<option value="${r}" ${m.role === r ? "selected" : ""}>${esc(ROLE_LABELS[r])}</option>`)
+        .join("");
+      document.getElementById("er-role").innerHTML = allowedRoles;
+
+      openModal("edit-role-modal");
+    }
+
+    async function saveMemberRole() {
+      const memberId = document.getElementById("er-member-id").value;
+      const role = document.getElementById("er-role").value;
+      const code = document.getElementById("er-steward-code").value.trim() || null;
+      const label = document.getElementById("er-steward-label").value.trim() || null;
+
+      const btn = document.getElementById("btn-save-role");
+      btn.disabled = true;
+      btn.textContent = "Saving...";
+
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/members?member_id=eq.${encodeURIComponent(memberId)}`, {
+        method: "PATCH",
+        headers: restHeaders(),
+        body: JSON.stringify({
+          role,
+          legacy_steward_code: code,
+          steward_label: label,
+        }),
+      });
+
+      btn.disabled = false;
+      btn.textContent = "Save Role";
+
+      if (!res.ok) {
+        alert(`Failed to update role (${res.status})`);
+        return;
+      }
+
+      closeModal("edit-role-modal");
+      showToast("Role updated");
+      await loadAdminData();
+    }
+
+    /* + ADD NON-UPS HALL STAFF */
+    function openHallStaffModal() {
+      document.getElementById("hs-fname").value = "";
+      document.getElementById("hs-lname").value = "";
+      document.getElementById("hs-phone").value = "";
+
+      const allowedRoles = Object.entries(ROLE_RANK)
+        .filter(([r, rank]) => rank < myRank && r !== "platform_owner" && rank >= ROLE_RANK.ba)
+        .map(([r]) => `<option value="${r}">${esc(ROLE_LABELS[r])}</option>`)
+        .join("");
+      document.getElementById("hs-role").innerHTML = allowedRoles || `<option value="ba">Business Agent</option>`;
+
+      openModal("hall-staff-modal");
+    }
+
+    async function saveHallStaff() {
+      const first_name = document.getElementById("hs-fname").value.trim();
+      const last_name = document.getElementById("hs-lname").value.trim();
+      const local_id = document.getElementById("hs-local").value;
+      const role = document.getElementById("hs-role").value;
+      const phone = document.getElementById("hs-phone").value.trim() || null;
+
+      if (!first_name || !last_name) {
+        alert("First Name and Last Name are required.");
+        return;
+      }
+
+      const btn = document.getElementById("btn-save-hall-staff");
+      btn.disabled = true;
+      btn.textContent = "Adding...";
+
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/members`, {
+        method: "POST",
+        headers: restHeaders(),
+        body: JSON.stringify({
+          first_name,
+          last_name,
+          local_id,
+          building_id: null,
+          role,
+          phone,
+          is_active: true,
+        }),
+      });
+
+      btn.disabled = false;
+      btn.textContent = "Add Staff Member";
+
+      if (!res.ok) {
+        const msg = await res.text().catch(() => "");
+        alert(`Failed to add Hall staff (${res.status}): ${msg}`);
+        return;
+      }
+
+      closeModal("hall-staff-modal");
+      showToast(`Added ${first_name} ${last_name} (${ROLE_LABELS[role]})`);
+      await loadAdminData();
+    }
+
+    initAdmin();
+  </script>
+</body>
+</html>
