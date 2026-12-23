@@ -157,7 +157,7 @@
       margin-bottom: 6px;
     }
 
-    input {
+    input, select {
       width: 100%;
       padding: 12px 14px;
       border-radius: 10px;
@@ -167,7 +167,7 @@
       font-size: 1rem;
     }
 
-    input:focus {
+    input:focus, select:focus {
       outline: none;
       border-color: var(--accent);
     }
@@ -201,6 +201,14 @@
       background: var(--card-2);
       color: var(--text);
       border: 1px solid var(--border);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 8px 12px;
     }
 
     .btn-approve {
@@ -278,6 +286,12 @@
       line-height: 1.55;
     }
 
+    .divider {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 14px 0;
+    }
+
     .row-actions {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -318,7 +332,7 @@
         <span class="tags-version" id="badgeVersion">v4.0</span>
         <span class="tags-stamp stamp-member" id="badgeStamp">MEMBER</span>
       </div>
-      <div class="barn-pill" id="barnPill">Local 710 • FTW</div>
+      <div class="barn-pill" id="barnPill">Local 710 • TAGS</div>
     </div>
 
     <!-- Signed-In Session Card -->
@@ -327,6 +341,56 @@
       <a href="docket.html" class="btn btn-primary" id="openDocketBtn">Open Grievance Docket</a>
       <a href="calendar.html" class="btn btn-secondary">Calendar &amp; Article 6 Holidays</a>
       <button type="button" class="btn btn-secondary" id="logoutBtn" style="margin-top: 14px; color: var(--muted);">Sign Out</button>
+    </section>
+
+    <!-- First-Login Setup Card (Elevated Roles: Forced PIN Change + Optional UPS Info) -->
+    <section id="firstLoginSetupView" class="hidden">
+      <h2 style="margin: 0 0 6px; font-size: 1.05rem;" id="setupTitle">Finish Account Setup</h2>
+      <p class="hint" style="margin: 0 0 14px;" id="setupSubtitle">
+        Fill in whatever you know—nothing here is required except your new PIN if prompted.
+      </p>
+
+      <form id="firstLoginForm">
+        <div id="setupPinBlock" class="hidden">
+          <div class="field">
+            <label for="setupNewPin">Choose Your Permanent 4-Digit PIN *</label>
+            <input id="setupNewPin" type="password" inputmode="numeric" maxlength="4" pattern="\d{4}" placeholder="••••" />
+          </div>
+          <div class="field">
+            <label for="setupConfirmPin">Confirm 4-Digit PIN *</label>
+            <input id="setupConfirmPin" type="password" inputmode="numeric" maxlength="4" pattern="\d{4}" placeholder="••••" />
+          </div>
+          <hr class="divider" id="setupPinDivider" />
+        </div>
+
+        <div id="setupProfileBlock" class="hidden">
+          <div class="field">
+            <label for="setupEmpId">UPS Employee ID (Optional)</label>
+            <input id="setupEmpId" type="text" inputmode="numeric" placeholder="e.g. 1293495" />
+            <div class="hint">Auto-links your account when your home barn's seniority list is uploaded.</div>
+          </div>
+          <div class="field">
+            <label for="setupBuilding">Home Building (Optional)</label>
+            <select id="setupBuilding">
+              <option value="">Union Hall / Not listed yet</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="setupSlic">SLIC Code (Optional)</label>
+            <input id="setupSlic" type="text" inputmode="numeric" maxlength="6" placeholder="e.g. 4684" />
+          </div>
+          <div class="field">
+            <label for="setupPhone">Cell Number (Optional)</label>
+            <input id="setupPhone" type="tel" placeholder="e.g. 260-555-0199" />
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary" id="setupSaveBtn">Save &amp; Continue</button>
+        <button type="button" class="btn btn-secondary hidden" id="setupHallOnlyBtn">Union Hall Only (No UPS Data)</button>
+        <button type="button" class="btn btn-ghost hidden" id="setupRemindBtn">Remind Me Next Time</button>
+      </form>
+
+      <div id="setupBanner" class="banner"></div>
     </section>
 
     <!-- Steward Approval View (?approve=REQ-...) -->
@@ -368,8 +432,8 @@
 
       <form id="loginForm">
         <div class="field">
-          <label for="loginEmpId">Employee ID</label>
-          <input id="loginEmpId" type="text" inputmode="numeric" required placeholder="e.g. 1234567" />
+          <label for="loginEmpId">Employee ID or Username</label>
+          <input id="loginEmpId" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" required placeholder="e.g. 1234567 or nmckinney" />
         </div>
         <div class="field">
           <label for="loginPin">4-Digit PIN</label>
@@ -408,8 +472,10 @@
     const DEFAULT_BUILDING_ID = "11111111-1111-4111-8111-111111111710";
     const SESSION_KEY = "tags_v4_member";
     const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_n93F_k_ZUJmpdAUPVqXhQg_e1ELH2We";
+    const STAFF_ROLES = ["steward", "building_admin", "ba", "local_admin", "platform_owner"];
 
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+    let pendingSetupMember = null;
 
     document.getElementById("badgeVersion").textContent = TAGS_VERSION;
 
@@ -446,11 +512,33 @@
       return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
     }
 
-    async function directSdkLogin(employeeId, pin) {
-      const cleanId = String(employeeId).trim();
+    function buildSessionMember(member) {
+      return {
+        member_id: member.member_id,
+        employee_id: member.employee_id || "",
+        username: member.username || "",
+        first_name: member.first_name || "",
+        last_name: member.last_name || "",
+        role: member.role || "member",
+        steward_label: member.steward_label || "",
+        legacy_steward_code: member.legacy_steward_code || "",
+        slic_code: member.slic_code || "",
+        ft_pt: member.ft_pt || "",
+        work_group: member.work_group || "",
+        local_id: member.local_id || null,
+        building_id: member.building_id || null,
+        phone_number: member.phone_number || "",
+        profile_setup_done: member.profile_setup_done !== false,
+        must_change_pin: member.must_change_pin === true,
+      };
+    }
+
+    async function directSdkLogin(loginInput, pin) {
+      const cleanId = String(loginInput).trim();
       const cleanPin = String(pin).trim();
 
-      const { data: rows, error } = await sb
+      // 1) Try matching employee_id
+      let { data: rows, error } = await sb
         .from("members")
         .select("*")
         .eq("employee_id", cleanId);
@@ -458,13 +546,25 @@
       if (error) {
         throw new Error(`Database lookup failed (${error.code || "err"}): ${error.message}`);
       }
+
+      // 2) Fallback: try matching username (case-insensitive)
       if (!rows || rows.length === 0) {
-        throw new Error(`Employee ID #${cleanId} was not found on the roster.`);
+        const resUser = await sb
+          .from("members")
+          .select("*")
+          .ilike("username", cleanId);
+        if (resUser.error) {
+          throw new Error(`Username lookup failed (${resUser.error.code || "err"}): ${resUser.error.message}`);
+        }
+        rows = resUser.data || [];
+      }
+
+      if (!rows || rows.length === 0) {
+        throw new Error(`No account found for "${cleanId}". Check your Employee ID or Username.`);
       }
 
       const member = rows.find((m) => m.building_id === DEFAULT_BUILDING_ID) || rows[0];
-      const staffRoles = ["steward", "building_admin", "ba", "local_admin", "platform_owner"];
-      const isElevated = staffRoles.includes(String(member.role || "").toLowerCase());
+      const isElevated = STAFF_ROLES.includes(String(member.role || "").toLowerCase());
       if (member.is_active === false && !isElevated) {
         throw new Error("This roster profile is marked inactive. Contact your Steward.");
       }
@@ -479,39 +579,11 @@
         throw new Error("Incorrect 4-digit PIN.");
       }
 
-      return {
-        member: {
-          member_id: member.member_id,
-          employee_id: member.employee_id,
-          first_name: member.first_name || "",
-          last_name: member.last_name || "",
-          role: member.role || "member",
-          steward_label: member.steward_label || "",
-          legacy_steward_code: member.legacy_steward_code || "",
-          slic_code: member.slic_code || "",
-          ft_pt: member.ft_pt || "",
-          work_group: member.work_group || "",
-          local_id: member.local_id || null,
-          building_id: member.building_id || null,
-          phone_number: member.phone_number || "",
-        },
-      };
+      return { member: buildSessionMember(member) };
     }
 
     async function callAuthGateway(payload) {
       if (payload.action === "login") {
-        try {
-          const res = await fetch(AUTH_GATEWAY_URL, {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              apikey: SUPABASE_PUBLISHABLE_KEY,
-            },
-            body: JSON.stringify({ building_id: DEFAULT_BUILDING_ID, ...payload }),
-          });
-          const data = await res.json().catch(() => ({}));
-          if (res.ok && data.member) return data;
-        } catch (_) {}
         return await directSdkLogin(payload.employee_id, payload.pin);
       }
 
@@ -543,6 +615,7 @@
     function renderSession(member) {
       applyBadgeRole(member.role);
       document.getElementById("authTabsView").classList.add("hidden");
+      document.getElementById("firstLoginSetupView").classList.add("hidden");
       document.getElementById("stewardApproveView").classList.add("hidden");
       document.getElementById("claimInviteView").classList.add("hidden");
       document.getElementById("sessionView").classList.remove("hidden");
@@ -551,14 +624,135 @@
       document.getElementById("openDocketBtn").textContent =
         roleUpper === "MEMBER" ? "View My Grievances & Barn Info" : "Open Steward Grievance Docket";
 
+      const idDisplay = member.employee_id
+        ? `Employee ID: <code>${member.employee_id}</code>`
+        : `Username: <code>${member.username || "N/A"}</code>`;
+
       document.getElementById("sessionDetails").innerHTML = `
         <strong>${member.first_name || ""} ${member.last_name || ""}</strong><br/>
-        Employee ID: <code>${member.employee_id}</code><br/>
+        ${idDisplay}<br/>
         Role: <code>${member.role}</code>${member.steward_label ? ` (${member.steward_label})` : ""}<br/>
-        Group: <code>${member.work_group || "N/A"}</code>
+        Group: <code>${member.work_group || "Union Hall"}</code>
       `;
     }
 
+    async function openFirstLoginSetup(member) {
+      pendingSetupMember = member;
+      applyBadgeRole(member.role);
+
+      document.getElementById("authTabsView").classList.add("hidden");
+      document.getElementById("sessionView").classList.add("hidden");
+      document.getElementById("firstLoginSetupView").classList.remove("hidden");
+
+      const needsPin = member.must_change_pin === true;
+      const needsProfile = member.profile_setup_done === false;
+
+      document.getElementById("setupTitle").textContent =
+        needsPin && !needsProfile ? "Set Your Permanent PIN" : `Welcome, ${member.first_name || "Teamster"}`;
+
+      document.getElementById("setupPinBlock").classList.toggle("hidden", !needsPin);
+      document.getElementById("setupPinDivider").classList.toggle("hidden", !(needsPin && needsProfile));
+      document.getElementById("setupProfileBlock").classList.toggle("hidden", !needsProfile);
+      document.getElementById("setupHallOnlyBtn").classList.toggle("hidden", !needsProfile);
+      document.getElementById("setupRemindBtn").classList.toggle("hidden", !needsProfile);
+
+      document.getElementById("setupNewPin").required = needsPin;
+      document.getElementById("setupConfirmPin").required = needsPin;
+
+      if (needsProfile) {
+        document.getElementById("setupEmpId").value = member.employee_id || "";
+        document.getElementById("setupSlic").value = member.slic_code || "";
+        document.getElementById("setupPhone").value = member.phone_number || "";
+
+        const bSelect = document.getElementById("setupBuilding");
+        bSelect.innerHTML = `<option value="">Union Hall / Not listed yet</option>`;
+        let q = sb.from("buildings").select("building_id, building_name").order("building_name");
+        if (member.local_id) q = q.eq("local_id", member.local_id);
+        const { data: bList } = await q;
+        (bList || []).forEach((b) => {
+          const opt = document.createElement("option");
+          opt.value = b.building_id;
+          opt.textContent = b.building_name;
+          if (member.building_id && member.building_id === b.building_id) opt.selected = true;
+          bSelect.appendChild(opt);
+        });
+      }
+    }
+
+    async function completeFirstLogin(mode) {
+      const setupBanner = document.getElementById("setupBanner");
+      hideBanner(setupBanner);
+      if (!pendingSetupMember) return;
+
+      const needsPin = pendingSetupMember.must_change_pin === true;
+      const updates = {};
+
+      if (needsPin) {
+        const p1 = document.getElementById("setupNewPin").value.trim();
+        const p2 = document.getElementById("setupConfirmPin").value.trim();
+        if (!/^\d{4}$/.test(p1)) {
+          showBanner(setupBanner, "Please enter a valid 4-digit PIN before continuing.", "err");
+          return;
+        }
+        if (p1 !== p2) {
+          showBanner(setupBanner, "PINs do not match. Please re-enter.", "err");
+          return;
+        }
+        updates.pin_hash = await sha256Hex(p1);
+        updates.is_pin_active = true;
+        updates.must_change_pin = false;
+      }
+
+      if (mode === "save" && pendingSetupMember.profile_setup_done === false) {
+        const empId = document.getElementById("setupEmpId").value.trim();
+        const bId = document.getElementById("setupBuilding").value || null;
+        const slic = document.getElementById("setupSlic").value.trim();
+        const phone = document.getElementById("setupPhone").value.trim();
+
+        if (empId) updates.employee_id = empId;
+        if (bId) updates.building_id = bId;
+        if (slic) updates.slic_code = slic;
+        if (phone) updates.phone_number = phone;
+        updates.profile_setup_done = true;
+      } else if (mode === "hall_only") {
+        updates.profile_setup_done = true;
+      }
+      // mode === "remind": leaves profile_setup_done as false, still saves new PIN if required
+
+      const saveBtn = document.getElementById("setupSaveBtn");
+      saveBtn.disabled = true;
+      try {
+        if (Object.keys(updates).length > 0) {
+          const { data, error } = await sb
+            .from("members")
+            .update(updates)
+            .eq("member_id", pendingSetupMember.member_id)
+            .select("*")
+            .single();
+
+          if (error) throw new Error(error.message);
+          pendingSetupMember = buildSessionMember(data);
+        }
+
+        localStorage.setItem(SESSION_KEY, JSON.stringify(pendingSetupMember));
+        window.location.replace(
+          TAGS_SHELL.getEffectiveRole(pendingSetupMember) === "member" ? "member.html" : "docket.html"
+        );
+      } catch (err) {
+        showBanner(setupBanner, `Could not save setup: ${err.message}`, "err");
+      } finally {
+        saveBtn.disabled = false;
+      }
+    }
+
+    document.getElementById("firstLoginForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      completeFirstLogin("save");
+    });
+    document.getElementById("setupHallOnlyBtn").addEventListener("click", () => completeFirstLogin("hall_only"));
+    document.getElementById("setupRemindBtn").addEventListener("click", () => completeFirstLogin("remind"));
+
+    // Tab switching
     const tabLogin = document.getElementById("tabLogin");
     const tabActivate = document.getElementById("tabActivate");
     const loginForm = document.getElementById("loginForm");
@@ -595,8 +789,15 @@
           employee_id: document.getElementById("loginEmpId").value.trim(),
           pin: document.getElementById("loginPin").value.trim(),
         });
-        localStorage.setItem(SESSION_KEY, JSON.stringify(data.member));
-        renderSession(data.member);
+
+        const m = data.member;
+        const isElevated = STAFF_ROLES.includes(String(m.role || "").toLowerCase());
+        if (isElevated && (m.must_change_pin === true || m.profile_setup_done === false)) {
+          await openFirstLoginSetup(m);
+        } else {
+          localStorage.setItem(SESSION_KEY, JSON.stringify(m));
+          renderSession(m);
+        }
       } catch (err) {
         showBanner(authBanner, err.message, "err");
       } finally {
