@@ -44,7 +44,7 @@
 
   function normalizeRole(rawRole) {
     const r = String(rawRole || "member").toLowerCase().trim();
-    if (r === "system_admin" || r === "super_admin" || r === "developer" || r === "admin") return "system_admin";
+    if (r === "platform_owner" || r === "local_admin" || r === "system_admin" || r === "super_admin" || r === "developer" || r === "admin") return "system_admin";
     if (r === "ba" || r === "business_agent") return "ba";
     if (r === "building_admin" || r === "chief_steward" || r === "steward") return "steward";
     return "member";
