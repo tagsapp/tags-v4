@@ -4,10 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>TAGS v4.0 — Member Sign-In &amp; Activation</title>
-  
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&display=swap" rel="stylesheet" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&display=swap" rel="stylesheet" />
 
   <style>
     :root {
@@ -56,8 +55,7 @@
       margin-bottom: 18px;
     }
 
-    /* Dynamic TAGS Hexagonal Badge + Version Medallion + Role Stamp */
-        .tags-badge {
+    .tags-badge {
       position: relative;
       display: inline-block;
       width: 215px;
@@ -109,7 +107,6 @@
     .stamp-steward { color: #d91414; }
     .stamp-ba      { color: #f59e0b; font-size: 8.6cqw; }
     .stamp-admin   { color: #38bdf8; font-size: 15cqw; }
-
 
     .barn-pill {
       font-size: 0.75rem;
@@ -290,17 +287,16 @@
 
     .hidden { display: none !important; }
   </style>
-    
+
   <link rel="stylesheet" href="tags.css" />
   <script src="tags-shell.js"></script>
   <script>
     TAGS_SHELL.applyTheme();
     TAGS_SHELL.redirectIfLoggedIn();
   </script>
-
 </head>
 <body>
-    <svg width="0" height="0" style="position: absolute; pointer-events: none;" aria-hidden="true">
+  <svg width="0" height="0" style="position: absolute; pointer-events: none;" aria-hidden="true">
     <defs>
       <filter id="stamp-grunge" x="-15%" y="-15%" width="130%" height="130%">
         <feTurbulence type="fractalNoise" baseFrequency="0.14" numOctaves="3" seed="7" result="noise" />
@@ -404,7 +400,7 @@
     </section>
   </main>
 
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
     const TAGS_VERSION = "v4.0";
     const SUPABASE_URL = "https://yojbwzyrbcsbguouqucj.supabase.co";
@@ -413,7 +409,6 @@
     const SESSION_KEY = "tags_v4_member";
     const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_n93F_k_ZUJmpdAUPVqXhQg_e1ELH2We";
 
-    // Official Supabase client (handles sb_publishable_* keys without 401s)
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 
     document.getElementById("badgeVersion").textContent = TAGS_VERSION;
@@ -423,7 +418,15 @@
       const r = (roleRaw || "member").toLowerCase();
       stampEl.className = "tags-stamp";
 
-      if (r === "admin" || r === "developer" || r === "system_developer") {
+      if (
+        r === "platform_owner" ||
+        r === "local_admin" ||
+        r === "system_admin" ||
+        r === "super_admin" ||
+        r === "admin" ||
+        r === "developer" ||
+        r === "system_developer"
+      ) {
         stampEl.textContent = "ADMIN";
         stampEl.classList.add("stamp-admin");
       } else if (r === "ba" || r === "business_agent") {
@@ -460,7 +463,9 @@
       }
 
       const member = rows.find((m) => m.building_id === DEFAULT_BUILDING_ID) || rows[0];
-      if (member.is_active === false) {
+      const staffRoles = ["steward", "building_admin", "ba", "local_admin", "platform_owner"];
+      const isElevated = staffRoles.includes(String(member.role || "").toLowerCase());
+      if (member.is_active === false && !isElevated) {
         throw new Error("This roster profile is marked inactive. Contact your Steward.");
       }
 
@@ -486,7 +491,8 @@
           slic_code: member.slic_code || "",
           ft_pt: member.ft_pt || "",
           work_group: member.work_group || "",
-          building_id: member.building_id || DEFAULT_BUILDING_ID,
+          local_id: member.local_id || null,
+          building_id: member.building_id || null,
           phone_number: member.phone_number || "",
         },
       };
@@ -494,7 +500,6 @@
 
     async function callAuthGateway(payload) {
       if (payload.action === "login") {
-        // Try Edge Function first, fall back cleanly to SDK login
         try {
           const res = await fetch(AUTH_GATEWAY_URL, {
             method: "POST",
@@ -506,9 +511,7 @@
           });
           const data = await res.json().catch(() => ({}));
           if (res.ok && data.member) return data;
-        } catch (_) {
-          // Fall through to SDK login
-        }
+        } catch (_) {}
         return await directSdkLogin(payload.employee_id, payload.pin);
       }
 
@@ -556,7 +559,6 @@
       `;
     }
 
-    // Tab switching
     const tabLogin = document.getElementById("tabLogin");
     const tabActivate = document.getElementById("tabActivate");
     const loginForm = document.getElementById("loginForm");
@@ -581,7 +583,6 @@
       hideBanner(authBanner);
     });
 
-    // Standard login
     loginForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       hideBanner(authBanner);
@@ -604,7 +605,6 @@
       }
     });
 
-    // Self-serve SMS activation request
     activateForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       hideBanner(authBanner);
@@ -635,13 +635,11 @@
       }
     });
 
-    // Sign out
     document.getElementById("logoutBtn").addEventListener("click", () => {
       localStorage.removeItem(SESSION_KEY);
       window.location.reload();
     });
 
-    // URL query routing (?approve=... or ?claim=...)
     const params = new URLSearchParams(window.location.search);
     const approveCode = params.get("approve");
     const claimToken = params.get("claim");
@@ -727,7 +725,3 @@
   </script>
 </body>
 </html>
-
-
-  
-  
