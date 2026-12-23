@@ -7,7 +7,6 @@
   const TAGS_CONFIG = {
     version: "v4.0",
     logoPath: "assets/tags-logo-blank.png",
-    // Adjust sessionKeys if your index.html stores the session under a different key
     sessionKeys: ["tags_v4_member", "tags_session", "tagsUser", "tags_user"],
     themeKey: "tags_theme",
     viewAsKey: "tags_view_as",
@@ -44,7 +43,14 @@
 
   function normalizeRole(rawRole) {
     const r = String(rawRole || "member").toLowerCase().trim();
-    if (r === "platform_owner" || r === "local_admin" || r === "system_admin" || r === "super_admin" || r === "developer" || r === "admin") return "system_admin";
+    if (
+      r === "platform_owner" ||
+      r === "local_admin" ||
+      r === "system_admin" ||
+      r === "super_admin" ||
+      r === "developer" ||
+      r === "admin"
+    ) return "system_admin";
     if (r === "ba" || r === "business_agent") return "ba";
     if (r === "building_admin" || r === "chief_steward" || r === "steward") return "steward";
     return "member";
@@ -68,7 +74,6 @@
       case "ba":
         return { label: "BA", cls: "role-ba", isStaff: true };
       case "steward":
-        // building_admin & steward both render crimson STEWARD pill
         return { label: "STEWARD", cls: "role-steward", isStaff: true };
       default:
         return { label: "", cls: "role-member", isStaff: false };
@@ -103,7 +108,6 @@
   function redirectIfLoggedIn() {
     const session = getSession();
     if (!session) return false;
-    // Allow explicit ?logout=1 or ?claim= / ?approve= flows to stay on index.html
     const params = new URLSearchParams(window.location.search);
     if (params.has("claim") || params.has("approve") || params.has("setup")) return false;
     if (params.get("logout") === "1") {
@@ -173,7 +177,7 @@
 
     const isLight = document.documentElement.getAttribute("data-theme") === "light";
 
-        if (!document.getElementById("stamp-grunge")) {
+    if (!document.getElementById("stamp-grunge")) {
       document.body.insertAdjacentHTML(
         "afterbegin",
         `<svg width="0" height="0" style="position:absolute;pointer-events:none;" aria-hidden="true">
@@ -189,8 +193,7 @@
       );
     }
 
-     
-     const shellHtml = `
+    const shellHtml = `
       <header class="tags-topbar">
         <div class="tags-topbar-left">
           <button type="button" id="tagsMenuBtn" class="tags-menu-btn" aria-label="Open menu">☰</button>
