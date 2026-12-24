@@ -159,9 +159,11 @@
     if (actualRole === "system_admin" || effectiveRole === "member") {
       navLinks.push({ id: "member", label: "🪪 Member Portal", href: TAGS_CONFIG.routes.member });
     }
-    if (actualRole === "system_admin" || actualRole === "ba") {
+        const rawRole = String(session.role || "").toLowerCase().trim();
+    if (actualRole === "system_admin" || actualRole === "ba" || rawRole === "building_admin") {
       navLinks.push({ id: "admin", label: "🛡️ Admin / BA Console", href: TAGS_CONFIG.routes.admin });
     }
+
 
     const viewAsHtml =
       actualRole === "system_admin"
