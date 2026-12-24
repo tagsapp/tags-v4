@@ -1240,29 +1240,11 @@
         <button type="button" class="preset-mini-btn" onclick="applyCoveragePreset('all')">All Stewards</button>
       </div>
 
-      <div class="settings-section-lbl">Steward Roster (Multi-Select)</div>
-      <div style="max-height: 175px; overflow-y: auto; padding: 6px 14px; display: flex; flex-direction: column; gap: 6px;">
-        <label style="display: flex; align-items: center; gap: 9px; font-size: 12.5px; font-weight: 600; cursor: pointer;">
-          <input type="checkbox" class="steward-filter-chk" value="K_Owens" data-name="Kris Owens" checked onchange="applyFilters()" style="width: 16px; height: 16px; accent-color: var(--accent);" />
-          Kris Owens (K_Owens)
-        </label>
-        <label style="display: flex; align-items: center; gap: 9px; font-size: 12.5px; font-weight: 600; cursor: pointer;">
-          <input type="checkbox" class="steward-filter-chk" value="D_Small" data-name="Diana Small" checked onchange="applyFilters()" style="width: 16px; height: 16px; accent-color: var(--accent);" />
-          Diana Small (D_Small)
-        </label>
-        <label style="display: flex; align-items: center; gap: 9px; font-size: 12.5px; font-weight: 600; cursor: pointer;">
-          <input type="checkbox" class="steward-filter-chk" value="D_Gerardot" data-name="Derek Gerardot" checked onchange="applyFilters()" style="width: 16px; height: 16px; accent-color: var(--accent);" />
-          Derek Gerardot (D_Gerardot)
-        </label>
-        <label style="display: flex; align-items: center; gap: 9px; font-size: 12.5px; font-weight: 600; cursor: pointer;">
-          <input type="checkbox" class="steward-filter-chk" value="R_Hicks" data-name="Ronald Hicks" checked onchange="applyFilters()" style="width: 16px; height: 16px; accent-color: var(--accent);" />
-          Ronald Hicks (R_Hicks)
-        </label>
-        <label style="display: flex; align-items: center; gap: 9px; font-size: 12.5px; font-weight: 600; cursor: pointer;">
-          <input type="checkbox" class="steward-filter-chk" value="UNASSIGNED" data-name="Unassigned" checked onchange="applyFilters()" style="width: 16px; height: 16px; accent-color: var(--accent);" />
-          Unassigned / Other
-        </label>
+            <div class="settings-section-lbl">Steward Roster (Multi-Select)</div>
+      <div id="steward-roster-list" style="max-height: 175px; overflow-y: auto; padding: 6px 14px; display: flex; flex-direction: column; gap: 6px;">
+        <div style="font-size: 12px; color: var(--text-muted);">Loading stewards...</div>
       </div>
+
 
       <div class="settings-section-lbl">Display &amp; Mode</div>
       <label class="settings-item">
@@ -1721,6 +1703,52 @@
         "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
     }
 
+    await loadStewardRoster(activeBuildingId);
+        async function loadStewardRoster(buildingId) {
+      const container = document.getElementById("steward-roster-list");
+      if (!container) return;
+
+      if (!buildingId) {
+        container.innerHTML = `<div style="font-size: 12px; color: var(--text-muted);">No building selected.</div>`;
+        return;
+      }
+
+      const url =
+        `${SUPABASE_URL}/rest/v1/members` +
+        `?building_id=eq.${encodeURIComponent(buildingId)}` +
+        `&role=in.(steward,building_admin,platform_owner)` +
+        `&select=member_id,first_name,last_name,legacy_steward_code,username,employee_id,role` +
+        `&order=last_name.asc,first_name.asc`;
+
+      const res = await fetch(url, {
+        headers: { apikey: SUPABASE_ANON_KEY },
+      });
+
+      const stewards = res.ok ? await res.json() : [];
+
+      const rows = stewards.map((m) => {
+        const fullName = `${m.first_name || ""} ${m.last_name || ""}`.trim() || m.username || "Steward";
+        const val = m.legacy_steward_code || m.username || m.employee_id || m.member_id;
+        const label = m.legacy_steward_code ? `${fullName} (${m.legacy_steward_code})` : fullName;
+
+        return `
+          <label style="display: flex; align-items: center; gap: 9px; font-size: 12.5px; font-weight: 600; cursor: pointer;">
+            <input type="checkbox" class="steward-filter-chk" value="${esc(val)}" data-name="${esc(fullName)}" checked onchange="applyFilters()" style="width: 16px; height: 16px; accent-color: var(--accent);" />
+            ${esc(label)}
+          </label>`;
+      });
+
+      // Always keep Unassigned / Other at the bottom
+      rows.push(`
+        <label style="display: flex; align-items: center; gap: 9px; font-size: 12.5px; font-weight: 600; cursor: pointer;">
+          <input type="checkbox" class="steward-filter-chk" value="UNASSIGNED" data-name="Unassigned" checked onchange="applyFilters()" style="width: 16px; height: 16px; accent-color: var(--accent);" />
+          Unassigned / Other
+        </label>`);
+
+      container.innerHTML = rows.join("");
+    }
+
+      
     /* MOUNT SHARED TAGS SHELL */
     const shell = TAGS_SHELL.mountShell({
       title: "Docket",
