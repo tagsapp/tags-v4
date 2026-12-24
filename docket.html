@@ -1738,15 +1738,11 @@
           </label>`;
       });
 
-      // Always keep Unassigned / Other at the bottom
-      rows.push(`
-        <label style="display: flex; align-items: center; gap: 9px; font-size: 12.5px; font-weight: 600; cursor: pointer;">
-          <input type="checkbox" class="steward-filter-chk" value="UNASSIGNED" data-name="Unassigned" checked onchange="applyFilters()" style="width: 16px; height: 16px; accent-color: var(--accent);" />
-          Unassigned / Other
-        </label>`);
-
-      container.innerHTML = rows.join("");
+            container.innerHTML = rows.length
+        ? rows.join("")
+        : `<div style="font-size: 12px; color: var(--text-muted);">No stewards assigned to this building yet.</div>`;
     }
+
 
       
     /* MOUNT SHARED TAGS SHELL */
