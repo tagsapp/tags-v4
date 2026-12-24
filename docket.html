@@ -1694,7 +1694,6 @@
     const SUPABASE_URL = `https://${PROJECT_REF}.supabase.co`;
     const SCAN_URL = `${SUPABASE_URL}/functions/v1/scan-grievance`;
     const DISPATCH_URL = `${SUPABASE_URL}/functions/v1/dispatch-hall-packets`;
-    const BUILDING_ID = "11111111-1111-4111-8111-111111111710";
     const SUPABASE_ANON_KEY = "sb_publishable_n93F_k_ZUJmpdAUPVqXhQg_e1ELH2We";
     const CUSTOM_PRESET_KEY = "tags_v4_docket_print_preset";
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
@@ -1703,8 +1702,17 @@
         "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
     }
 
-    await loadStewardRoster(activeBuildingId);
-        async function loadStewardRoster(buildingId) {
+    /* MOUNT SHARED TAGS SHELL */
+    const shell = TAGS_SHELL.mountShell({
+      title: "Docket",
+      activePage: "docket"
+    });
+    const currentMember = shell?.session || null;
+    const BUILDING_ID = currentMember?.building_id || "11111111-1111-4111-8111-111111111710";
+
+    let buildingStewards = [];
+
+    async function loadStewardRoster(buildingId) {
       const container = document.getElementById("steward-roster-list");
       if (!container) return;
 
@@ -1724,33 +1732,37 @@
         headers: { apikey: SUPABASE_ANON_KEY },
       });
 
-      const stewards = res.ok ? await res.json() : [];
+      buildingStewards = res.ok ? await res.json() : [];
 
-      const rows = stewards.map((m) => {
+      const rows = buildingStewards.map((m) => {
         const fullName = `${m.first_name || ""} ${m.last_name || ""}`.trim() || m.username || "Steward";
         const val = m.legacy_steward_code || m.username || m.employee_id || m.member_id;
         const label = m.legacy_steward_code ? `${fullName} (${m.legacy_steward_code})` : fullName;
 
         return `
           <label style="display: flex; align-items: center; gap: 9px; font-size: 12.5px; font-weight: 600; cursor: pointer;">
-            <input type="checkbox" class="steward-filter-chk" value="${esc(val)}" data-name="${esc(fullName)}" checked onchange="applyFilters()" style="width: 16px; height: 16px; accent-color: var(--accent);" />
-            ${esc(label)}
+            <input type="checkbox" class="steward-filter-chk" value="${escapeHtml(val)}" data-name="${escapeHtml(fullName)}" checked onchange="applyFilters()" style="width: 16px; height: 16px; accent-color: var(--accent);" />
+            ${escapeHtml(label)}
           </label>`;
       });
 
-            container.innerHTML = rows.length
+      container.innerHTML = rows.length
         ? rows.join("")
         : `<div style="font-size: 12px; color: var(--text-muted);">No stewards assigned to this building yet.</div>`;
+
+      const optHtml = buildingStewards
+        .map((m) => {
+          const fullName = `${m.first_name || ""} ${m.last_name || ""}`.trim() || m.username || "Steward";
+          const val = m.legacy_steward_code || m.username || m.employee_id || m.member_id;
+          return `<option value="${escapeHtml(val)}">${escapeHtml(fullName)}</option>`;
+        })
+        .join("");
+
+      const scanSel = document.getElementById("stewardCode");
+      const editSel = document.getElementById("edit-gr-steward");
+      if (scanSel && optHtml) scanSel.innerHTML = optHtml;
+      if (editSel && optHtml) editSel.innerHTML = optHtml;
     }
-
-
-      
-    /* MOUNT SHARED TAGS SHELL */
-    const shell = TAGS_SHELL.mountShell({
-      title: "Docket",
-      activePage: "docket"
-    });
-    const currentMember = shell?.session || null;
 
     function closeShellDrawer() {
       document.getElementById("tagsDrawer")?.classList.remove("open");
@@ -2502,7 +2514,7 @@ document.getElementById("precedent-mode-banner").classList.add("hidden");
     /* LOAD ROSTER, SUPERVISORS, DROPDOWNS, HEARINGS & GRIEVANCES */
     async function refreshAllData() {
       try {
-        await Promise.all([loadDropdownOptions(), loadLocalHearings()]);
+    await Promise.all([loadDropdownOptions(), loadLocalHearings(), loadStewardRoster(BUILDING_ID)]);
 
         const [grievRes, supRes, memRes, bldgRes] = await Promise.all([
           fetch(`${SUPABASE_URL}/rest/v1/grievances?building_id=eq.${BUILDING_ID}&order=violation_date.desc.nullslast,created_at.desc&limit=500`, {
@@ -3042,8 +3054,9 @@ currentLocalId = bldgRows[0]?.local_id || null;
         if (!isInActiveDocketWindow(item)) return false;
 
         const stCode = (item.steward_of_record || "").trim();
-        const stewardMatch = stCode ? checkedStewards.includes(stCode) : checkedStewards.includes("UNASSIGNED");
+        const stewardMatch = !stCode || checkedStewards.includes(stCode);
         if (!stewardMatch) return false;
+
 
         const isSettled = Boolean(item.disposition || item.settled_date);
         const isReview = Boolean(item.needs_review);
