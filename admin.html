@@ -1006,7 +1006,18 @@
       const bldgMap = Object.fromEntries(buildingsList.map((b) => [b.building_id, b.building_name]));
 
       const filtered = membersList.filter((m) => {
-        if (roleF && m.role !== roleF) return false;
+        if (roleF) {
+  const matchesExact = m.role === roleF;
+  const isOwner = m.role === "platform_owner";
+  const isBAdmin = m.role === "building_admin";
+
+  const matchesHierarchical =
+    (roleF === "steward" && (isBAdmin || isOwner)) ||
+    (roleF === "building_admin" && isOwner);
+
+  if (!matchesExact && !matchesHierarchical) return false;
+}
+
         if (bldgF === "__NONE__" && m.building_id) return false;
         if (bldgF && bldgF !== "__NONE__" && m.building_id !== bldgF) return false;
         if (q) {
