@@ -343,22 +343,26 @@
       <button type="button" class="btn btn-secondary" id="logoutBtn" style="margin-top: 14px; color: var(--muted);">Sign Out</button>
     </section>
 
-    <!-- First-Login Setup Card (Elevated Roles: Forced PIN Change + Optional UPS Info) -->
+    <!-- First-Login Setup Card (Elevated Roles: Forced PIN/Password Change + Optional UPS Info) -->
     <section id="firstLoginSetupView" class="hidden">
       <h2 style="margin: 0 0 6px; font-size: 1.05rem;" id="setupTitle">Finish Account Setup</h2>
       <p class="hint" style="margin: 0 0 14px;" id="setupSubtitle">
-        Fill in whatever you know—nothing here is required except your new PIN if prompted.
+        Pick your permanent PIN or password (4–16 characters). UPS details below are optional.
       </p>
 
       <form id="firstLoginForm">
         <div id="setupPinBlock" class="hidden">
           <div class="field">
-            <label for="setupNewPin">Choose Your Permanent 4-Digit PIN *</label>
-            <input id="setupNewPin" type="password" inputmode="numeric" maxlength="4" pattern="\d{4}" placeholder="••••" />
+            <label for="setupUsername">Username (Optional — keep or change)</label>
+            <input id="setupUsername" type="text" autocapitalize="none" autocorrect="off" placeholder="e.g. bsmith" />
           </div>
           <div class="field">
-            <label for="setupConfirmPin">Confirm 4-Digit PIN *</label>
-            <input id="setupConfirmPin" type="password" inputmode="numeric" maxlength="4" pattern="\d{4}" placeholder="••••" />
+            <label for="setupNewPin">Choose Your PIN or Password (4–16 chars) *</label>
+            <input id="setupNewPin" type="password" minlength="4" maxlength="16" placeholder="4 to 16 characters" />
+          </div>
+          <div class="field">
+            <label for="setupConfirmPin">Confirm PIN or Password *</label>
+            <input id="setupConfirmPin" type="password" minlength="4" maxlength="16" placeholder="Re-enter PIN or password" />
           </div>
           <hr class="divider" id="setupPinDivider" />
         </div>
@@ -436,8 +440,8 @@
           <input id="loginEmpId" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" required placeholder="e.g. 1234567 or nmckinney" />
         </div>
         <div class="field">
-          <label for="loginPin">4-Digit PIN</label>
-          <input id="loginPin" type="password" inputmode="numeric" maxlength="4" pattern="\d{4}" required placeholder="••••" />
+          <label for="loginPin">PIN or Password</label>
+          <input id="loginPin" type="password" minlength="4" maxlength="16" autocomplete="current-password" required placeholder="4–16 characters" />
         </div>
         <button type="submit" class="btn btn-primary" id="loginSubmit">Sign In</button>
       </form>
@@ -537,7 +541,6 @@
       const cleanId = String(loginInput).trim();
       const cleanPin = String(pin).trim();
 
-      // 1) Try matching employee_id
       let { data: rows, error } = await sb
         .from("members")
         .select("*")
@@ -547,7 +550,6 @@
         throw new Error(`Database lookup failed (${error.code || "err"}): ${error.message}`);
       }
 
-      // 2) Fallback: try matching username (case-insensitive)
       if (!rows || rows.length === 0) {
         const resUser = await sb
           .from("members")
@@ -576,7 +578,7 @@
 
       const hashedInput = await sha256Hex(cleanPin);
       if (String(storedPin).trim() !== cleanPin && String(storedPin).trim().toLowerCase() !== hashedInput) {
-        throw new Error("Incorrect 4-digit PIN.");
+        throw new Error("Incorrect PIN or password.");
       }
 
       return { member: buildSessionMember(member) };
@@ -648,7 +650,7 @@
       const needsProfile = member.profile_setup_done === false;
 
       document.getElementById("setupTitle").textContent =
-        needsPin && !needsProfile ? "Set Your Permanent PIN" : `Welcome, ${member.first_name || "Teamster"}`;
+        needsPin && !needsProfile ? "Set Your Permanent PIN or Password" : `Welcome, ${member.first_name || "Teamster"}`;
 
       document.getElementById("setupPinBlock").classList.toggle("hidden", !needsPin);
       document.getElementById("setupPinDivider").classList.toggle("hidden", !(needsPin && needsProfile));
@@ -658,6 +660,9 @@
 
       document.getElementById("setupNewPin").required = needsPin;
       document.getElementById("setupConfirmPin").required = needsPin;
+      if (needsPin) {
+        document.getElementById("setupUsername").value = member.username || "";
+      }
 
       if (needsProfile) {
         document.getElementById("setupEmpId").value = member.employee_id || "";
@@ -688,16 +693,18 @@
       const updates = {};
 
       if (needsPin) {
+        const uName = document.getElementById("setupUsername").value.trim().toLowerCase().replace(/[^a-z0-9._-]/g, "");
         const p1 = document.getElementById("setupNewPin").value.trim();
         const p2 = document.getElementById("setupConfirmPin").value.trim();
-        if (!/^\d{4}$/.test(p1)) {
-          showBanner(setupBanner, "Please enter a valid 4-digit PIN before continuing.", "err");
+        if (p1.length < 4 || p1.length > 16) {
+          showBanner(setupBanner, "PIN or password must be 4 to 16 characters.", "err");
           return;
         }
         if (p1 !== p2) {
-          showBanner(setupBanner, "PINs do not match. Please re-enter.", "err");
+          showBanner(setupBanner, "PIN/passwords do not match. Please re-enter.", "err");
           return;
         }
+        if (uName) updates.username = uName;
         updates.pin_hash = await sha256Hex(p1);
         updates.is_pin_active = true;
         updates.must_change_pin = false;
@@ -717,7 +724,6 @@
       } else if (mode === "hall_only") {
         updates.profile_setup_done = true;
       }
-      // mode === "remind": leaves profile_setup_done as false, still saves new PIN if required
 
       const saveBtn = document.getElementById("setupSaveBtn");
       saveBtn.disabled = true;
