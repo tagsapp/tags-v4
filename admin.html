@@ -888,8 +888,9 @@
       const res = await fetch(`${SUPABASE_URL}/rest/v1/buildings`, {
         method: "POST",
         headers: restHeaders(),
-        body: JSON.stringify({
+                body: JSON.stringify({
           local_id: localId || myLocalId,
+          building_code: slug.toUpperCase(),
           building_name: name,
           inbound_slug: slug,
         }),
