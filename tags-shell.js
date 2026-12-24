@@ -67,18 +67,19 @@
     return actual;
   }
 
-  function getRoleMeta(effectiveRole) {
+    function getRoleMeta(effectiveRole) {
     switch (effectiveRole) {
       case "system_admin":
-        return { label: "ADMIN", cls: "role-admin", isStaff: true };
+        return { label: "ADMIN", stamp: "ADMIN", cls: "role-admin", isStaff: true };
       case "ba":
-        return { label: "BA", cls: "role-ba", isStaff: true };
+        return { label: "BA", stamp: "BUSINESS AGENT", cls: "role-ba", isStaff: true };
       case "steward":
-        return { label: "STEWARD", cls: "role-steward", isStaff: true };
+        return { label: "STEWARD", stamp: "STEWARD", cls: "role-steward", isStaff: true };
       default:
-        return { label: "", cls: "role-member", isStaff: false };
+        return { label: "", stamp: "", cls: "role-member", isStaff: false };
     }
   }
+
 
   function getHomeRoute(session) {
     const role = getEffectiveRole(session);
@@ -207,10 +208,10 @@
       <div id="tagsDrawerBackdrop" class="tags-drawer-backdrop"></div>
       <aside id="tagsDrawer" class="tags-drawer" aria-label="App navigation">
         <div class="tags-drawer-head">
-          <div class="tags-badge-wrap">
+                    <div class="tags-badge-wrap">
             <img src="${TAGS_CONFIG.logoPath}" alt="TAGS Badge" />
             <span class="tags-badge-version">${TAGS_CONFIG.version}</span>
-            ${roleMeta.label ? `<span class="tags-badge-stamp ${roleMeta.cls}">${roleMeta.label}</span>` : ""}
+            ${roleMeta.stamp ? `<span class="tags-badge-stamp ${roleMeta.cls}">${roleMeta.stamp}</span>` : ""}
           </div>
           <div class="tags-drawer-user">${displayName}</div>
           ${buildingLabel ? `<div class="tags-drawer-sub">${buildingLabel}</div>` : ""}
