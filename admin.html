@@ -230,6 +230,12 @@
       font-weight: 700;
     }
 
+    .inline-row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
     input[type="text"],
     select {
       width: 100%;
@@ -269,9 +275,22 @@
       align-items: center;
       justify-content: center;
       gap: 6px;
+      white-space: nowrap;
     }
     .btn-action:disabled { opacity: 0.5; cursor: not-allowed; }
     .btn-submit { background: var(--accent-green); color: #fff; border: none; }
+
+    .cred-box {
+      background: var(--bg-input);
+      border: 1px solid var(--accent-green);
+      border-radius: 10px;
+      padding: 13px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12.5px;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      margin-bottom: 12px;
+    }
 
     .modal-overlay {
       position: fixed;
@@ -348,7 +367,7 @@
         </div>
         <div style="display: flex; gap: 8px; flex-wrap: wrap;">
           <button type="button" id="btn-new-bldg-top" class="btn-primary-sm hidden" onclick="openNewBuildingModal()">+ New Building</button>
-          <button type="button" id="btn-new-staff-top" class="btn-action hidden" onclick="openHallStaffModal()">+ Add Hall Staff</button>
+          <button type="button" id="btn-new-staff-top" class="btn-action hidden" onclick="openStaffModal()">+ Add Staff / Steward</button>
         </div>
       </div>
 
@@ -390,7 +409,7 @@
           <span id="member-count-lbl" style="font-size: 11.5px; color: var(--text-muted); font-weight: 700;">0 shown</span>
         </div>
         <div class="filter-bar">
-          <input type="text" id="member-search" placeholder="Search name or Employee ID..." oninput="renderMembers()" />
+          <input type="text" id="member-search" placeholder="Search name, Employee ID, or username..." oninput="renderMembers()" />
           <select id="member-role-filter" onchange="renderMembers()">
             <option value="">All Roles</option>
             <option value="platform_owner">Platform Owner</option>
@@ -423,12 +442,16 @@
         </div>
         <div class="input-wrapper">
           <span class="input-label">Building Name *</span>
-          <input type="text" id="nb-name" placeholder="e.g. Fort Wayne East" oninput="previewBuildingSlug()" />
+          <input type="text" id="nb-name" placeholder="e.g. Davenport" oninput="previewBuildingSlug()" />
         </div>
         <div class="input-wrapper">
           <span class="input-label">Inbound Email Slug (@tagsapp.org) *</span>
-          <input type="text" id="nb-slug" placeholder="fort-wayne-east" style="font-family: monospace; font-weight: 700;" oninput="nbSlugEdited=true; updateSlugPreview()" />
+          <input type="text" id="nb-slug" placeholder="davenport" style="font-family: monospace; font-weight: 700;" oninput="nbSlugEdited=true; updateSlugPreview()" />
           <div id="nb-slug-preview" style="font-size: 11.5px; color: var(--accent); font-weight: 700; margin-top: 2px;">—</div>
+        </div>
+        <div class="input-wrapper">
+          <span class="input-label">Assign Primary BA</span>
+          <select id="nb-primary-ba"></select>
         </div>
       </div>
       <div class="modal-btn-row">
@@ -438,41 +461,72 @@
     </div>
   </div>
 
-  <!-- + ADD NON-UPS HALL STAFF MODAL -->
+  <!-- + ADD STAFF / STEWARD MODAL -->
   <div id="hall-staff-modal" class="modal-overlay" onclick="if(event.target===this)closeModal('hall-staff-modal')">
     <div class="custom-modal">
       <div class="modal-title">
-        <span>+ Add Hall Staff (Non-UPS)</span>
+        <span>+ Add Staff / Steward</span>
         <button type="button" class="btn-action" style="height: 30px; padding: 0 9px;" onclick="closeModal('hall-staff-modal')">✕</button>
       </div>
-      <div style="font-size: 11.5px; color: var(--text-muted); margin-bottom: 10px;">
-        Leaves <b>building_id</b> blank so non-UPS staff (like Hall IT) never appear on any barn's seniority list.
+
+      <!-- Form View -->
+      <div id="hs-form-view">
+        <div style="font-size: 11.5px; color: var(--text-muted); margin-bottom: 10px;">
+          Creates an account with a starter username &amp; temp 4-digit PIN. On first login they'll pick their own PIN/password and can optionally add their UPS details.
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+          <div class="input-wrapper">
+            <span class="input-label">First Name *</span>
+            <input type="text" id="hs-fname" oninput="autoSuggestUsername()" />
+          </div>
+          <div class="input-wrapper">
+            <span class="input-label">Last Name *</span>
+            <input type="text" id="hs-lname" oninput="autoSuggestUsername()" />
+          </div>
+          <div class="input-wrapper">
+            <span class="input-label">Local *</span>
+            <select id="hs-local"></select>
+          </div>
+          <div class="input-wrapper">
+            <span class="input-label">Role *</span>
+            <select id="hs-role"></select>
+          </div>
+          <div class="input-wrapper" style="grid-column: span 2;">
+            <span class="input-label">Assigned Building</span>
+            <select id="hs-building"></select>
+          </div>
+          <div class="input-wrapper">
+            <span class="input-label">Login Username *</span>
+            <input type="text" id="hs-username" placeholder="e.g. bsmith" autocapitalize="none" autocorrect="off" style="font-family: monospace; font-weight: 700;" oninput="hsUsernameEdited=true" />
+          </div>
+          <div class="input-wrapper">
+            <span class="input-label">Temp 4-Digit PIN *</span>
+            <div class="inline-row">
+              <input type="text" id="hs-pin" maxlength="16" style="font-family: monospace; font-weight: 700;" />
+              <button type="button" class="btn-action" style="height: 39px; padding: 0 10px;" onclick="document.getElementById('hs-pin').value = generateTempPin()">↻</button>
+            </div>
+          </div>
+          <div class="input-wrapper" style="grid-column: span 2;">
+            <span class="input-label">Phone (optional)</span>
+            <input type="text" id="hs-phone" placeholder="e.g. 260-555-0199" />
+          </div>
+        </div>
+        <div class="modal-btn-row">
+          <button type="button" class="btn-action" style="flex: 1;" onclick="closeModal('hall-staff-modal')">Cancel</button>
+          <button type="button" id="btn-save-hall-staff" class="btn-action btn-submit" style="flex: 1.4;" onclick="saveStaffMember()">Create Account</button>
+        </div>
       </div>
-      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
-        <div class="input-wrapper">
-          <span class="input-label">First Name *</span>
-          <input type="text" id="hs-fname" />
+
+      <!-- Success / Copy Login View -->
+      <div id="hs-done-view" class="hidden">
+        <div style="font-size: 13px; font-weight: 700; color: var(--accent-green); margin-bottom: 8px;">
+          Account created! Copy and text these login details:
         </div>
-        <div class="input-wrapper">
-          <span class="input-label">Last Name *</span>
-          <input type="text" id="hs-lname" />
+        <div id="hs-cred-text" class="cred-box"></div>
+        <div class="modal-btn-row">
+          <button type="button" class="btn-action btn-primary-sm" style="flex: 1.4; height: 38px;" onclick="copyTextBlock('hs-cred-text')">Copy Login Text</button>
+          <button type="button" class="btn-action" style="flex: 1;" onclick="closeModal('hall-staff-modal')">Done</button>
         </div>
-        <div class="input-wrapper">
-          <span class="input-label">Local *</span>
-          <select id="hs-local"></select>
-        </div>
-        <div class="input-wrapper">
-          <span class="input-label">Role *</span>
-          <select id="hs-role"></select>
-        </div>
-        <div class="input-wrapper" style="grid-column: span 2;">
-          <span class="input-label">Phone (optional)</span>
-          <input type="text" id="hs-phone" placeholder="e.g. 708-555-0199" />
-        </div>
-      </div>
-      <div class="modal-btn-row">
-        <button type="button" class="btn-action" style="flex: 1;" onclick="closeModal('hall-staff-modal')">Cancel</button>
-        <button type="button" id="btn-save-hall-staff" class="btn-action btn-submit" style="flex: 1.4;" onclick="saveHallStaff()">Add Staff Member</button>
       </div>
     </div>
   </div>
@@ -481,28 +535,53 @@
   <div id="edit-role-modal" class="modal-overlay" onclick="if(event.target===this)closeModal('edit-role-modal')">
     <div class="custom-modal">
       <div class="modal-title">
-        <span>Edit Role &amp; Steward Code</span>
+        <span>Edit Role &amp; Access</span>
         <button type="button" class="btn-action" style="height: 30px; padding: 0 9px;" onclick="closeModal('edit-role-modal')">✕</button>
       </div>
       <input type="hidden" id="er-member-id" />
       <div id="er-member-summary" style="font-size: 13px; font-weight: 700; margin-bottom: 12px; color: var(--accent);"></div>
-      <div style="display: flex; flex-direction: column; gap: 11px;">
-        <div class="input-wrapper">
-          <span class="input-label">Role</span>
-          <select id="er-role"></select>
+
+      <div id="er-form-view">
+        <div style="display: flex; flex-direction: column; gap: 11px;">
+          <div class="input-wrapper">
+            <span class="input-label">Role</span>
+            <select id="er-role"></select>
+          </div>
+          <div class="input-wrapper">
+            <span class="input-label">Login Username (optional)</span>
+            <input type="text" id="er-username" placeholder="e.g. nmckinney" autocapitalize="none" autocorrect="off" style="font-family: monospace; font-weight: 700;" />
+          </div>
+          <div class="input-wrapper">
+            <span class="input-label">Set / Reset Temp PIN (leave blank to keep current PIN)</span>
+            <div class="inline-row">
+              <input type="text" id="er-temp-pin" maxlength="16" placeholder="Leave blank or click Generate" style="font-family: monospace; font-weight: 700;" />
+              <button type="button" class="btn-action" style="height: 39px; padding: 0 10px;" onclick="document.getElementById('er-temp-pin').value = generateTempPin()">Generate</button>
+            </div>
+          </div>
+          <div class="input-wrapper">
+            <span class="input-label">Legacy Steward Code (optional — leave blank for BAs on leave)</span>
+            <input type="text" id="er-steward-code" placeholder="e.g. K_Owens" />
+          </div>
+          <div class="input-wrapper">
+            <span class="input-label">Steward Label (optional)</span>
+            <input type="text" id="er-steward-label" placeholder="e.g. West Center Steward" />
+          </div>
         </div>
-        <div class="input-wrapper">
-          <span class="input-label">Legacy Steward Code (optional — leave blank for BAs on leave)</span>
-          <input type="text" id="er-steward-code" placeholder="e.g. K_Owens" />
-        </div>
-        <div class="input-wrapper">
-          <span class="input-label">Steward Label (optional)</span>
-          <input type="text" id="er-steward-label" placeholder="e.g. West Center Steward" />
+        <div class="modal-btn-row">
+          <button type="button" class="btn-action" style="flex: 1;" onclick="closeModal('edit-role-modal')">Cancel</button>
+          <button type="button" id="btn-save-role" class="btn-action btn-submit" style="flex: 1.4;" onclick="saveMemberRole()">Save Changes</button>
         </div>
       </div>
-      <div class="modal-btn-row">
-        <button type="button" class="btn-action" style="flex: 1;" onclick="closeModal('edit-role-modal')">Cancel</button>
-        <button type="button" id="btn-save-role" class="btn-action btn-submit" style="flex: 1.4;" onclick="saveMemberRole()">Save Role</button>
+
+      <div id="er-done-view" class="hidden">
+        <div style="font-size: 13px; font-weight: 700; color: var(--accent-green); margin-bottom: 8px;">
+          Updated with new Temp PIN! Copy and text these login details:
+        </div>
+        <div id="er-cred-text" class="cred-box"></div>
+        <div class="modal-btn-row">
+          <button type="button" class="btn-action btn-primary-sm" style="flex: 1.4; height: 38px;" onclick="copyTextBlock('er-cred-text')">Copy Login Text</button>
+          <button type="button" class="btn-action" style="flex: 1;" onclick="closeModal('edit-role-modal')">Done</button>
+        </div>
       </div>
     </div>
   </div>
@@ -547,6 +626,7 @@
     let membersList = [];
     let baAccessRows = [];
     let nbSlugEdited = false;
+    let hsUsernameEdited = false;
 
     function restHeaders(prefer = "return=representation") {
       return {
@@ -562,6 +642,31 @@
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;");
+    }
+
+    async function sha256Hex(str) {
+      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(str));
+      return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+    }
+
+    function generateTempPin() {
+      return String(Math.floor(1000 + Math.random() * 9000));
+    }
+
+    async function copyTextBlock(elId) {
+      const text = document.getElementById(elId).textContent;
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast("Login details copied!");
+      } catch {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        ta.remove();
+        showToast("Login details copied!");
+      }
     }
 
     function showToast(msg) {
@@ -615,10 +720,8 @@
 
       if (myRank >= ROLE_RANK.ba) {
         document.getElementById("btn-new-bldg-top").classList.remove("hidden");
-        document.getElementById("tab-btn-ba-access").classList.remove("hidden");
-      }
-      if (myRank >= ROLE_RANK.local_admin) {
         document.getElementById("btn-new-staff-top").classList.remove("hidden");
+        document.getElementById("tab-btn-ba-access").classList.remove("hidden");
       }
 
       await loadAdminData();
@@ -643,7 +746,7 @@
         fetch(`${SUPABASE_URL}/rest/v1/locals?order=local_id.asc`, { headers: restHeaders() }),
         fetch(`${SUPABASE_URL}/rest/v1/buildings?${bldgFilter}order=building_name.asc`, { headers: restHeaders() }),
         fetch(
-          `${SUPABASE_URL}/rest/v1/members?${memFilter}select=member_id,building_id,local_id,employee_id,first_name,last_name,role,legacy_steward_code,steward_label,is_active&order=last_name.asc,first_name.asc&limit=1000`,
+          `${SUPABASE_URL}/rest/v1/members?${memFilter}select=member_id,building_id,local_id,employee_id,username,first_name,last_name,role,legacy_steward_code,steward_label,is_active&order=last_name.asc,first_name.asc&limit=1000`,
           { headers: restHeaders() }
         ),
         fetch(`${SUPABASE_URL}/rest/v1/ba_building_access?limit=1000`, { headers: restHeaders() }),
@@ -676,7 +779,12 @@
       const bldgFilter = document.getElementById("member-bldg-filter");
       bldgFilter.innerHTML =
         `<option value="">All Buildings</option>` +
-        `<option value="__NONE__">Hall / No Building</option>` +
+        `<option value="__NONE__">Union Hall</option>` +
+        buildingsList.map((b) => `<option value="${esc(b.building_id)}">${esc(b.building_name)}</option>`).join("");
+
+      const hsBldg = document.getElementById("hs-building");
+      hsBldg.innerHTML =
+        `<option value="">Union Hall (No Home Building Yet)</option>` +
         buildingsList.map((b) => `<option value="${esc(b.building_id)}">${esc(b.building_name)}</option>`).join("");
     }
 
@@ -704,7 +812,7 @@
         .join("");
     }
 
-    /* + NEW BUILDING WITH COLLISION-SAFE AUTO-GENERATED SLUG */
+    /* + NEW BUILDING WITH COLLISION-SAFE SLUG + PRIMARY BA DROPDOWN */
     function slugifyBuilding(name) {
       return String(name || "")
         .toLowerCase()
@@ -740,6 +848,24 @@
       document.getElementById("nb-name").value = "";
       document.getElementById("nb-slug").value = "";
       updateSlugPreview();
+
+      const bas = membersList.filter((m) => m.role === "ba");
+      const baSel = document.getElementById("nb-primary-ba");
+      baSel.innerHTML =
+        `<option value="">Unassigned (assign later)</option>` +
+        bas
+          .map(
+            (m) =>
+              `<option value="${esc(m.member_id)}">${esc(`${m.first_name || ""} ${m.last_name || ""}`.trim())} (Local ${esc(m.local_id || "—")})</option>`
+          )
+          .join("");
+
+      if (myRole === "ba" && currentMember?.member_id) {
+        baSel.value = currentMember.member_id;
+      } else {
+        baSel.value = "";
+      }
+
       openModal("new-bldg-modal");
     }
 
@@ -748,6 +874,7 @@
       const name = document.getElementById("nb-name").value.trim();
       const rawSlug = slugifyBuilding(document.getElementById("nb-slug").value);
       const slug = makeCollisionSafeSlug(rawSlug);
+      const primaryBaId = document.getElementById("nb-primary-ba").value || null;
 
       if (!name || !slug) {
         alert("Building Name and Inbound Slug are required.");
@@ -768,14 +895,27 @@
         }),
       });
 
-      btn.disabled = false;
-      btn.textContent = "Create Building";
-
       if (!res.ok) {
+        btn.disabled = false;
+        btn.textContent = "Create Building";
         const msg = await res.text().catch(() => "");
         alert(`Failed to create building (${res.status}): ${msg}`);
         return;
       }
+
+      const createdRows = await res.json().catch(() => []);
+      const created = Array.isArray(createdRows) ? createdRows[0] : createdRows;
+
+      if (primaryBaId && created?.building_id) {
+        await fetch(`${SUPABASE_URL}/rest/v1/ba_building_access`, {
+          method: "POST",
+          headers: restHeaders("return=minimal"),
+          body: JSON.stringify({ member_id: primaryBaId, building_id: created.building_id }),
+        });
+      }
+
+      btn.disabled = false;
+      btn.textContent = "Create Building";
 
       closeModal("new-bldg-modal");
       showToast(`Created ${name} (${slug}@tagsapp.org)`);
@@ -869,7 +1009,7 @@
         if (bldgF === "__NONE__" && m.building_id) return false;
         if (bldgF && bldgF !== "__NONE__" && m.building_id !== bldgF) return false;
         if (q) {
-          const hay = `${m.first_name || ""} ${m.last_name || ""} ${m.employee_id || ""} ${m.legacy_steward_code || ""}`.toLowerCase();
+          const hay = `${m.first_name || ""} ${m.last_name || ""} ${m.employee_id || ""} ${m.username || ""} ${m.legacy_steward_code || ""}`.toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
@@ -886,7 +1026,7 @@
         .slice(0, 150)
         .map((m) => {
           const full = `${m.first_name || ""} ${m.last_name || ""}`.trim() || "Unnamed";
-          const bName = m.building_id ? (bldgMap[m.building_id] || "Building") : "Hall / Non-UPS";
+          const bName = m.building_id ? (bldgMap[m.building_id] || "Building") : "Union Hall";
           const targetRank = ROLE_RANK[m.role] || 1;
           const isMe = m.member_id === currentMember.member_id;
           const canEdit = !isMe && m.role !== "platform_owner" && myRank > targetRank;
@@ -895,7 +1035,7 @@
             <div class="item-row">
               <div class="item-main">
                 <div class="item-name">${esc(full)} <span class="status-pill ${roleBadgeClass(m.role)}" style="margin-left:6px;">${esc(ROLE_LABELS[m.role] || m.role)}</span></div>
-                <div class="item-sub">${esc(bName)}${m.employee_id ? ` • ID ${esc(m.employee_id)}` : ""}${m.legacy_steward_code ? ` • Code: ${esc(m.legacy_steward_code)}` : ""}</div>
+                <div class="item-sub">${esc(bName)}${m.employee_id ? ` • ID ${esc(m.employee_id)}` : ""}${m.username ? ` • @${esc(m.username)}` : ""}${m.legacy_steward_code ? ` • Code: ${esc(m.legacy_steward_code)}` : ""}</div>
               </div>
               ${
                 canEdit
@@ -911,8 +1051,12 @@
       const m = membersList.find((x) => x.member_id === memberId);
       if (!m) return;
 
+      document.getElementById("er-form-view").classList.remove("hidden");
+      document.getElementById("er-done-view").classList.add("hidden");
       document.getElementById("er-member-id").value = memberId;
       document.getElementById("er-member-summary").textContent = `${m.first_name || ""} ${m.last_name || ""}`.trim();
+      document.getElementById("er-username").value = m.username || "";
+      document.getElementById("er-temp-pin").value = "";
       document.getElementById("er-steward-code").value = m.legacy_steward_code || "";
       document.getElementById("er-steward-label").value = m.steward_label || "";
 
@@ -928,8 +1072,28 @@
     async function saveMemberRole() {
       const memberId = document.getElementById("er-member-id").value;
       const role = document.getElementById("er-role").value;
+      const username = document.getElementById("er-username").value.trim().toLowerCase() || null;
+      const tempPin = document.getElementById("er-temp-pin").value.trim();
       const code = document.getElementById("er-steward-code").value.trim() || null;
       const label = document.getElementById("er-steward-label").value.trim() || null;
+
+      if (tempPin && (tempPin.length < 4 || tempPin.length > 16)) {
+        alert("Temp PIN must be 4 to 16 characters.");
+        return;
+      }
+
+      const payload = {
+        role,
+        username,
+        legacy_steward_code: code,
+        steward_label: label,
+      };
+
+      if (tempPin) {
+        payload.pin_hash = await sha256Hex(tempPin);
+        payload.is_pin_active = true;
+        payload.must_change_pin = true;
+      }
 
       const btn = document.getElementById("btn-save-role");
       btn.disabled = true;
@@ -938,84 +1102,151 @@
       const res = await fetch(`${SUPABASE_URL}/rest/v1/members?member_id=eq.${encodeURIComponent(memberId)}`, {
         method: "PATCH",
         headers: restHeaders(),
-        body: JSON.stringify({
-          role,
-          legacy_steward_code: code,
-          steward_label: label,
-        }),
+        body: JSON.stringify(payload),
       });
 
       btn.disabled = false;
-      btn.textContent = "Save Role";
+      btn.textContent = "Save Changes";
 
       if (!res.ok) {
-        alert(`Failed to update role (${res.status})`);
+        const msg = await res.text().catch(() => "");
+        alert(`Failed to update member (${res.status}): ${msg}`);
         return;
       }
 
-      closeModal("edit-role-modal");
-      showToast("Role updated");
+      const m = membersList.find((x) => x.member_id === memberId);
       await loadAdminData();
+
+      if (tempPin) {
+        const loginHandle = username || m?.employee_id || "(set username)";
+        document.getElementById("er-cred-text").textContent =
+          `TAGS Login — https://tagsapp.org\n` +
+          `Name: ${m?.first_name || ""} ${m?.last_name || ""}\n` +
+          `Login: ${loginHandle}\n` +
+          `Temp PIN: ${tempPin}\n` +
+          `(You'll be prompted to set your own PIN/password on first sign-in.)`;
+        document.getElementById("er-form-view").classList.add("hidden");
+        document.getElementById("er-done-view").classList.remove("hidden");
+      } else {
+        closeModal("edit-role-modal");
+        showToast("Member updated");
+      }
     }
 
-    /* + ADD NON-UPS HALL STAFF */
-    function openHallStaffModal() {
+    /* + ADD STAFF / STEWARD */
+    function makeCollisionSafeUsername(base) {
+      const taken = new Set(membersList.map((m) => String(m.username || "").toLowerCase()).filter(Boolean));
+      if (!base) return "";
+      if (!taken.has(base)) return base;
+      let i = 2;
+      while (taken.has(`${base}${i}`)) i++;
+      return `${base}${i}`;
+    }
+
+    function autoSuggestUsername() {
+      if (hsUsernameEdited) return;
+      const f = document.getElementById("hs-fname").value.trim().toLowerCase().replace(/[^a-z0-9]/g, "");
+      const l = document.getElementById("hs-lname").value.trim().toLowerCase().replace(/[^a-z0-9]/g, "");
+      if (!f && !l) {
+        document.getElementById("hs-username").value = "";
+        return;
+      }
+      const base = (f ? f[0] : "") + l;
+      document.getElementById("hs-username").value = makeCollisionSafeUsername(base);
+    }
+
+    function openStaffModal() {
+      hsUsernameEdited = false;
+      document.getElementById("hs-form-view").classList.remove("hidden");
+      document.getElementById("hs-done-view").classList.add("hidden");
       document.getElementById("hs-fname").value = "";
       document.getElementById("hs-lname").value = "";
+      document.getElementById("hs-username").value = "";
+      document.getElementById("hs-pin").value = generateTempPin();
       document.getElementById("hs-phone").value = "";
+      document.getElementById("hs-building").value = "";
 
       const allowedRoles = Object.entries(ROLE_RANK)
-        .filter(([r, rank]) => rank < myRank && r !== "platform_owner" && rank >= ROLE_RANK.ba)
+        .filter(([r, rank]) => rank < myRank && r !== "platform_owner" && rank >= ROLE_RANK.steward)
         .map(([r]) => `<option value="${r}">${esc(ROLE_LABELS[r])}</option>`)
         .join("");
-      document.getElementById("hs-role").innerHTML = allowedRoles || `<option value="ba">Business Agent</option>`;
+
+      const roleSel = document.getElementById("hs-role");
+      roleSel.innerHTML = allowedRoles || `<option value="steward">Steward</option>`;
+      if (myRole === "ba") {
+        roleSel.value = "building_admin";
+      } else if (roleSel.querySelector('option[value="ba"]')) {
+        roleSel.value = "ba";
+      }
 
       openModal("hall-staff-modal");
     }
 
-    async function saveHallStaff() {
+    async function saveStaffMember() {
       const first_name = document.getElementById("hs-fname").value.trim();
       const last_name = document.getElementById("hs-lname").value.trim();
       const local_id = document.getElementById("hs-local").value;
+      const building_id = document.getElementById("hs-building").value || null;
       const role = document.getElementById("hs-role").value;
+      const username = document.getElementById("hs-username").value.trim().toLowerCase().replace(/[^a-z0-9._-]/g, "");
+      const tempPin = document.getElementById("hs-pin").value.trim();
       const phone_number = document.getElementById("hs-phone").value.trim() || null;
 
-
-      if (!first_name || !last_name) {
-        alert("First Name and Last Name are required.");
+      if (!first_name || !last_name || !username) {
+        alert("First Name, Last Name, and Username are required.");
+        return;
+      }
+      if (tempPin.length < 4 || tempPin.length > 16) {
+        alert("Temp PIN must be 4 to 16 characters.");
         return;
       }
 
+      const pin_hash = await sha256Hex(tempPin);
       const btn = document.getElementById("btn-save-hall-staff");
       btn.disabled = true;
-      btn.textContent = "Adding...";
+      btn.textContent = "Creating...";
 
       const res = await fetch(`${SUPABASE_URL}/rest/v1/members`, {
         method: "POST",
         headers: restHeaders(),
-                body: JSON.stringify({
+        body: JSON.stringify({
           first_name,
           last_name,
           local_id,
-          building_id: null,
+          building_id,
           role,
+          username,
+          pin_hash,
+          is_pin_active: true,
+          must_change_pin: true,
+          profile_setup_done: false,
           phone_number,
           is_active: true,
         }),
-
       });
 
       btn.disabled = false;
-      btn.textContent = "Add Staff Member";
+      btn.textContent = "Create Account";
 
       if (!res.ok) {
         const msg = await res.text().catch(() => "");
-        alert(`Failed to add Hall staff (${res.status}): ${msg}`);
+        alert(`Failed to add staff member (${res.status}): ${msg}`);
         return;
       }
 
-      closeModal("hall-staff-modal");
-      showToast(`Added ${first_name} ${last_name} (${ROLE_LABELS[role]})`);
+      const bObj = buildingsList.find((b) => b.building_id === building_id);
+      const bLabel = bObj ? bObj.building_name : "Union Hall";
+
+      document.getElementById("hs-cred-text").textContent =
+        `TAGS Login — https://tagsapp.org\n` +
+        `Location: ${bLabel} (${ROLE_LABELS[role] || role})\n` +
+        `Username: ${username}\n` +
+        `Temp PIN: ${tempPin}\n` +
+        `(You'll set your own PIN/password on first sign-in.)`;
+
+      document.getElementById("hs-form-view").classList.add("hidden");
+      document.getElementById("hs-done-view").classList.remove("hidden");
+      showToast(`Added ${first_name} ${last_name}`);
       await loadAdminData();
     }
 
