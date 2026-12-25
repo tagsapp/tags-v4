@@ -1708,7 +1708,11 @@
       activePage: "docket"
     });
     const currentMember = shell?.session || null;
-    const BUILDING_ID = currentMember?.building_id || "11111111-1111-4111-8111-111111111710";
+    const BUILDING_ID =
+      sessionStorage.getItem("tags_active_building_id") ||
+      currentMember?.building_id ||
+      "11111111-1111-4111-8111-111111111710";
+
 
     let buildingStewards = [];
 
@@ -4131,14 +4135,15 @@ updatePendingHallCount();
       if (btn) btn.disabled = true;
 
       try {
-        const res = await fetch(DISPATCH_URL, {
+          const res = await fetch(DISPATCH_URL, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
             apikey: SUPABASE_ANON_KEY,
           },
-          body: JSON.stringify({}),
+          body: JSON.stringify({ building_id: BUILDING_ID }),
         });
+
         const data = await res.json().catch(() => ({}));
         if (!res.ok || data.error) {
           throw new Error(data.error || data.message || `Dispatch failed (${res.status})`);
