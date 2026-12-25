@@ -270,15 +270,58 @@
       window.location.replace(TAGS_CONFIG.routes.login);
     });
 
-    document.querySelectorAll(".tags-viewas-btn").forEach((btn) => {
+        document.querySelectorAll(".tags-viewas-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         sessionStorage.setItem(TAGS_CONFIG.viewAsKey, btn.dataset.viewas);
         window.location.reload();
       });
     });
 
+    // Building Switcher for Platform Owners, Local Admins, and BAs
+    if (actualRole === "system_admin" || actualRole === "ba") {
+      const navEl = document.querySelector("#tagsDrawer .tags-drawer-nav");
+      if (navEl) {
+        navEl.insertAdjacentHTML(
+          "beforebegin",
+          `<div class="tags-drawer-section" style="padding: 10px 14px; border-bottom: 1px solid rgba(148,163,184,0.2);">
+            <div class="tags-drawer-label" style="margin-bottom: 6px;">Active Building</div>
+            <select id="tagsBuildingSwitcher" style="width:100%; height:36px; border-radius:8px; padding:0 8px; font-size:12.5px; font-weight:700;">
+              <option value="">Loading buildings...</option>
+            </select>
+          </div>`
+        );
+
+        const sel = document.getElementById("tagsBuildingSwitcher");
+        const SB_URL = "https://yojbwzyrbcsbguouqucj.supabase.co";
+        const SB_KEY = "sb_publishable_n93F_k_ZUJmpdAUPVqXhQg_e1ELH2We";
+        const rawRole = String(session.role || "").toLowerCase();
+        const filter = rawRole === "platform_owner" || !session.local_id
+          ? ""
+          : `local_id=eq.${encodeURIComponent(session.local_id)}&`;
+
+        fetch(`${SB_URL}/rest/v1/buildings?${filter}select=building_id,building_name&order=building_name.asc`, {
+          headers: { apikey: SB_KEY }
+        })
+          .then((r) => (r.ok ? r.json() : []))
+          .then((list) => {
+            if (!sel) return;
+            const activeId = sessionStorage.getItem("tags_active_building_id") || session.building_id || (list[0]?.building_id || "");
+            sel.innerHTML = list
+              .map((b) => `<option value="${b.building_id}" ${b.building_id === activeId ? "selected" : ""}>${b.building_name}</option>`)
+              .join("");
+            sel.addEventListener("change", () => {
+              sessionStorage.setItem("tags_active_building_id", sel.value);
+              window.location.reload();
+            });
+          })
+          .catch(() => {
+            if (sel) sel.innerHTML = `<option value="">Unable to load</option>`;
+          });
+      }
+    }
+
     return { session, actualRole, effectiveRole, roleMeta };
-  }
+
 
   global.TAGS_CONFIG = TAGS_CONFIG;
   global.TAGS_SHELL = {
