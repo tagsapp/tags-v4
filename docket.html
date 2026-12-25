@@ -1758,11 +1758,14 @@
         })
         .join("");
 
-      const scanSel = document.getElementById("stewardCode");
+            const scanSel = document.getElementById("stewardCode");
       const editSel = document.getElementById("edit-gr-steward");
       if (scanSel && optHtml) scanSel.innerHTML = optHtml;
       if (editSel && optHtml) editSel.innerHTML = optHtml;
+
+      initStewardFilter();
     }
+
 
     function closeShellDrawer() {
       document.getElementById("tagsDrawer")?.classList.remove("open");
@@ -1944,8 +1947,8 @@ function setPrecedentScopeFilter(scope, btn) {
       document.getElementById("settings-overlay").style.display = "none";
     }
 
-        const STEWARD_FILTER_KEY = "tags_v4_steward_filter";
-    const STEWARD_OVERRIDE_HOURS = 4; // Swap to 24 for a full-day override
+            const STEWARD_FILTER_KEY = `tags_v4_steward_filter_${BUILDING_ID}`;
+    const STEWARD_OVERRIDE_HOURS = 4;
     const DISPLAY_PREFS_KEY = "tags_v4_docket_prefs";
 
     function getMyStewardCode() {
@@ -1963,8 +1966,12 @@ function setPrecedentScopeFilter(scope, btn) {
       if (mode === "all") {
         chks.forEach((c) => (c.checked = true));
       } else if (mode === "mine") {
-        const myCode = getMyStewardCode() || "K_Owens";
-        chks.forEach((c) => (c.checked = c.value === myCode));
+        const myCode = getMyStewardCode();
+        if (myCode && chks.some((c) => c.value === myCode)) {
+          chks.forEach((c) => (c.checked = c.value === myCode));
+        } else {
+          chks.forEach((c) => (c.checked = true));
+        }
       }
       saveStewardFilterOverride();
       applyFilters();
@@ -1999,9 +2006,10 @@ function setPrecedentScopeFilter(scope, btn) {
     function initStewardFilter() {
       const chks = Array.from(document.querySelectorAll(".steward-filter-chk"));
       chks.forEach((c) => {
-        c.addEventListener("change", () => {
+        c.onchange = () => {
           if (!isArchiveView) saveStewardFilterOverride();
-        });
+          applyFilters();
+        };
       });
 
       try {
@@ -2018,6 +2026,7 @@ function setPrecedentScopeFilter(scope, btn) {
 
       resetStewardFilterToDefault();
     }
+
 
     function saveDisplayPrefs() {
       localStorage.setItem(
@@ -5037,9 +5046,9 @@ updatePendingHallCount();
       ]);
     }
 
-    updatePendingHallCount();
+        updatePendingHallCount();
     initDisplayPrefs();
-    initStewardFilter();
+
     if (window.TAGSPrecedents) {
   window.TAGSPrecedents.init({
     SUPABASE_URL,
