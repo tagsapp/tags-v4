@@ -1647,7 +1647,10 @@
     }
 
     function normalizeJobCode(val) {
-      return String(val ?? "").trim().toUpperCase().replace(/\s+/g, "");
+      const c = String(val ?? "").trim().toUpperCase().replace(/\s+/g, "");
+      if (/^\d{3}$/.test(c)) return "O" + c;
+      if (/^0\d{3}$/.test(c)) return "O" + c.slice(1);
+      return c;
     }
 
     function lookupJobLabel(code) {
@@ -1814,7 +1817,7 @@
           : rawLocal || targetLocal;
 
        const home_center = senColMap.home_center >= 0
-          ? String(r[senColMap.home_center] || "").trim()
+          ? String(r[senColMap.home_center] || "").replace(/\D/g, "").trim()
           : "";
         const job_code = senColMap.job_code >= 0 ? normalizeJobCode(r[senColMap.job_code]) : "";
         const ft_pt = senColMap.ft_pt >= 0 ? String(r[senColMap.ft_pt] || "").trim().toUpperCase().slice(0, 1) : "";
