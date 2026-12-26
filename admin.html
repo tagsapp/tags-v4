@@ -1687,6 +1687,13 @@
       return isNaN(d) ? null : d.toISOString().slice(0, 10);
     }
 
+    function toTitleCase(str) {
+      return String(str || "")
+        .toLowerCase()
+        .replace(/(^|[\s\-',.])([a-z])/g, (_, sep, ch) => sep + ch.toUpperCase())
+        .replace(/\b(Ii|Iii|Iv)\b/g, (m) => m.toUpperCase());
+    }
+
     function splitUpsName(raw) {
       const cleaned = String(raw || "").replace(/\*/g, "").replace(/\s+/g, " ").trim();
       if (!cleaned) return { first_name: "", last_name: "" };
@@ -1804,7 +1811,8 @@
         const splitNames = rawFirst || rawLast
           ? { first_name: rawFirst, last_name: rawLast }
           : splitUpsName(rawName);
-        const { first_name, last_name } = splitNames;
+        const first_name = toTitleCase(splitNames.first_name);
+        const last_name = toTitleCase(splitNames.last_name);
         const phone_number = senColMap.phone_number >= 0 ? String(r[senColMap.phone_number] ?? "").trim() : "";
         const rawLocal = senColMap.local >= 0 ? normalizeLocalNum(r[senColMap.local]) : targetLocal;
         const isLocalMismatch = Boolean(targetLocal && rawLocal && rawLocal !== targetLocal);
