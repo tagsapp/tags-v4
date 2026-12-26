@@ -1974,10 +1974,15 @@
           local_id: r.local_id || getTargetLocal() || myLocalId,
           first_name: r.first_name,
           last_name: r.last_name,
+          home_center: r.home_center || null,
+          job_code: r.job_code || null,
+          ft_pt: r.ft_pt || null,
+          hire_date: r.hire_date || null,
+          ft_seniority_date: r.ft_sen_date || null,
+          pt_seniority_date: r.pt_sen_date || null,
           is_active: true,
         };
         if (r.employee_id) safeFields.employee_id = r.employee_id;
-
         let res;
         if (match?.member_id) {
           res = await fetch(`${SUPABASE_URL}/rest/v1/members?member_id=eq.${encodeURIComponent(match.member_id)}`, {
