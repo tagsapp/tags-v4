@@ -1607,16 +1607,19 @@
     let senLocalOverrides = {};
 
     const SEN_FIELDS = [
-      { key: "name", label: "Name *", match: ["name", "employee name", "driver"] },
+      { key: "name", label: "Full Name (if 1 col)", match: ["name", "employee name", "driver"] },
+      { key: "first_name", label: "First Name (if split)", match: ["first name", "first", "fname"] },
+      { key: "last_name", label: "Last Name (if split)", match: ["last name", "last", "lname"] },
       { key: "employee_id", label: "Employee ID *", match: ["employee id", "emp id", "id", "badge", "emp #"] },
+      { key: "phone_number", label: "Phone #", match: ["phone #", "phone", "cell", "mobile", "telephone"] },
       { key: "job_code", label: "Job Class / Code", match: ["job class", "job code", "class", "classification"] },
-      { key: "ft_pt", label: "FT / PT", match: ["ft_pt", "ft/pt", "status", "full/part"] },
+      { key: "ft_pt", label: "FT / PT", match: ["ft_pt", "ft/pt", "ft / pt", "status", "full/part"] },
       { key: "home_center", label: "Home Center", match: ["home center", "center", "slic", "building"] },
       { key: "hire_date", label: "Hire Date", match: ["hire date", "company date", "doj"] },
-      { key: "ft_sen_date", label: "FT Seniority Date", match: ["ft seniority", "full time seniority", "ft date"] },      { key: "pt_sen_date", label: "PT Seniority Date", match: ["pt seniority", "part time seniority", "pt date"] },
+      { key: "ft_sen_date", label: "FT Seniority Date", match: ["ft seniority", "full time seniority", "ft date"] },
+      { key: "pt_sen_date", label: "PT Seniority Date", match: ["pt seniority", "part time seniority", "pt date"] },
       { key: "local", label: "Local", match: ["local"] },
     ];
-
     function populateSeniorityBuildingSelect() {
       const sel = document.getElementById("sen-bldg-select");
       if (!sel) return;
@@ -1789,11 +1792,17 @@
       for (let i = senHeaderIdx + 1; i < senRawRows.length; i++) {
         const r = senRawRows[i];
         if (!r || r.every((c) => String(c ?? "").trim() === "")) continue;
+        const rawFirst = senColMap.first_name >= 0 ? String(r[senColMap.first_name] ?? "").replace(/\*/g, "").trim() : "";
+        const rawLast = senColMap.last_name >= 0 ? String(r[senColMap.last_name] ?? "").replace(/\*/g, "").trim() : "";
         const rawName = senColMap.name >= 0 ? r[senColMap.name] : "";
         const empId = senColMap.employee_id >= 0 ? padEmpId(r[senColMap.employee_id]) : "";
-        if (!rawName && !empId) continue;
+        if (!rawName && !rawFirst && !rawLast && !empId) continue;
 
-        const { first_name, last_name } = splitUpsName(rawName);
+        const splitNames = rawFirst || rawLast
+          ? { first_name: rawFirst, last_name: rawLast }
+          : splitUpsName(rawName);
+        const { first_name, last_name } = splitNames;
+        const phone_number = senColMap.phone_number >= 0 ? String(r[senColMap.phone_number] ?? "").trim() : "";
         const rawLocal = senColMap.local >= 0 ? normalizeLocalNum(r[senColMap.local]) : targetLocal;
         const isLocalMismatch = Boolean(targetLocal && rawLocal && rawLocal !== targetLocal);
         const resolvedLocal = isLocalMismatch
@@ -1815,6 +1824,7 @@
           employee_id: empId,
           first_name,
           last_name,
+          phone_number,
           home_center,
           job_code,
           job_label: lookupJobLabel(job_code),
@@ -1983,6 +1993,7 @@
           is_active: true,
         };
         if (r.employee_id) safeFields.employee_id = r.employee_id;
+        if (r.phone_number) safeFields.phone_number = r.phone_number;
         let res;
         if (match?.member_id) {
           res = await fetch(`${SUPABASE_URL}/rest/v1/members?member_id=eq.${encodeURIComponent(match.member_id)}`, {
