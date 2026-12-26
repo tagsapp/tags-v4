@@ -320,8 +320,8 @@
       }
     }
 
-    return { session, actualRole, effectiveRole, roleMeta };
-
+        return { session, actualRole, effectiveRole, roleMeta };
+  }
 
   global.TAGS_CONFIG = TAGS_CONFIG;
   global.TAGS_SHELL = {
