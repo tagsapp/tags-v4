@@ -1605,9 +1605,9 @@
       { key: "employee_id", label: "Employee ID *", match: ["employee id", "emp id", "id", "badge", "emp #"] },
       { key: "job_code", label: "Job Class / Code", match: ["job class", "job code", "class", "classification"] },
       { key: "ft_pt", label: "FT / PT", match: ["ft_pt", "ft/pt", "status", "full/part"] },
+      { key: "home_center", label: "Home Center", match: ["home center", "center", "slic", "building"] },
       { key: "hire_date", label: "Hire Date", match: ["hire date", "company date", "doj"] },
-      { key: "ft_sen_date", label: "FT Seniority Date", match: ["ft seniority", "full time seniority", "ft date"] },
-      { key: "pt_sen_date", label: "PT Seniority Date", match: ["pt seniority", "part time seniority", "pt date"] },
+      { key: "ft_sen_date", label: "FT Seniority Date", match: ["ft seniority", "full time seniority", "ft date"] },      { key: "pt_sen_date", label: "PT Seniority Date", match: ["pt seniority", "part time seniority", "pt date"] },
       { key: "local", label: "Local", match: ["local"] },
     ];
 
@@ -1622,11 +1622,15 @@
     }
 
     function normalizeLocalNum(val) {
-      const digits = String(val || "").replace(/\D/g, "");
+      const raw = String(val || "").trim();
+      if (!raw) return "";
+      const parts = raw.split(/\s+/);
+      // UPS exports like "T 0710 0" -> take the middle token ("0710") -> "710"
+      const token = parts.length >= 2 ? parts[1] : parts[0];
+      const digits = token.replace(/\D/g, "");
       if (!digits) return "";
       return String(parseInt(digits, 10));
     }
-
     function padEmpId(val) {
       const digits = String(val ?? "").trim().replace(/\.0+$/, "").replace(/\D/g, "");
       if (!digits) return "";
@@ -1794,6 +1798,9 @@
               : rawLocal
           : rawLocal || targetLocal;
 
+       const home_center = senColMap.home_center >= 0
+          ? String(r[senColMap.home_center] || "").trim()
+          : "";
         const job_code = senColMap.job_code >= 0 ? normalizeJobCode(r[senColMap.job_code]) : "";
         const ft_pt = senColMap.ft_pt >= 0 ? String(r[senColMap.ft_pt] || "").trim().toUpperCase().slice(0, 1) : "";
 
@@ -1802,6 +1809,7 @@
           employee_id: empId,
           first_name,
           last_name,
+          home_center,
           job_code,
           job_label: lookupJobLabel(job_code),
           ft_pt,
@@ -1865,11 +1873,12 @@
       tbl.innerHTML = `
         <table style="width:100%;border-collapse:collapse;font-size:11.5px;">
           <thead>
-            <tr style="background:var(--bg-input);text-align:left;border-bottom:1px solid var(--border);">
-              <th style="padding:7px 8px;">ID</th>
+          <th style="padding:7px 8px;">ID</th>
               <th style="padding:7px 8px;">Name</th>
+              <th style="padding:7px 8px;">Center</th>
               <th style="padding:7px 8px;">Class</th>
               <th style="padding:7px 8px;">FT/PT</th>
+              <th style="padding:7px 8px;">Hire Date</th>
               <th style="padding:7px 8px;">FT Date</th>
               <th style="padding:7px 8px;">PT Date</th>
               <th style="padding:7px 8px;">Local</th>
@@ -1882,8 +1891,10 @@
                 <tr style="border-bottom:1px solid var(--border);">
                   <td style="padding:6px 8px;font-family:monospace;">${esc(r.employee_id)}</td>
                   <td style="padding:6px 8px;font-weight:700;">${esc(r.last_name)}, ${esc(r.first_name)}</td>
+                  <td style="padding:6px 8px;font-family:monospace;">${esc(r.home_center || "—")}</td>
                   <td style="padding:6px 8px;">${esc(r.job_code)}${r.job_label ? ` <span style="color:var(--text-muted);">(${esc(r.job_label)})</span>` : ""}</td>
                   <td style="padding:6px 8px;">${esc(r.ft_pt || "—")}</td>
+                  <td style="padding:6px 8px;">${esc(r.hire_date || "—")}</td>
                   <td style="padding:6px 8px;">${esc(r.ft_sen_date || "—")}</td>
                   <td style="padding:6px 8px;">${esc(r.pt_sen_date || "—")}</td>
                   <td style="padding:6px 8px;${r.isLocalMismatch && r.local_id !== targetLocal ? "color:var(--warn);font-weight:800;" : ""}">${esc(r.local_id || "—")}</td>
