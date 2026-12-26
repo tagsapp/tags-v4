@@ -483,10 +483,11 @@
               This usually happens after a forced transfer when UPS hasn't updated their Local yet. How do you want to handle these rows?
             </div>
             <div style="display: flex; flex-wrap: wrap; gap: 8px;">
-              <button type="button" class="btn-action btn-primary-sm" id="btn-sen-local-batch" onclick="setSenLocalMode('batch')">Convert All to Target Local</button>
-              <button type="button" class="btn-action" onclick="setSenLocalMode('keep')">Keep As-Is</button>
-              <button type="button" class="btn-action" onclick="setSenLocalMode('review')">Review 1-by-1</button>
+              <button type="button" class="btn-action" id="btn-sen-local-batch" onclick="setSenLocalMode('batch')">Convert All to Target Local</button>
+              <button type="button" class="btn-action" id="btn-sen-local-keep" onclick="setSenLocalMode('keep')">Keep As-Is</button>
+              <button type="button" class="btn-action" id="btn-sen-local-review" onclick="setSenLocalMode('review')">Review 1-by-1</button>
             </div>
+            <div id="sen-local-mode-note" style="font-size: 11.5px; font-weight: 700; margin-top: 8px; color: var(--text-main);"></div>
             <div id="sen-local-review-list" class="hidden" style="margin-top: 10px; max-height: 220px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px;"></div>
           </div>
 
@@ -1830,8 +1831,23 @@
         const foundLocals = [...new Set(mismatches.map((m) => `Local ${m.raw_local}`))].join(", ");
         document.getElementById("sen-local-warn-title").textContent =
           `${mismatches.length} row(s) have a different Local (${foundLocals}) than Target Local ${targetLocal}`;
-        document.getElementById("btn-sen-local-batch").textContent = `Convert All to Local ${targetLocal}`;
 
+        const btnBatch = document.getElementById("btn-sen-local-batch");
+        const btnKeep = document.getElementById("btn-sen-local-keep");
+        const btnReview = document.getElementById("btn-sen-local-review");
+        const modeNote = document.getElementById("sen-local-mode-note");
+
+        btnBatch.textContent = `Convert All to Local ${targetLocal}`;
+        btnBatch.classList.toggle("btn-primary-sm", senLocalMode === "batch");
+        btnKeep.classList.toggle("btn-primary-sm", senLocalMode === "keep");
+        btnReview.classList.toggle("btn-primary-sm", senLocalMode === "review");
+
+        modeNote.textContent =
+          senLocalMode === "batch"
+            ? `✓ Selected: Converting ${mismatches.length} row(s) to Local ${targetLocal} on import.`
+            : senLocalMode === "review"
+              ? `✓ Selected: Manual 1-by-1 review for ${mismatches.length} row(s).`
+              : `✓ Selected: Keeping original Local (${foundLocals}) as-is on import.`;
         const revEl = document.getElementById("sen-local-review-list");
         if (senLocalMode === "review") {
           revEl.classList.remove("hidden");
