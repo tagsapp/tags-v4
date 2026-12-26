@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>TAGS v4.0 — Seniority List</title>
+  <link rel="stylesheet" href="tags.css" />
+  <script src="tags-shell.js"></script>
+  <script>
+    TAGS_SHELL.applyTheme();
+    TAGS_SHELL.requireAuth({ staffOnly: true });
+  </script>
+  <style>
+    :root {
+      --bg-main: var(--bg-page);
+      --accent: var(--accent-primary);
+      --accent-ink: #06131f;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --accent-green: #22c55e;
+      --border: var(--border-subtle);
+      --text-main: var(--text-primary);
+      --shadow: var(--shadow-card);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    html[data-theme="light"] {
+      --accent: #0369a1;
+      --accent-ink: #ffffff;
+      --accent-soft: rgba(3, 105, 161, 0.11);
+      --accent-green: #15803d;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: var(--bg-main);
+      color: var(--text-main);
+      padding-bottom: calc(64px + var(--safe-bottom));
+    }
+
+    .hidden { display: none !important; }
+
+    .container {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 14px;
+    }
+
+    .summary-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .stat-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      box-shadow: var(--shadow);
+    }
+
+    .stat-val {
+      font-size: 20px;
+      font-weight: 800;
+      line-height: 1.1;
+    }
+
+    .stat-lbl {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .toolbar-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .filter-row {
+      display: grid;
+      grid-template-columns: 1.8fr 1fr 1fr auto;
+      gap: 8px;
+    }
+
+    @media (max-width: 760px) {
+      .filter-row { grid-template-columns: 1fr 1fr; }
+      .filter-row input { grid-column: span 2; }
+    }
+
+    input[type="text"],
+    input[type="date"],
+    input[type="tel"],
+    select {
+      width: 100%;
+      height: 38px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      border-radius: 8px;
+      padding: 0 10px;
+      font-size: 13px;
+      outline: none;
+    }
+
+    input:focus, select:focus { border-color: var(--accent); }
+
+    .btn-action {
+      height: 38px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      color: var(--text-main);
+      padding: 0 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      white-space: nowrap;
+      text-decoration: none;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: var(--accent);
+    }
+
+    .btn-submit {
+      background: var(--accent-green);
+      color: #fff;
+      border: none;
+    }
+
+    .table-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .table-scroll {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      min-width: 820px;
+    }
+
+    thead th {
+      background: var(--bg-input);
+      text-align: left;
+      padding: 9px 10px;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      user-select: none;
+      white-space: nowrap;
+    }
+
+    thead th:hover { color: var(--accent); }
+
+    tbody tr {
+      border-bottom: 1px solid var(--border);
+    }
+
+    tbody tr:hover {
+      background: var(--accent-soft);
+    }
+
+    tbody td {
+      padding: 8px 10px;
+      vertical-align: middle;
+    }
+
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+
+    .pill {
+      display: inline-block;
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .pill-ft {
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--accent);
+      border-color: rgba(56, 189, 248, 0.35);
+    }
+
+    .pill-pt {
+      background: rgba(245, 158, 11, 0.14);
+      color: #f59e0b;
+      border-color: rgba(245, 158, 11, 0.35);
+    }
+
+    .phone-actions {
+      display: inline-flex;
+      gap: 4px;
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      color: var(--text-main);
+      text-decoration: none;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(4px);
+      z-index: 4000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+
+    .custom-modal {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      width: 100%;
+      max-width: 480px;
+      padding: 18px;
+      box-shadow: var(--shadow);
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .modal-title {
+      font-size: 16px;
+      font-weight: 800;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .input-wrapper { display: flex; flex-direction: column; gap: 4px; }
+    .input-label { font-size: 11px; color: var(--text-muted); font-weight: 700; }
+
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--bg-card);
+      border: 1px solid var(--accent-green);
+      color: var(--text-main);
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: var(--shadow);
+      z-index: 5000;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="summary-strip">
+      <div class="stat-card">
+        <div class="stat-val" id="stat-total">0</div>
+        <div class="stat-lbl">Total Listed</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val" id="stat-ft" style="color: var(--accent);">0</div>
+        <div class="stat-lbl">Full-Time (FT)</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val" id="stat-pt" style="color: #f59e0b;">0</div>
+        <div class="stat-lbl">Part-Time (PT)</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val" id="stat-phone" style="color: var(--accent-green);">0</div>
+        <div class="stat-lbl">With Phone #</div>
+      </div>
+    </div>
+
+    <div class="toolbar-card">
+      <div class="filter-row">
+        <input type="text" id="sen-search" placeholder="Search name, ID, phone, center, or job class..." oninput="renderRoster()" />
+        <select id="sen-ftpt-filter" onchange="renderRoster()">
+          <option value="">All (FT + PT)</option>
+          <option value="F">Full-Time Only</option>
+          <option value="P">Part-Time Only</option>
+        </select>
+        <select id="sen-job-filter" onchange="renderRoster()">
+          <option value="">All Job Classes</option>
+        </select>
+        <button type="button" class="btn-action" onclick="exportCsv()">Export CSV</button>
+      </div>
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 11.5px; color: var(--text-muted); font-weight: 700;">
+        <span id="roster-subtitle">Loading building seniority list...</span>
+        <span>Tap any column header to sort</span>
+      </div>
+    </div>
+
+    <div class="table-card">
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th onclick="setSort('last_name')">Name <span id="sort-last_name"></span></th>
+              <th onclick="setSort('employee_id')">Emp ID <span id="sort-employee_id"></span></th>
+              <th onclick="setSort('phone_number')">Phone <span id="sort-phone_number"></span></th>
+              <th onclick="setSort('home_center')">Center <span id="sort-home_center"></span></th>
+              <th onclick="setSort('job_code')">Job Class <span id="sort-job_code"></span></th>
+              <th onclick="setSort('ft_pt')">FT/PT <span id="sort-ft_pt"></span></th>
+              <th onclick="setSort('hire_date')">Hire Date <span id="sort-hire_date"></span></th>
+              <th onclick="setSort('ft_seniority_date')">FT Sen. <span id="sort-ft_seniority_date"></span></th>
+              <th onclick="setSort('pt_seniority_date')">PT Sen. <span id="sort-pt_seniority_date"></span></th>
+              <th onclick="setSort('local_id')">Local <span id="sort-local_id"></span></th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="roster-tbody">
+            <tr><td colspan="11" style="padding: 20px; text-align: center; color: var(--text-muted);">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- QUICK EDIT MEMBER CONTACT / SENIORITY MODAL -->
+  <div id="edit-modal" class="modal-overlay" onclick="if(event.target===this)closeEditModal()">
+    <div class="custom-modal">
+      <div class="modal-title">
+        <span id="em-title">Edit Member</span>
+        <button type="button" class="btn-action" style="height: 30px; padding: 0 9px;" onclick="closeEditModal()">✕</button>
+      </div>
+      <input type="hidden" id="em-id" />
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+        <div class="input-wrapper" style="grid-column: span 2;">
+          <span class="input-label">Phone Number</span>
+          <input type="tel" id="em-phone" placeholder="e.g. 260-555-0142" />
+        </div>
+        <div class="input-wrapper">
+          <span class="input-label">Home Center</span>
+          <input type="text" id="em-center" placeholder="e.g. PKG 4681" />
+        </div>
+        <div class="input-wrapper">
+          <span class="input-label">Job Code</span>
+          <input type="text" id="em-job" placeholder="e.g. O300" style="font-family: monospace;" />
+        </div>
+        <div class="input-wrapper">
+          <span class="input-label">FT / PT</span>
+          <select id="em-ftpt">
+            <option value="">—</option>
+            <option value="F">Full-Time (F)</option>
+            <option value="P">Part-Time (P)</option>
+          </select>
+        </div>
+        <div class="input-wrapper">
+          <span class="input-label">Local</span>
+          <input type="text" id="em-local" placeholder="710" />
+        </div>
+        <div class="input-wrapper">
+          <span class="input-label">Hire Date</span>
+          <input type="date" id="em-hire" />
+        </div>
+        <div class="input-wrapper">
+          <span class="input-label">FT Seniority Date</span>
+          <input type="date" id="em-ftdate" />
+        </div>
+        <div class="input-wrapper" style="grid-column: span 2;">
+          <span class="input-label">PT Seniority Date</span>
+          <input type="date" id="em-ptdate" />
+        </div>
+      </div>
+      <div style="display: flex; gap: 8px; margin-top: 16px;">
+        <button type="button" class="btn-action" style="flex: 1;" onclick="closeEditModal()">Cancel</button>
+        <button type="button" id="btn-save-em" class="btn-action btn-submit" style="flex: 1.4;" onclick="saveMemberEdits()">Save Changes</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const SUPABASE_URL = "https://yojbwzyrbcsbguouqucj.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_n93F_k_ZUJmpdAUPVqXhQg_e1ELH2We";
+
+    const shell = TAGS_SHELL.mountShell({
+      title: "Seniority List",
+      activePage: "seniority",
+    });
+    const currentMember = shell?.session || null;
+    const BUILDING_ID =
+      sessionStorage.getItem("tags_active_building_id") ||
+      currentMember?.building_id ||
+      "11111111-1111-4111-8111-111111111710";
+
+    let members = [];
+    let jobCodes = [];
+    let currentFiltered = [];
+    let sortKey = "ft_seniority_date";
+    let sortDir = "asc";
+
+    function esc(s) {
+      return String(s ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      clearTimeout(window._senToastT);
+      window._senToastT = setTimeout(() => (el.style.display = "none"), 2800);
+    }
+
+    function normalizeCode(val) {
+      return String(val ?? "").trim().toUpperCase().replace(/\s+/g, "");
+    }
+
+    function lookupJobLabel(code) {
+      const c = normalizeCode(code);
+      if (!c) return "";
+      const alt = c.startsWith("O") && /^\d{3}$/.test(c.slice(1))
+        ? "0" + c.slice(1)
+        : c.startsWith("0") && /^\d{3}$/.test(c.slice(1))
+          ? "O" + c.slice(1)
+          : c;
+      const custom = jobCodes.find(
+        (r) => r.building_id === BUILDING_ID && [c, alt].includes(normalizeCode(r.code))
+      );
+      if (custom) return custom.label;
+      const def = jobCodes.find(
+        (r) => !r.building_id && [c, alt].includes(normalizeCode(r.code))
+      );
+      return def ? def.label : "";
+    }
+
+    function telHref(phone) {
+      return String(phone || "").replace(/[^\d+]/g, "");
+    }
+
+    function fmtDate(d) {
+      if (!d) return "—";
+      const s = String(d).slice(0, 10);
+      const parts = s.split("-");
+      return parts.length === 3 ? `${parts[1]}/${parts[2]}/${parts[0]}` : s;
+    }
+
+    async function loadData() {
+      const headers = { apikey: SUPABASE_ANON_KEY };
+      const [mRes, jRes, bRes] = await Promise.all([
+        fetch(
+          `${SUPABASE_URL}/rest/v1/members?building_id=eq.${encodeURIComponent(BUILDING_ID)}&is_active=eq.true&select=member_id,employee_id,first_name,last_name,phone_number,home_center,job_code,ft_pt,hire_date,ft_seniority_date,pt_seniority_date,local_id,role&limit=2000`,
+          { headers }
+        ),
+        fetch(
+          `${SUPABASE_URL}/rest/v1/job_codes?or=(building_id.is.null,building_id.eq.${encodeURIComponent(BUILDING_ID)})`,
+          { headers }
+        ),
+        fetch(
+          `${SUPABASE_URL}/rest/v1/buildings?building_id=eq.${encodeURIComponent(BUILDING_ID)}&select=building_name`,
+          { headers }
+        ),
+      ]);
+
+      members = mRes.ok ? await mRes.json() : [];
+      jobCodes = jRes.ok ? await jRes.json() : [];
+      const bRows = bRes.ok ? await bRes.json() : [];
+      const bName = bRows[0]?.building_name || "Active Building";
+
+      document.getElementById("roster-subtitle").textContent = `${bName} • ${members.length} active members`;
+
+      // Populate Job Class filter
+      const codes = [...new Set(members.map((m) => normalizeCode(m.job_code)).filter(Boolean))].sort();
+      const jobSel = document.getElementById("sen-job-filter");
+      jobSel.innerHTML =
+        `<option value="">All Job Classes</option>` +
+        codes
+          .map((c) => {
+            const lbl = lookupJobLabel(c);
+            return `<option value="${esc(c)}">${esc(c)}${lbl ? ` — ${esc(lbl)}` : ""}</option>`;
+          })
+          .join("");
+
+      updateSortIndicators();
+      renderRoster();
+    }
+
+    function setSort(key) {
+      if (sortKey === key) {
+        sortDir = sortDir === "asc" ? "desc" : "asc";
+      } else {
+        sortKey = key;
+        sortDir = "asc";
+      }
+      updateSortIndicators();
+      renderRoster();
+    }
+
+    function updateSortIndicators() {
+      document.querySelectorAll("thead th span").forEach((s) => (s.textContent = ""));
+      const ind = document.getElementById(`sort-${sortKey}`);
+      if (ind) ind.textContent = sortDir === "asc" ? "▲" : "▼";
+    }
+
+    function renderRoster() {
+      const q = (document.getElementById("sen-search").value || "").trim().toLowerCase();
+      const ftpt = document.getElementById("sen-ftpt-filter").value;
+      const jobF = document.getElementById("sen-job-filter").value;
+
+      currentFiltered = members.filter((m) => {
+        if (ftpt && String(m.ft_pt || "").toUpperCase() !== ftpt) return false;
+        if (jobF && normalizeCode(m.job_code) !== jobF) return false;
+        if (q) {
+          const lbl = lookupJobLabel(m.job_code);
+          const hay = `${m.last_name || ""} ${m.first_name || ""} ${m.employee_id || ""} ${m.phone_number || ""} ${m.home_center || ""} ${m.job_code || ""} ${lbl}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      currentFiltered.sort((a, b) => {
+        const av = a[sortKey] ?? "";
+        const bv = b[sortKey] ?? "";
+        // Push blank dates/values to the bottom when sorting ascending
+        if (!av && bv) return 1;
+        if (av && !bv) return -1;
+        const cmp = String(av).localeCompare(String(bv), undefined, { numeric: true, sensitivity: "base" });
+        return sortDir === "asc" ? cmp : -cmp;
+      });
+
+      // Stats
+      document.getElementById("stat-total").textContent = currentFiltered.length;
+      document.getElementById("stat-ft").textContent = currentFiltered.filter((m) => String(m.ft_pt || "").toUpperCase() === "F").length;
+      document.getElementById("stat-pt").textContent = currentFiltered.filter((m) => String(m.ft_pt || "").toUpperCase() === "P").length;
+      document.getElementById("stat-phone").textContent = currentFiltered.filter((m) => Boolean(m.phone_number)).length;
+
+      const tbody = document.getElementById("roster-tbody");
+      if (!currentFiltered.length) {
+        tbody.innerHTML = `<tr><td colspan="11" style="padding: 20px; text-align: center; color: var(--text-muted);">No matching members.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = currentFiltered
+        .map((m) => {
+          const lbl = lookupJobLabel(m.job_code);
+          const digits = telHref(m.phone_number);
+          const ftBadge =
+            String(m.ft_pt || "").toUpperCase() === "F"
+              ? `<span class="pill pill-ft">FT</span>`
+              : String(m.ft_pt || "").toUpperCase() === "P"
+                ? `<span class="pill pill-pt">PT</span>`
+                : `—`;
+
+          return `
+            <tr>
+              <td style="font-weight: 700; white-space: nowrap;">${esc(m.last_name || "")}, ${esc(m.first_name || "")}</td>
+              <td class="mono">${esc(m.employee_id || "—")}</td>
+              <td style="white-space: nowrap;">
+                ${
+                  m.phone_number
+                    ? `<span class="mono">${esc(m.phone_number)}</span>
+                       <span class="phone-actions">
+                         <a class="icon-btn" href="tel:${esc(digits)}" title="Call">📞</a>
+                         <a class="icon-btn" href="sms:${esc(digits)}" title="Text">💬</a>
+                       </span>`
+                    : `<span style="color: var(--text-muted);">—</span>`
+                }
+              </td>
+              <td class="mono">${esc(m.home_center || "—")}</td>
+              <td style="white-space: nowrap;">${esc(m.job_code || "—")}${lbl ? ` <span style="color: var(--text-muted); font-size: 11px;">(${esc(lbl)})</span>` : ""}</td>
+              <td>${ftBadge}</td>
+              <td class="mono" style="white-space: nowrap;">${fmtDate(m.hire_date)}</td>
+              <td class="mono" style="white-space: nowrap;">${fmtDate(m.ft_seniority_date)}</td>
+              <td class="mono" style="white-space: nowrap;">${fmtDate(m.pt_seniority_date)}</td>
+              <td class="mono">${esc(m.local_id || "—")}</td>
+              <td><button type="button" class="btn-action" style="height: 28px; padding: 0 9px; font-size: 11px;" onclick="openEditModal('${esc(m.member_id)}')">Edit</button></td>
+            </tr>`;
+        })
+        .join("");
+    }
+
+    function openEditModal(memberId) {
+      const m = members.find((x) => x.member_id === memberId);
+      if (!m) return;
+      document.getElementById("em-id").value = m.member_id;
+      document.getElementById("em-title").textContent = `${m.last_name || ""}, ${m.first_name || ""}`.trim();
+      document.getElementById("em-phone").value = m.phone_number || "";
+      document.getElementById("em-center").value = m.home_center || "";
+      document.getElementById("em-job").value = m.job_code || "";
+      document.getElementById("em-ftpt").value = m.ft_pt ? String(m.ft_pt).toUpperCase() : "";
+      document.getElementById("em-local").value = m.local_id || "";
+      document.getElementById("em-hire").value = m.hire_date ? String(m.hire_date).slice(0, 10) : "";
+      document.getElementById("em-ftdate").value = m.ft_seniority_date ? String(m.ft_seniority_date).slice(0, 10) : "";
+      document.getElementById("em-ptdate").value = m.pt_seniority_date ? String(m.pt_seniority_date).slice(0, 10) : "";
+      document.getElementById("edit-modal").style.display = "flex";
+    }
+
+    function closeEditModal() {
+      document.getElementById("edit-modal").style.display = "none";
+    }
+
+    async function saveMemberEdits() {
+      const id = document.getElementById("em-id").value;
+      const btn = document.getElementById("btn-save-em");
+      btn.disabled = true;
+      btn.textContent = "Saving...";
+
+      const payload = {
+        phone_number: document.getElementById("em-phone").value.trim() || null,
+        home_center: document.getElementById("em-center").value.trim() || null,
+        job_code: document.getElementById("em-job").value.trim().toUpperCase() || null,
+        ft_pt: document.getElementById("em-ftpt").value || null,
+        local_id: document.getElementById("em-local").value.trim() || null,
+        hire_date: document.getElementById("em-hire").value || null,
+        ft_seniority_date: document.getElementById("em-ftdate").value || null,
+        pt_seniority_date: document.getElementById("em-ptdate").value || null,
+      };
+
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/members?member_id=eq.${encodeURIComponent(id)}`, {
+        method: "PATCH",
+        headers: {
+          apikey: SUPABASE_ANON_KEY,
+          "Content-Type": "application/json",
+          Prefer: "return=minimal",
+        },
+        body: JSON.stringify(payload),
+      });
+
+      btn.disabled = false;
+      btn.textContent = "Save Changes";
+
+      if (!res.ok) {
+        alert(`Save failed (${res.status}).`);
+        return;
+      }
+
+      closeEditModal();
+      showToast("Member updated");
+      await loadData();
+    }
+
+    function exportCsv() {
+      const headers = ["Last Name", "First Name", "Employee ID", "Phone", "Home Center", "Job Code", "Job Label", "FT/PT", "Hire Date", "FT Seniority", "PT Seniority", "Local"];
+      const csvRows = [headers.join(",")];
+      for (const m of currentFiltered) {
+        const vals = [
+          m.last_name || "",
+          m.first_name || "",
+          m.employee_id || "",
+          m.phone_number || "",
+          m.home_center || "",
+          m.job_code || "",
+          lookupJobLabel(m.job_code),
+          m.ft_pt || "",
+          m.hire_date || "",
+          m.ft_seniority_date || "",
+          m.pt_seniority_date || "",
+          m.local_id || "",
+        ].map((v) => `"${String(v).replace(/"/g, '""')}"`);
+        csvRows.push(vals.join(","));
+      }
+      const blob = new Blob([csvRows.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `seniority-list-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+    }
+
+    loadData();
+  </script>
+</body>
+</html>
