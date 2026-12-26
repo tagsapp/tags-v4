@@ -375,6 +375,7 @@
         <button type="button" class="tab-pill active" id="tab-btn-buildings" data-tab="buildings" onclick="switchTab('buildings', this)">Buildings</button>
         <button type="button" class="tab-pill hidden" id="tab-btn-ba-access" data-tab="ba-access" onclick="switchTab('ba-access', this)">BA Building Access</button>
         <button type="button" class="tab-pill" id="tab-btn-roles" data-tab="roles" onclick="switchTab('roles', this)">Members &amp; Roles</button>
+        <button type="button" class="tab-pill" id="tab-btn-job-codes" data-tab="job-codes" onclick="switchTab('job-codes', this)">Job Codes</button>
       </div>
 
       <!-- TAB 1: BUILDINGS -->
@@ -424,6 +425,23 @@
           </select>
         </div>
         <div id="members-list"></div>
+      </section>
+
+      <!-- TAB 4: JOB CODES (GLOBAL DEFAULTS + BUILDING OVERRIDES) -->
+      <section id="tab-job-codes" class="panel-card hidden">
+        <div class="panel-head">
+          <span class="panel-title">Job Codes &amp; Building Overrides</span>
+          <span id="jc-count-lbl" style="font-size: 11.5px; color: var(--text-muted); font-weight: 700;">0 codes</span>
+        </div>
+        <div class="filter-bar" style="grid-template-columns: 1.4fr 1fr auto;">
+          <input type="text" id="jc-search" placeholder="Search code or label..." oninput="renderJobCodes()" />
+          <select id="jc-bldg-select" onchange="loadJobCodes()"></select>
+          <button type="button" class="btn-action" id="btn-jc-add-global" onclick="openJobCodeModal('', '', true)">+ New Code</button>
+        </div>
+        <div style="font-size: 11.5px; color: var(--text-muted); margin-bottom: 10px;">
+          Global defaults are locked. Editing a code for a building creates a <b>custom override</b> for that building only.
+        </div>
+        <div id="job-codes-list"></div>
       </section>
     </div>
   </div>
@@ -586,6 +604,38 @@
     </div>
   </div>
 
+  <!-- EDIT / OVERRIDE JOB CODE MODAL -->
+  <div id="job-code-modal" class="modal-overlay" onclick="if(event.target===this)closeModal('job-code-modal')">
+    <div class="custom-modal">
+      <div class="modal-title">
+        <span id="jc-modal-title">Edit Job Code</span>
+        <button type="button" class="btn-action" style="height: 30px; padding: 0 9px;" onclick="closeModal('job-code-modal')">✕</button>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 11px;">
+        <div class="input-wrapper">
+          <span class="input-label">Job Code *</span>
+          <input type="text" id="jc-code" placeholder="e.g. 0308" style="font-family: monospace; font-weight: 700;" />
+        </div>
+        <div class="input-wrapper">
+          <span class="input-label">Display Label *</span>
+          <input type="text" id="jc-label" placeholder="e.g. TDP" />
+        </div>
+        <div id="jc-scope-wrap" class="input-wrapper hidden">
+          <span class="input-label">Save Scope (Platform Owner only)</span>
+          <select id="jc-scope">
+            <option value="building">Custom Override for Selected Building</option>
+            <option value="global">Global Default (All Buildings)</option>
+          </select>
+        </div>
+        <div id="jc-override-note" style="font-size: 11.5px; color: var(--accent); font-weight: 700;"></div>
+      </div>
+      <div class="modal-btn-row">
+        <button type="button" class="btn-action" style="flex: 1;" onclick="closeModal('job-code-modal')">Cancel</button>
+        <button type="button" id="btn-save-jc" class="btn-action btn-submit" style="flex: 1.4;" onclick="saveJobCode()">Save</button>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" class="toast"></div>
 
   <script>
@@ -625,9 +675,10 @@
     let buildingsList = [];
     let membersList = [];
     let baAccessRows = [];
+    let jobCodesRows = [];
     let nbSlugEdited = false;
     let hsUsernameEdited = false;
-
+    
     function restHeaders(prefer = "return=representation") {
       return {
         apikey: SUPABASE_ANON_KEY,
@@ -690,6 +741,7 @@
       document.getElementById("tab-buildings").classList.toggle("hidden", name !== "buildings");
       document.getElementById("tab-ba-access").classList.toggle("hidden", name !== "ba-access");
       document.getElementById("tab-roles").classList.toggle("hidden", name !== "roles");
+      document.getElementById("tab-job-codes").classList.toggle("hidden", name !== "job-codes");
     }
 
     function roleBadgeClass(role) {
@@ -762,6 +814,8 @@
       populateBaSelector();
       renderBaCheckboxes();
       renderMembers();
+      populateJobCodeBuildingSelect();
+      await loadJobCodes();
     }
 
     function populateLocalAndBuildingSelects() {
@@ -1260,6 +1314,220 @@
       document.getElementById("hs-done-view").classList.remove("hidden");
       showToast(`Added ${first_name} ${last_name}`);
       await loadAdminData();
+    }
+
+    /* JOB CODES (LOCKED GLOBAL DEFAULTS + PER-BUILDING OVERRIDES) */
+    function populateJobCodeBuildingSelect() {
+      const sel = document.getElementById("jc-bldg-select");
+      if (!sel) return;
+      const prev = sel.value || sessionStorage.getItem("tags_active_building_id") || myBuildingId || "";
+      sel.innerHTML = buildingsList
+        .map((b) => `<option value="${esc(b.building_id)}">${esc(b.building_name)}</option>`)
+        .join("");
+      if (prev && buildingsList.some((b) => b.building_id === prev)) {
+        sel.value = prev;
+      }
+      const addBtn = document.getElementById("btn-jc-add-global");
+      if (addBtn) addBtn.classList.toggle("hidden", myRole !== "platform_owner");
+    }
+
+    async function loadJobCodes() {
+      const sel = document.getElementById("jc-bldg-select");
+      const activeBldg = sel?.value || myBuildingId || "";
+      const filter = activeBldg
+        ? `or=(building_id.is.null,building_id.eq.${encodeURIComponent(activeBldg)})`
+        : `building_id=is.null`;
+
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/job_codes?${filter}&order=code.asc`, {
+        headers: restHeaders(),
+      });
+      jobCodesRows = res.ok ? await res.json() : [];
+      renderJobCodes();
+    }
+
+    function renderJobCodes() {
+      const el = document.getElementById("job-codes-list");
+      const q = (document.getElementById("jc-search")?.value || "").trim().toLowerCase();
+      const activeBldg = document.getElementById("jc-bldg-select")?.value || "";
+      const bldgObj = buildingsList.find((b) => b.building_id === activeBldg);
+      const bldgName = bldgObj ? bldgObj.building_name : "Selected Building";
+
+      // Layer global defaults first, then active building overrides on top
+      const merged = new Map();
+      jobCodesRows
+        .filter((r) => !r.building_id)
+        .forEach((r) => {
+          merged.set(String(r.code).toUpperCase(), {
+            code: r.code,
+            label: r.label,
+            defaultLabel: r.label,
+            isCustom: false,
+            overrideId: null,
+            globalId: r.id,
+          });
+        });
+
+      jobCodesRows
+        .filter((r) => r.building_id && r.building_id === activeBldg)
+        .forEach((r) => {
+          const key = String(r.code).toUpperCase();
+          const prev = merged.get(key);
+          merged.set(key, {
+            code: r.code,
+            label: r.label,
+            defaultLabel: prev?.defaultLabel || null,
+            isCustom: true,
+            overrideId: r.id,
+            globalId: prev?.globalId || null,
+          });
+        });
+
+      const list = [...merged.values()]
+        .filter((item) => !q || `${item.code} ${item.label} ${item.defaultLabel || ""}`.toLowerCase().includes(q))
+        .sort((a, b) => String(a.code).localeCompare(String(b.code)));
+
+      const cnt = document.getElementById("jc-count-lbl");
+      if (cnt) cnt.textContent = `${list.length} code${list.length === 1 ? "" : "s"}`;
+
+      if (!list.length) {
+        el.innerHTML = `<div style="font-size:13px;color:var(--text-muted);padding:12px 0;">No matching job codes.</div>`;
+        return;
+      }
+
+      el.innerHTML = list
+        .map(
+          (item) => `
+          <div class="item-row">
+            <div class="item-main">
+              <div class="item-name">
+                <span style="font-family:monospace;">${esc(item.code)}</span> — ${esc(item.label)}
+                ${
+                  item.isCustom
+                    ? `<span class="status-pill pill-badmin" style="margin-left:6px;">Custom (${esc(bldgName)})</span>`
+                    : `<span class="status-pill pill-muted" style="margin-left:6px;">Default</span>`
+                }
+              </div>
+              ${
+                item.isCustom && item.defaultLabel
+                  ? `<div class="item-sub">Global default: ${esc(item.defaultLabel)}</div>`
+                  : ""
+              }
+            </div>
+            <div style="display:flex;gap:6px;">
+              ${
+                item.isCustom
+                  ? `<button type="button" class="btn-action" onclick="resetJobCodeOverride('${esc(item.overrideId)}', '${esc(item.code)}')">Reset</button>`
+                  : ""
+              }
+              <button type="button" class="btn-action" onclick="openJobCodeModal('${esc(item.code)}', '${esc(item.label)}', false)">Edit</button>
+            </div>
+          </div>`
+        )
+        .join("");
+    }
+
+    function openJobCodeModal(code, label, isNewGlobal) {
+      const activeBldg = document.getElementById("jc-bldg-select")?.value || "";
+      const bldgObj = buildingsList.find((b) => b.building_id === activeBldg);
+      const bldgName = bldgObj ? bldgObj.building_name : "this building";
+      const isOwner = myRole === "platform_owner";
+
+      document.getElementById("jc-modal-title").textContent = isNewGlobal
+        ? "New Job Code"
+        : `Edit ${code}`;
+      const codeEl = document.getElementById("jc-code");
+      codeEl.value = code || "";
+      codeEl.disabled = !isNewGlobal && !isOwner;
+      document.getElementById("jc-label").value = label || "";
+
+      const scopeWrap = document.getElementById("jc-scope-wrap");
+      const scopeSel = document.getElementById("jc-scope");
+      const noteEl = document.getElementById("jc-override-note");
+
+      if (isOwner) {
+        scopeWrap.classList.remove("hidden");
+        scopeSel.value = isNewGlobal ? "global" : "building";
+        noteEl.textContent = "";
+      } else {
+        scopeWrap.classList.add("hidden");
+        scopeSel.value = "building";
+        noteEl.textContent = `Saves as a custom override for ${bldgName} only.`;
+      }
+
+      openModal("job-code-modal");
+    }
+
+    async function saveJobCode() {
+      const code = document.getElementById("jc-code").value.trim().toUpperCase();
+      const label = document.getElementById("jc-label").value.trim();
+      const isOwner = myRole === "platform_owner";
+      const scope = isOwner ? document.getElementById("jc-scope").value : "building";
+      const activeBldg = document.getElementById("jc-bldg-select")?.value || null;
+
+      if (!code || !label) {
+        alert("Job Code and Display Label are required.");
+        return;
+      }
+      if (scope === "building" && !activeBldg) {
+        alert("Select a building first.");
+        return;
+      }
+
+      const btn = document.getElementById("btn-save-jc");
+      btn.disabled = true;
+      btn.textContent = "Saving...";
+
+      const existing = jobCodesRows.find((r) =>
+        scope === "global"
+          ? !r.building_id && String(r.code).toUpperCase() === code
+          : r.building_id === activeBldg && String(r.code).toUpperCase() === code
+      );
+
+      let res;
+      if (existing) {
+        res = await fetch(`${SUPABASE_URL}/rest/v1/job_codes?id=eq.${encodeURIComponent(existing.id)}`, {
+          method: "PATCH",
+          headers: restHeaders(),
+          body: JSON.stringify({ label, updated_at: new Date().toISOString() }),
+        });
+      } else {
+        res = await fetch(`${SUPABASE_URL}/rest/v1/job_codes`, {
+          method: "POST",
+          headers: restHeaders(),
+          body: JSON.stringify({
+            code,
+            label,
+            building_id: scope === "global" ? null : activeBldg,
+          }),
+        });
+      }
+
+      btn.disabled = false;
+      btn.textContent = "Save";
+
+      if (!res.ok) {
+        const msg = await res.text().catch(() => "");
+        alert(`Failed to save job code (${res.status}): ${msg}`);
+        return;
+      }
+
+      closeModal("job-code-modal");
+      showToast(scope === "global" ? `Updated global default ${code}` : `Saved custom override for ${code}`);
+      await loadJobCodes();
+    }
+
+    async function resetJobCodeOverride(overrideId, code) {
+      if (!overrideId || !confirm(`Reset ${code} back to the global default?`)) return;
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/job_codes?id=eq.${encodeURIComponent(overrideId)}`, {
+        method: "DELETE",
+        headers: restHeaders("return=minimal"),
+      });
+      if (res.ok) {
+        showToast(`${code} reset to default`);
+        await loadJobCodes();
+      } else {
+        alert(`Failed to reset override (${res.status})`);
+      }
     }
 
     initAdmin();
