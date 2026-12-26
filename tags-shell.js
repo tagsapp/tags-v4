@@ -14,6 +14,7 @@
       login: "index.html",
       docket: "docket.html",
       calendar: "calendar.html",
+      seniority: "seniority.html",
       member: "member.html",
       admin: "admin.html"
     }
@@ -154,6 +155,7 @@
     const navLinks = [];
     if (roleMeta.isStaff) {
       navLinks.push({ id: "docket", label: "📋 Steward Docket", href: TAGS_CONFIG.routes.docket });
+      navLinks.push({ id: "seniority", label: "👥 Seniority List", href: TAGS_CONFIG.routes.seniority });
     }
     navLinks.push({ id: "calendar", label: "📅 Calendar & Hearings", href: TAGS_CONFIG.routes.calendar });
     if (actualRole === "system_admin" || effectiveRole === "member") {
