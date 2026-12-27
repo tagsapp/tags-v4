@@ -463,8 +463,8 @@
             <select id="sen-bldg-select"></select>
           </div>
           <div class="input-wrapper">
-            <span class="input-label">Upload Roster File (.xlsx, .xls, .csv)</span>
-            <input type="file" id="sen-file-input" accept=".xlsx,.xls,.csv" onchange="handleSeniorityFile(this.files[0])" style="height: 39px; padding: 7px 10px; background: var(--bg-input); border: 1px solid var(--border); color: var(--text-main); border-radius: 8px; font-size: 12.5px;" />
+           <span class="input-label">Upload Roster File (.xlsx, .xls, .csv, .pdf, or photo)</span>
+            <input type="file" id="sen-file-input" accept=".xlsx,.xls,.csv,.pdf,.png,.jpg,.jpeg" onchange="handleSeniorityFile(this.files[0])" style="height: 39px; padding: 7px 10px; background: var(--bg-input); border: 1px solid var(--border); color: var(--text-main); border-radius: 8px; font-size: 12.5px;" /> 
           </div>
         </div>
 
@@ -1744,18 +1744,85 @@
       return map;
     }
 
+    function fileToBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const result = String(reader.result || "");
+          resolve(result.includes(",") ? result.split(",")[1] : result);
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
     async function handleSeniorityFile(file) {
       if (!file) return;
-      document.getElementById("sen-status-lbl").textContent = `Reading ${file.name}...`;
-      const buf = await file.arrayBuffer();
-      const wb = XLSX.read(buf, { type: "array", cellDates: true });
-      const ws = wb.Sheets[wb.SheetNames[0]];
-      senRawRows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" });
-      if (!senRawRows.length) {
-        alert("That spreadsheet appears to be empty.");
-        return;
-      }
+      const isPdfOrImg =
+        file.type === "application/pdf" ||
+        file.type.startsWith("image/") ||
+        /\.(pdf|png|jpe?g)$/i.test(file.name);
 
+      if (isPdfOrImg) {
+        document.getElementById("sen-status-lbl").textContent = `AI reading ${file.name}... (may take 10–20s)`;
+        try {
+          const fileBase64 = await fileToBase64(file);
+          const mimeType = file.type || (/\.pdf$/i.test(file.name) ? "application/pdf" : "image/jpeg");
+          const fnRes = await fetch(`${SUPABASE_URL}/functions/v1/parse-seniority-pdf`, {
+            method: "POST",
+            headers: {
+              apikey: SUPABASE_ANON_KEY,
+              Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ fileBase64, mimeType }),
+          });
+
+          const fnJson = await fnRes.json().catch(() => ({}));
+          if (!fnRes.ok) {
+            throw new Error(fnJson.error || `HTTP ${fnRes.status}`);
+          }
+
+          const extracted = Array.isArray(fnJson.rows) ? fnJson.rows : [];
+          if (!extracted.length) {
+            alert("No employee rows were found in that PDF/image.");
+            document.getElementById("sen-status-lbl").textContent = "Excel / CSV / PDF / Photo";
+            return;
+          }
+
+          // Convert AI JSON into the same 2D array format Excel produces
+          senRawRows = [
+            ["First Name", "Last Name", "Employee ID", "Phone #", "Home Center", "Job Class", "FT/PT", "Hire Date", "FT Seniority Date", "PT Seniority Date", "Local"],
+            ...extracted.map((r) => [
+              r.first_name || "",
+              r.last_name || "",
+              r.employee_id || "",
+              r.phone_number || "",
+              r.home_center || "",
+              r.job_code || "",
+              r.ft_pt || "",
+              r.hire_date || "",
+              r.ft_seniority_date || "",
+              r.pt_seniority_date || "",
+              r.local || "",
+            ]),
+          ];
+        } catch (err) {
+          alert(`PDF/Image parsing failed: ${err.message}`);
+          document.getElementById("sen-status-lbl").textContent = "Excel / CSV / PDF / Photo";
+          return;
+        }
+      } else {
+        document.getElementById("sen-status-lbl").textContent = `Reading ${file.name}...`;
+        const buf = await file.arrayBuffer();
+        const wb = XLSX.read(buf, { type: "array", cellDates: true });
+        const ws = wb.Sheets[wb.SheetNames[0]];
+        senRawRows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" });
+        if (!senRawRows.length) {
+          alert("That spreadsheet appears to be empty.");
+          return;
+        }
+      }
       senHeaderIdx = detectHeaderRow(senRawRows);
       const hrSel = document.getElementById("sen-header-row");
       const maxHr = Math.min(senRawRows.length, 30);
