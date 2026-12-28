@@ -327,6 +327,53 @@
       z-index: 5000;
       display: none;
     }
+  .report-item {
+      cursor: pointer;
+      transition: border-color 0.15s ease;
+    }
+    .report-item:hover { border-color: var(--accent); }
+
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(4px);
+      z-index: 4000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+
+    .custom-modal {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      width: 100%;
+      max-width: 480px;
+      padding: 16px;
+      box-shadow: var(--shadow);
+      max-height: 90vh;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .modal-photos {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .modal-photos img {
+      width: 96px;
+      height: 96px;
+      object-fit: cover;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
   </style>
 </head>
 <body>
@@ -451,7 +498,47 @@
       </div>
     </section>
   </div>
+  <!-- VIEW / EDIT HEADS-UP MODAL -->
+  <div id="hu-detail-modal" class="modal-overlay" onclick="if(event.target===this)closeReportModal()">
+    <div class="custom-modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <div>
+          <div id="md-cat" style="font-size:15px;font-weight:800;"></div>
+          <div id="md-meta" style="font-size:11px;color:var(--text-muted);font-weight:700;"></div>
+        </div>
+        <button type="button" class="btn-action" style="height:30px;padding:0 10px;font-size:12px;" onclick="closeReportModal()">✕</button>
+      </div>
 
+      <div id="md-photos-wrap" class="hidden">
+        <div class="input-label" style="margin-bottom:5px;">Photos (tap to enlarge)</div>
+        <div id="md-photos" class="modal-photos"></div>
+      </div>
+
+      <input type="hidden" id="md-id" />
+      <div class="input-wrapper">
+        <span class="input-label">Supervisor / Area / Door</span>
+        <input type="text" id="md-location" maxlength="100" />
+      </div>
+      <div class="input-wrapper">
+        <span class="input-label">Description / Comments</span>
+        <textarea id="md-desc" maxlength="400"></textarea>
+      </div>
+
+      <label class="check-row">
+        <input type="checkbox" id="md-private" />
+        <span>Keep my name out of it with management</span>
+      </label>
+
+      <div id="md-locked-note" class="hidden" style="font-size:11.5px;color:var(--text-muted);font-weight:700;">
+        A steward has already reviewed this heads-up, so it is now read-only.
+      </div>
+
+      <div style="display:flex;gap:8px;margin-top:4px;">
+        <button type="button" class="btn-action" style="flex:1;" onclick="closeReportModal()">Close</button>
+        <button type="button" id="md-save-btn" class="btn-action btn-submit" style="flex:1.4;" onclick="saveReportUpdate()">Save Update</button>
+      </div>
+    </div>
+  </div>
   <div id="toast" class="toast"></div>
 
   <script>
@@ -646,7 +733,7 @@
           const when = new Date(r.occurred_at || r.created_at).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
           const photoCount = Array.isArray(r.photo_urls) ? r.photo_urls.length : 0;
           return `
-            <div class="report-item">
+            <div class="report-item" onclick="openReportModal('${esc(r.report_id)}')">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
                 <span style="font-size:12.5px;font-weight:800;">${esc(r.category)}</span>
                 <span style="font-size:11px;color:var(--text-muted);font-weight:700;">${esc(when)}</span>
@@ -751,6 +838,74 @@
       }
     }
 
+    function openReportModal(reportId) {
+      const r = myReports.find((x) => x.report_id === reportId);
+      if (!r) return;
+      const isNew = (r.status || "new") === "new";
+      const when = new Date(r.occurred_at || r.created_at).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+
+      document.getElementById("md-id").value = r.report_id;
+      document.getElementById("md-cat").textContent = r.category;
+      document.getElementById("md-meta").textContent = `${when} • Status: ${(r.status || "new").toUpperCase()}`;
+      document.getElementById("md-location").value = r.location_note || "";
+      document.getElementById("md-desc").value = r.description || "";
+      document.getElementById("md-private").checked = Boolean(r.keep_name_private);
+
+      document.getElementById("md-location").disabled = !isNew;
+      document.getElementById("md-desc").disabled = !isNew;
+      document.getElementById("md-private").disabled = !isNew;
+      document.getElementById("md-save-btn").classList.toggle("hidden", !isNew);
+      document.getElementById("md-locked-note").classList.toggle("hidden", isNew);
+
+      const photos = Array.isArray(r.photo_urls) ? r.photo_urls : [];
+      document.getElementById("md-photos-wrap").classList.toggle("hidden", !photos.length);
+      document.getElementById("md-photos").innerHTML = photos
+        .map((u) => `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="Evidence photo" /></a>`)
+        .join("");
+
+      document.getElementById("hu-detail-modal").style.display = "flex";
+    }
+
+    function closeReportModal() {
+      document.getElementById("hu-detail-modal").style.display = "none";
+    }
+
+    async function saveReportUpdate() {
+      const id = document.getElementById("md-id").value;
+      const desc = document.getElementById("md-desc").value.trim();
+      if (!desc) return;
+
+      const btn = document.getElementById("md-save-btn");
+      btn.disabled = true;
+      btn.textContent = "Saving...";
+
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/heads_up_reports?report_id=eq.${encodeURIComponent(id)}`, {
+        method: "PATCH",
+        headers: {
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+          "Content-Type": "application/json",
+          Prefer: "return=minimal",
+        },
+        body: JSON.stringify({
+          location_note: document.getElementById("md-location").value.trim() || null,
+          description: desc,
+          keep_name_private: document.getElementById("md-private").checked,
+        }),
+      });
+
+      btn.disabled = false;
+      btn.textContent = "Save Update";
+      if (!res.ok) {
+        alert(`Update failed (${res.status}).`);
+        return;
+      }
+
+      closeReportModal();
+      showToast("Heads-up updated");
+      await loadMemberData();
+    }
+    
     setDefaultDateTime();
     loadMemberData();
   </script>
