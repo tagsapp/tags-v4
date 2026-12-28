@@ -168,64 +168,6 @@
       navLinks.push({ id: "member", label: "🪪 Member Portal", href: TAGS_CONFIG.routes.member });
     }
 
-    async function updateHeadsUpBadges() {
-      if (!roleMeta || !roleMeta.isStaff) return;
-
-      const bId =
-        sessionStorage.getItem("tags_active_building_id") ||
-        session?.building_id ||
-        "11111111-1111-4111-8111-111111111710";
-
-      try {
-        const res = await fetch(
-          `https://yojbwzyrbcsbguouqucj.supabase.co/rest/v1/heads_up_reports?building_id=eq.${encodeURIComponent(bId)}&status=eq.new&select=report_id`,
-          {
-            method: "GET",
-            headers: {
-              apikey: "sb_publishable_n93F_k_ZUJmpdAUPVqXhQg_e1ELH2We",
-              Authorization: "Bearer sb_publishable_n93F_k_ZUJmpdAUPVqXhQg_e1ELH2We",
-              Prefer: "count=exact",
-              Range: "0-0",
-            },
-          }
-        );
-        if (!res.ok) return;
-
-        // Content-Range looks like "0-0/3" or "*/0"
-        const range = res.headers.get("content-range") || "";
-        const count = Number((range.split("/")[1] || "0").replace(/\D/g, "")) || 0;
-
-        // 1. Toggle red dot on hamburger button
-        const menuBtn =
-          document.querySelector(".tags-menu-btn, .hamburger-btn, [aria-label*='menu' i]") ||
-          document.querySelector("header button");
-        if (menuBtn) {
-          menuBtn.classList.toggle("tags-hamburger-dot", count > 0);
-        }
-
-        // 2. Toggle numeric badge next to Heads-Up Inbox link in drawer
-        const huLink = document.querySelector('a[href*="headsup.html"]');
-        if (huLink) {
-          huLink.style.display = "flex";
-          huLink.style.alignItems = "center";
-          let badge = huLink.querySelector(".tags-nav-badge");
-          if (count > 0) {
-            if (!badge) {
-              badge = document.createElement("span");
-              badge.className = "tags-nav-badge";
-              huLink.appendChild(badge);
-            }
-            badge.textContent = count > 99 ? "99+" : String(count);
-          } else if (badge) {
-            badge.remove();
-          }
-        }
-      } catch (_) {
-        // Silent fail so navigation is never disrupted
-      }
-    }
-
-    updateHeadsUpBadges();
      
     const viewAsHtml =
       actualRole === "system_admin"
@@ -382,6 +324,60 @@
       }
     }
 
+        async function updateHeadsUpBadges() {
+      if (!roleMeta || !roleMeta.isStaff) return;
+
+      const bId =
+        sessionStorage.getItem("tags_active_building_id") ||
+        session?.building_id ||
+        "11111111-1111-4111-8111-111111111710";
+
+      try {
+        const res = await fetch(
+          `https://yojbwzyrbcsbguouqucj.supabase.co/rest/v1/heads_up_reports?building_id=eq.${encodeURIComponent(bId)}&status=eq.new&select=report_id`,
+          {
+            method: "GET",
+            headers: {
+              apikey: "sb_publishable_n93F_k_ZUJmpdAUPVqXhQg_e1ELH2We",
+              Authorization: "Bearer sb_publishable_n93F_k_ZUJmpdAUPVqXhQg_e1ELH2We",
+            },
+          }
+        );
+        if (!res.ok) return;
+
+        const rows = await res.json();
+        const count = Array.isArray(rows) ? rows.length : 0;
+
+        // 1. Toggle red dot on hamburger button
+        const menuBtn = document.getElementById("tagsMenuBtn");
+        if (menuBtn) {
+          menuBtn.classList.toggle("tags-hamburger-dot", count > 0);
+        }
+
+        // 2. Toggle numeric badge next to Heads-Up Inbox link in drawer
+        const huLink = document.querySelector('a[href*="headsup.html"]');
+        if (huLink) {
+          huLink.style.display = "flex";
+          huLink.style.alignItems = "center";
+          let badge = huLink.querySelector(".tags-nav-badge");
+          if (count > 0) {
+            if (!badge) {
+              badge = document.createElement("span");
+              badge.className = "tags-nav-badge";
+              huLink.appendChild(badge);
+            }
+            badge.textContent = count > 99 ? "99+" : String(count);
+          } else if (badge) {
+            badge.remove();
+          }
+        }
+      } catch (_) {
+        // Silent fail so navigation is never disrupted
+      }
+    }
+
+    updateHeadsUpBadges();   
+     
         return { session, actualRole, effectiveRole, roleMeta };
   }
 
