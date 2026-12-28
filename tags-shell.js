@@ -15,6 +15,7 @@
       docket: "docket.html",
       calendar: "calendar.html",
       seniority: "seniority.html",
+      headsup: "headsup.html",
       member: "member.html",
       admin: "admin.html"
     }
@@ -156,6 +157,7 @@
     if (roleMeta.isStaff) {
       navLinks.push({ id: "docket", label: "📋 Steward Docket", href: TAGS_CONFIG.routes.docket });
       navLinks.push({ id: "seniority", label: "👥 Seniority List", href: TAGS_CONFIG.routes.seniority });
+      navLinks.push({ id: "headsup", label: "📥 Heads-Up Inbox", href: TAGS_CONFIG.routes.headsup });
     }
     navLinks.push({ id: "calendar", label: "📅 Calendar & Hearings", href: TAGS_CONFIG.routes.calendar });
     if (actualRole === "system_admin" || effectiveRole === "member") {
