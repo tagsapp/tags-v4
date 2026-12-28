@@ -740,6 +740,7 @@
               </div>
               ${r.location_note ? `<div style="font-size:11.5px;color:var(--accent);font-weight:700;">${esc(r.location_note)}</div>` : ""}
               <div style="font-size:12.5px;line-height:1.35;">${esc(r.description)}</div>
+              ${r.steward_note ? `<div style="font-size:12px;background:var(--accent-soft);border-left:3px solid var(--accent);padding:6px 8px;border-radius:6px;margin-top:2px;"><b>Steward update:</b> ${esc(r.steward_note)}</div>` : ""}
               <div style="font-size:11px;color:var(--text-muted);font-weight:700;">
                 ${photoCount ? `📷 ${photoCount} photo(s) • ` : ""}${r.keep_name_private ? "Name withheld from mgmt • " : ""}Sent to stewards
               </div>
