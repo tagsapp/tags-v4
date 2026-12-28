@@ -278,7 +278,13 @@
                   ? `<div class="photos">${photos.map((u) => `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="Photo" /></a>`).join("")}</div>`
                   : ""
               }
+              <div style="display:flex;gap:6px;margin-top:4px;">
+                <input type="text" id="sn-${esc(r.report_id)}" value="${esc(r.steward_note || "")}" maxlength="300" placeholder="Steward note (visible to member)..." style="flex:1;height:34px;border-radius:8px;border:1px solid var(--border);background:var(--bg-input);color:var(--text-main);padding:0 10px;font-size:12px;" />
+                <button type="button" class="btn-action" onclick="saveStewardNote('${esc(r.report_id)}')">Save Note</button>
+              </div>
               <div class="actions">
+                ${m?.phone_number ? `<a class="btn-action" style="text-decoration:none;display:inline-flex;align-items:center;" href="tel:${esc(String(m.phone_number).replace(/[^\d+]/g, ""))}">📞 Call</a>` : ""}
+                ${m?.phone_number ? `<a class="btn-action" style="text-decoration:none;display:inline-flex;align-items:center;" href="sms:${esc(String(m.phone_number).replace(/[^\d+]/g, ""))}">💬 Text</a>` : ""}
                 ${st !== "noted" ? `<button type="button" class="btn-action btn-green" onclick="setStatus('${esc(r.report_id)}','noted')">Mark Noted</button>` : ""}
                 ${st !== "dismissed" ? `<button type="button" class="btn-action" onclick="setStatus('${esc(r.report_id)}','dismissed')">Dismiss</button>` : ""}
                 ${st !== "new" ? `<button type="button" class="btn-action" onclick="setStatus('${esc(r.report_id)}','new')">Reopen</button>` : ""}
@@ -304,6 +310,29 @@
         return;
       }
       showToast(`Marked as ${status}`);
+      await loadInbox();
+    }
+
+    async function saveStewardNote(reportId) {
+      const inp = document.getElementById(`sn-${reportId}`);
+      if (!inp) return;
+      const note = inp.value.trim() || null;
+
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/heads_up_reports?report_id=eq.${encodeURIComponent(reportId)}`, {
+        method: "PATCH",
+        headers: {
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+          "Content-Type": "application/json",
+          Prefer: "return=minimal",
+        },
+        body: JSON.stringify({ steward_note: note }),
+      });
+      if (!res.ok) {
+        alert(`Could not save note (${res.status}).`);
+        return;
+      }
+      showToast("Steward note saved");
       await loadInbox();
     }
 
