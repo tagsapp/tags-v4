@@ -75,11 +75,7 @@
       margin-bottom: 12px;
     }
 
-    .card-title {
-      font-size: 14px;
-      font-weight: 800;
-      letter-spacing: 0.2px;
-    }
+    .card-title { font-size: 14px; font-weight: 800; letter-spacing: 0.2px; }
 
     .pill {
       display: inline-block;
@@ -91,25 +87,14 @@
       background: var(--bg-surface);
       color: var(--text-muted);
     }
-
-    .pill-ft {
-      background: var(--accent-soft);
-      color: var(--accent);
-      border-color: var(--accent);
-    }
-
-    .pill-pt {
-      background: var(--warn-soft);
-      color: var(--warn);
-      border-color: var(--warn);
-    }
+    .pill-ft { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+    .pill-pt { background: var(--warn-soft); color: var(--warn); border-color: var(--warn); }
 
     .info-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
-      gap: 10px;
+      gap: 8px;
     }
-
     @media (min-width: 560px) {
       .info-grid { grid-template-columns: repeat(3, 1fr); }
     }
@@ -122,7 +107,7 @@
     }
 
     .info-lbl {
-      font-size: 10.5px;
+      font-size: 10px;
       font-weight: 700;
       color: var(--text-muted);
       text-transform: uppercase;
@@ -135,180 +120,154 @@
       margin-top: 2px;
       word-break: break-word;
     }
-
     .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 
-    .form-grid {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .row-2 {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-    }
-
-    @media (max-width: 500px) {
-      .row-2 { grid-template-columns: 1fr; }
-    }
-
-    .input-wrapper {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-
-    .input-label {
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--text-muted);
-    }
-
-    input[type="text"],
-    input[type="tel"],
-    input[type="datetime-local"],
-    select,
-    textarea {
-      width: 100%;
-      background: var(--bg-input);
-      border: 1px solid var(--border);
-      color: var(--text-main);
-      border-radius: 8px;
-      padding: 9px 10px;
-      font-size: 13px;
-      outline: none;
-    }
-
-    textarea {
-      min-height: 88px;
-      resize: vertical;
-      line-height: 1.4;
-    }
-
-    input:focus, select:focus, textarea:focus { border-color: var(--accent); }
-
-    .cat-pills {
+    /* QUICK ACTION ROW */
+    .quick-actions {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 8px;
     }
 
-    .cat-btn {
-      padding: 10px 6px;
-      border-radius: 8px;
+    .qa-tile {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 12px 6px;
+      border-radius: 12px;
       border: 1px solid var(--border);
-      background: var(--bg-input);
+      background: var(--bg-card);
       color: var(--text-main);
+      text-decoration: none;
       font-size: 12px;
       font-weight: 800;
-      cursor: pointer;
+      box-shadow: var(--shadow);
       text-align: center;
     }
+    .qa-tile:hover { border-color: var(--accent); }
+    .qa-icon { font-size: 20px; line-height: 1; }
 
-    .cat-btn.active {
-      background: var(--accent);
-      color: var(--accent-ink);
-      border-color: var(--accent);
-    }
+    .input-wrapper { display: flex; flex-direction: column; gap: 4px; }
+    .input-label { font-size: 11px; font-weight: 700; color: var(--text-muted); }
 
-    .photo-box {
-      border: 1.5px dashed var(--border);
-      border-radius: 10px;
-      padding: 12px;
-      background: var(--bg-input);
-      text-align: center;
-    }
-
-    .photo-thumbs {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-top: 10px;
-      justify-content: center;
-    }
-
-    .thumb-wrap {
-      position: relative;
-      width: 72px;
-      height: 72px;
-      border-radius: 8px;
-      overflow: hidden;
-      border: 1px solid var(--border);
-    }
-
-    .thumb-wrap img {
+    input[type="text"],
+    input[type="tel"],
+    select {
       width: 100%;
-      height: 100%;
-      object-fit: cover;
-    }
-
-    .thumb-del {
-      position: absolute;
-      top: 2px;
-      right: 2px;
-      width: 20px;
-      height: 20px;
-      border-radius: 999px;
-      border: none;
-      background: rgba(0, 0, 0, 0.72);
-      color: #fff;
-      font-size: 11px;
-      font-weight: 800;
-      cursor: pointer;
-    }
-
-    .check-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 12.5px;
-      font-weight: 600;
-      cursor: pointer;
+      height: 38px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      border-radius: 8px;
+      padding: 0 10px;
+      font-size: 13px;
+      outline: none;
     }
 
     .btn-action {
-      height: 40px;
+      height: 38px;
       border-radius: 8px;
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 800;
       cursor: pointer;
       border: 1px solid var(--border);
       background: var(--bg-surface);
       color: var(--text-main);
-      padding: 0 14px;
+      padding: 0 12px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
+      text-decoration: none;
     }
+    .btn-primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 
-    .btn-submit {
-      background: var(--accent-green);
-      color: #fff;
-      border: none;
-    }
-
-    .btn-submit:disabled { opacity: 0.6; cursor: not-allowed; }
-
-    .banner-muted {
-      background: var(--warn-soft);
-      border: 1px solid var(--warn);
-      color: var(--text-main);
+    /* GRIEVANCE CARDS */
+    .gr-card {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
       border-radius: 10px;
       padding: 12px;
-      font-size: 12.5px;
-      font-weight: 700;
-    }
-
-    .report-item {
-      border: 1px solid var(--border);
-      background: var(--bg-input);
-      border-radius: 10px;
-      padding: 10px 12px;
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 8px;
+    }
+    .gr-card.is-settled { border-left-color: var(--accent-green); }
+
+    .gr-disp-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+    }
+
+    .gr-kv {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 6px 0;
+      border-bottom: 1px dashed var(--border);
+      font-size: 12.5px;
+    }
+    .gr-kv:last-child { border-bottom: none; }
+    .gr-k { color: var(--text-muted); font-weight: 700; }
+    .gr-v { font-weight: 800; text-align: right; }
+
+    /* DETAIL MODAL */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.78);
+      backdrop-filter: blur(4px);
+      z-index: 4000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+    }
+
+    .custom-modal {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      width: 100%;
+      max-width: 580px;
+      padding: 16px;
+      box-shadow: var(--shadow);
+      max-height: 92vh;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .pdf-canvas-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 8px;
+      max-height: 60vh;
+      overflow-y: auto;
+      background: #0f172a;
+      border-radius: 8px;
+    }
+
+    .pdf-page-canvas {
+      width: 100%;
+      height: auto;
+      display: block;
+      background: #fff;
+      border-radius: 4px;
+    }
+
+    .doc-img {
+      width: 100%;
+      max-height: 60vh;
+      object-fit: contain;
+      border-radius: 8px;
+      background: #0f172a;
     }
 
     .toast {
@@ -326,53 +285,6 @@
       box-shadow: var(--shadow);
       z-index: 5000;
       display: none;
-    }
-  .report-item {
-      cursor: pointer;
-      transition: border-color 0.15s ease;
-    }
-    .report-item:hover { border-color: var(--accent); }
-
-    .modal-overlay {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.72);
-      backdrop-filter: blur(4px);
-      z-index: 4000;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 14px;
-    }
-
-    .custom-modal {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      width: 100%;
-      max-width: 480px;
-      padding: 16px;
-      box-shadow: var(--shadow);
-      max-height: 90vh;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .modal-photos {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-
-    .modal-photos img {
-      width: 96px;
-      height: 96px;
-      object-fit: cover;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      cursor: pointer;
     }
   </style>
 </head>
@@ -424,126 +336,79 @@
       </div>
     </section>
 
-    <!-- HEADS-UP / VIOLATION DROP BOX -->
+    <!-- QUICK ACTION ROW -->
+    <div class="quick-actions">
+      <a href="send-headsup.html" class="qa-tile">
+        <span class="qa-icon">🚨</span>
+        <span>Heads-Up</span>
+      </a>
+      <a href="proposals.html" class="qa-tile">
+        <span class="qa-icon">📝</span>
+        <span>Proposals</span>
+      </a>
+      <a href="library.html" class="qa-tile">
+        <span class="qa-icon">📚</span>
+        <span>Library</span>
+      </a>
+    </div>
+
+    <!-- MY GRIEVANCES (READ-ONLY) -->
     <section class="card">
       <div class="card-head">
-        <span class="card-title">Send a Heads-Up to Stewards</span>
-        <span class="pill" id="hu-cap-pill">Unlimited</span>
+        <span class="card-title">My Filing History</span>
+        <span class="pill" id="gr-count-pill">0 Records</span>
       </div>
 
-      <div id="hu-muted-banner" class="banner-muted hidden">
-        Heads-Up submissions are currently paused for your account. If you have an urgent issue, please contact a steward directly.
+      <div style="display:grid;grid-template-columns:1fr auto;gap:8px;margin-bottom:12px;">
+        <input type="text" id="gr-search" placeholder="Search date, type, amount, or status..." oninput="renderGrievances()" />
+        <select id="gr-sort" onchange="renderGrievances()" style="width:auto;min-width:140px;">
+          <option value="pending_first">Pending First</option>
+          <option value="newest">Newest First</option>
+          <option value="oldest">Oldest First</option>
+        </select>
       </div>
 
-      <form id="hu-form" class="form-grid" onsubmit="submitHeadsUp(event)">
-        <div style="font-size: 12px; color: var(--text-muted); line-height: 1.4;">
-          This is a <b>heads-up drop box</b>, not a formal grievance. Your name is visible to stewards only.
-        </div>
-
-        <div class="input-wrapper">
-          <span class="input-label">Category *</span>
-          <div class="cat-pills">
-            <button type="button" class="cat-btn active" data-cat="Supervisor Working" onclick="selectCategory(this)">Supervisor Working</button>
-            <button type="button" class="cat-btn" data-cat="Safety / Hazard" onclick="selectCategory(this)">Safety / Hazard</button>
-            <button type="button" class="cat-btn" data-cat="Other" onclick="selectCategory(this)">Other</button>
-          </div>
-        </div>
-
-        <div class="row-2">
-          <div class="input-wrapper">
-            <span class="input-label">Date &amp; Time *</span>
-            <input type="datetime-local" id="hu-when" required />
-          </div>
-          <div class="input-wrapper">
-            <span class="input-label">Supervisor / Area / Door</span>
-            <input type="text" id="hu-location" maxlength="100" placeholder="e.g. Belt 4 / Door 12 / Sup name" />
-          </div>
-        </div>
-
-        <div class="input-wrapper">
-          <div style="display: flex; justify-content: space-between;">
-            <span class="input-label">Description / Comments *</span>
-            <span style="font-size: 10.5px; color: var(--text-muted);" id="hu-char-count">0 / 400</span>
-          </div>
-          <textarea id="hu-desc" maxlength="400" required placeholder="Brief factual details of what happened..." oninput="document.getElementById('hu-char-count').textContent = this.value.length + ' / 400'"></textarea>
-        </div>
-
-        <div class="input-wrapper">
-          <span class="input-label">Photos (optional, up to 3)</span>
-          <div class="photo-box">
-            <input type="file" id="hu-photos" accept="image/*" multiple onchange="handlePhotoPick(this.files)" style="display: none;" />
-            <button type="button" class="btn-action" style="height: 34px; font-size: 12px;" onclick="document.getElementById('hu-photos').click()">📷 Add Photo(s)</button>
-            <div style="font-size: 11px; color: var(--text-muted); margin-top: 6px;" id="hu-photo-hint">0 of 3 selected</div>
-            <div class="photo-thumbs" id="hu-thumbs"></div>
-          </div>
-        </div>
-
-        <label class="check-row">
-          <input type="checkbox" id="hu-private" />
-          <span>Keep my name out of it with management</span>
-        </label>
-
-        <button type="submit" id="btn-hu-submit" class="btn-action btn-submit">Send Heads-Up</button>
-      </form>
-    </section>
-
-    <!-- MY RECENT HEADS-UPS -->
-    <section class="card">
-      <div class="card-head">
-        <span class="card-title">My Recent Heads-Ups</span>
-        <span class="pill" id="hu-count-pill">0</span>
-      </div>
-      <div id="hu-history" style="display: flex; flex-direction: column; gap: 8px;">
-        <div style="font-size: 12.5px; color: var(--text-muted);">Loading...</div>
+      <div id="gr-list" style="display:flex;flex-direction:column;gap:10px;">
+        <div style="font-size:12.5px;color:var(--text-muted);">Loading your filing history...</div>
       </div>
     </section>
   </div>
-  <!-- VIEW / EDIT HEADS-UP MODAL -->
-  <div id="hu-detail-modal" class="modal-overlay" onclick="if(event.target===this)closeReportModal()">
+
+  <!-- FILE DETAILS & PDF MODAL -->
+  <div id="gr-detail-modal" class="modal-overlay" onclick="if(event.target===this)closeGrievanceModal()">
     <div class="custom-modal">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-        <div>
-          <div id="md-cat" style="font-size:15px;font-weight:800;"></div>
-          <div id="md-meta" style="font-size:11px;color:var(--text-muted);font-weight:700;"></div>
-        </div>
-        <button type="button" class="btn-action" style="height:30px;padding:0 10px;font-size:12px;" onclick="closeReportModal()">✕</button>
+        <div style="font-size:16px;font-weight:800;">File Details</div>
+        <button type="button" class="btn-action" style="height:30px;padding:0 10px;" onclick="closeGrievanceModal()">✕ Close</button>
       </div>
 
-      <div id="md-photos-wrap" class="hidden">
-        <div class="input-label" style="margin-bottom:5px;">Photos (tap to enlarge)</div>
-        <div id="md-photos" class="modal-photos"></div>
+      <div class="gr-disp-box" id="gr-detail-kv"></div>
+
+      <div id="gr-detail-notes-wrap" class="hidden">
+        <div class="input-label" style="margin-bottom:4px;">Case Notes</div>
+        <div id="gr-detail-notes" class="gr-disp-box" style="font-size:12.5px;line-height:1.4;white-space:pre-wrap;"></div>
       </div>
 
-      <input type="hidden" id="md-id" />
-      <div class="input-wrapper">
-        <span class="input-label">Supervisor / Area / Door</span>
-        <input type="text" id="md-location" maxlength="100" />
-      </div>
-      <div class="input-wrapper">
-        <span class="input-label">Description / Comments</span>
-        <textarea id="md-desc" maxlength="400"></textarea>
-      </div>
-
-      <label class="check-row">
-        <input type="checkbox" id="md-private" />
-        <span>Keep my name out of it with management</span>
-      </label>
-
-      <div id="md-locked-note" class="hidden" style="font-size:11.5px;color:var(--text-muted);font-weight:700;">
-        A steward has already reviewed this heads-up, so it is now read-only.
-      </div>
-
-      <div style="display:flex;gap:8px;margin-top:4px;">
-        <button type="button" class="btn-action" style="flex:1;" onclick="closeReportModal()">Close</button>
-        <button type="button" id="md-save-btn" class="btn-action btn-submit" style="flex:1.4;" onclick="saveReportUpdate()">Save Update</button>
+      <div id="gr-detail-docs-wrap">
+        <div class="input-label" style="margin-bottom:6px;">Original Evidence Document</div>
+        <div id="gr-detail-docs" style="display:flex;flex-direction:column;gap:10px;"></div>
       </div>
     </div>
   </div>
+
   <div id="toast" class="toast"></div>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
   <script>
     const SUPABASE_URL = "https://yojbwzyrbcsbguouqucj.supabase.co";
     const SUPABASE_ANON_KEY = "sb_publishable_n93F_k_ZUJmpdAUPVqXhQg_e1ELH2We";
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    if (window.pdfjsLib) {
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+        "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
+    }
 
     const shell = TAGS_SHELL.mountShell({
       title: "Member Portal",
@@ -554,10 +419,7 @@
 
     let me = null;
     let jobCodes = [];
-    let selectedCategory = "Supervisor Working";
-    let pickedPhotos = [];
-    let myReports = [];
-    let lastSubmitTs = 0;
+    let myGrievances = [];
 
     function esc(s) {
       return String(s ?? "")
@@ -582,10 +444,8 @@
       return p.length === 3 ? `${p[1]}/${p[2]}/${p[0]}` : s;
     }
 
-    function setDefaultDateTime() {
-      const now = new Date();
-      now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
-      document.getElementById("hu-when").value = now.toISOString().slice(0, 16);
+    function fmtMoney(n) {
+      return `$${Number(n || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
     }
 
     function lookupJobLabel(code) {
@@ -598,103 +458,25 @@
       return def ? def.label : "";
     }
 
-    function selectCategory(btn) {
-      selectedCategory = btn.dataset.cat;
-      document.querySelectorAll(".cat-btn").forEach((b) => b.classList.toggle("active", b === btn));
-    }
-
-    function handlePhotoPick(files) {
-      for (const f of Array.from(files || [])) {
-        if (pickedPhotos.length >= 3) break;
-        if (!f.type.startsWith("image/")) continue;
-        pickedPhotos.push(f);
-      }
-      document.getElementById("hu-photos").value = "";
-      renderPhotoThumbs();
-    }
-
-    function removePhoto(idx) {
-      pickedPhotos.splice(idx, 1);
-      renderPhotoThumbs();
-    }
-
-    function renderPhotoThumbs() {
-      document.getElementById("hu-photo-hint").textContent = `${pickedPhotos.length} of 3 selected`;
-      document.getElementById("hu-thumbs").innerHTML = pickedPhotos
-        .map((f, i) => {
-          const url = URL.createObjectURL(f);
-          return `
-            <div class="thumb-wrap">
-              <img src="${url}" alt="Photo ${i + 1}" />
-              <button type="button" class="thumb-del" onclick="removePhoto(${i})">✕</button>
-            </div>`;
-        })
-        .join("");
-    }
-
-    async function uploadPhotos() {
-      const urls = [];
-      for (const f of pickedPhotos) {
-        const ext = (f.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "");
-        const path = `${me.building_id}/${me.member_id}/${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${ext}`;
-        const res = await fetch(`${SUPABASE_URL}/storage/v1/object/heads-up-photos/${path}`, {
-          method: "POST",
-          headers: {
-            apikey: SUPABASE_ANON_KEY,
-            Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-            "Content-Type": f.type || "image/jpeg",
-          },
-          body: f,
-        });
-        if (!res.ok) {
-          const errBody = await res.text().catch(() => "");
-          throw new Error(`Photo upload failed (${res.status}): ${errBody}`);
-        }
-        urls.push(`${SUPABASE_URL}/storage/v1/object/public/heads-up-photos/${path}`);
-      }
-      return urls;
-    }
-
-    function applyHeadsUpAccess() {
-      const muted = Boolean(me?.heads_up_muted);
-      const cap = Number(me?.heads_up_daily_cap || 0);
-      const todayStr = new Date().toISOString().slice(0, 10);
-      const sentToday = myReports.filter((r) => String(r.created_at || "").slice(0, 10) === todayStr).length;
-
-      document.getElementById("hu-muted-banner").classList.toggle("hidden", !muted);
-      document.getElementById("hu-form").classList.toggle("hidden", muted);
-
-      const pill = document.getElementById("hu-cap-pill");
-      if (muted) {
-        pill.textContent = "Paused";
-      } else if (cap > 0) {
-        pill.textContent = `${sentToday} / ${cap} today`;
-        const atCap = sentToday >= cap;
-        const btn = document.getElementById("btn-hu-submit");
-        btn.disabled = atCap;
-        btn.textContent = atCap ? `Daily Limit Reached (${cap}/${cap})` : "Send Heads-Up";
-      } else {
-        pill.textContent = "Unlimited";
-        const btn = document.getElementById("btn-hu-submit");
-        btn.disabled = false;
-        btn.textContent = "Send Heads-Up";
-      }
-    }
-
     async function loadMemberData() {
       if (!MEMBER_ID) return;
-      const headers = { apikey: SUPABASE_ANON_KEY };
-      const [mRes, rRes] = await Promise.all([
-        fetch(`${SUPABASE_URL}/rest/v1/members?member_id=eq.${encodeURIComponent(MEMBER_ID)}&select=member_id,building_id,local_id,employee_id,first_name,last_name,phone_number,home_center,job_code,ft_pt,hire_date,ft_seniority_date,pt_seniority_date,heads_up_muted,heads_up_daily_cap`, { headers }),
-        fetch(`${SUPABASE_URL}/rest/v1/heads_up_reports?member_id=eq.${encodeURIComponent(MEMBER_ID)}&order=created_at.desc&limit=20`, { headers }),
-      ]);
+      const headers = {
+        apikey: SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+      };
 
+      const mRes = await fetch(
+        `${SUPABASE_URL}/rest/v1/members?member_id=eq.${encodeURIComponent(MEMBER_ID)}&select=member_id,building_id,local_id,employee_id,first_name,last_name,phone_number,home_center,job_code,ft_pt,hire_date,ft_seniority_date,pt_seniority_date`,
+        { headers }
+      );
       const mRows = mRes.ok ? await mRes.json() : [];
       me = mRows[0] || null;
-      myReports = rRes.ok ? await rRes.json() : [];
 
       if (me?.building_id) {
-        const jRes = await fetch(`${SUPABASE_URL}/rest/v1/job_codes?or=(building_id.is.null,building_id.eq.${encodeURIComponent(me.building_id)})`, { headers });
+        const jRes = await fetch(
+          `${SUPABASE_URL}/rest/v1/job_codes?or=(building_id.is.null,building_id.eq.${encodeURIComponent(me.building_id)})`,
+          { headers }
+        );
         jobCodes = jRes.ok ? await jRes.json() : [];
       }
 
@@ -714,39 +496,192 @@
         const fp = String(me.ft_pt || "").toUpperCase();
         pill.textContent = fp === "F" ? "Full-Time" : fp === "P" ? "Part-Time" : "Member";
         pill.className = `pill ${fp === "F" ? "pill-ft" : fp === "P" ? "pill-pt" : ""}`;
-      }
 
-      renderReports();
-      applyHeadsUpAccess();
+        // Strictly load ONLY this member's grievances (excluding notes_private)
+        const empFilter = me.employee_id
+          ? `or=(member_id.eq.${encodeURIComponent(me.member_id)},employee_id.eq.${encodeURIComponent(me.employee_id)})`
+          : `member_id=eq.${encodeURIComponent(me.member_id)}`;
+        const gRes = await fetch(
+          `${SUPABASE_URL}/rest/v1/grievances?${empFilter}&select=tracking_id,violation_date,file_date,claim_type,sub_violation,article_number,short_summary,grievance_body,steward_of_record,amount_claimed,amount_paid,disposition,settled_date,notes_public,pdf_storage_path,related_docs,pdf_purged,pdf_purged_at,created_at&order=violation_date.desc.nullslast,created_at.desc&limit=200`,
+          { headers }
+        );
+        myGrievances = gRes.ok ? await gRes.json() : [];
+        renderGrievances();
+      }
     }
 
-    function renderReports() {
-      document.getElementById("hu-count-pill").textContent = myReports.length;
-      const box = document.getElementById("hu-history");
-      if (!myReports.length) {
-        box.innerHTML = `<div style="font-size: 12.5px; color: var(--text-muted);">No heads-ups submitted yet.</div>`;
+    function renderGrievances() {
+      const q = (document.getElementById("gr-search").value || "").trim().toLowerCase();
+      const sortMode = document.getElementById("gr-sort").value;
+
+      let list = myGrievances.filter((g) => {
+        if (!q) return true;
+        const hay = [
+          g.tracking_id,
+          fmtDate(g.violation_date),
+          g.claim_type,
+          g.sub_violation,
+          g.article_number,
+          g.disposition,
+          g.amount_claimed,
+          g.amount_paid,
+        ].join(" ").toLowerCase();
+        return hay.includes(q);
+      });
+
+      list.sort((a, b) => {
+        const sa = Boolean(a.disposition || a.settled_date);
+        const sb = Boolean(b.disposition || b.settled_date);
+        if (sortMode === "pending_first" && sa !== sb) return sa ? 1 : -1;
+        const da = a.violation_date || a.created_at || "";
+        const db = b.violation_date || b.created_at || "";
+        return sortMode === "oldest" ? da.localeCompare(db) : db.localeCompare(da);
+      });
+
+      document.getElementById("gr-count-pill").textContent = `${list.length} Record${list.length === 1 ? "" : "s"}`;
+      const box = document.getElementById("gr-list");
+
+      if (!list.length) {
+        box.innerHTML = `<div style="font-size:12.5px;color:var(--text-muted);text-align:center;padding:18px 0;">No grievances found on file.</div>`;
         return;
       }
 
-      box.innerHTML = myReports
-        .map((r) => {
-          const when = new Date(r.occurred_at || r.created_at).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-          const photoCount = Array.isArray(r.photo_urls) ? r.photo_urls.length : 0;
+      box.innerHTML = list
+        .map((g) => {
+          const isSettled = Boolean(g.disposition || g.settled_date);
+          const typeLine = [g.claim_type, g.sub_violation].filter(Boolean).join(" — ") || "Grievance";
           return `
-            <div class="report-item" onclick="openReportModal('${esc(r.report_id)}')">
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-                <span style="font-size:12.5px;font-weight:800;">${esc(r.category)}</span>
-                <span style="font-size:11px;color:var(--text-muted);font-weight:700;">${esc(when)}</span>
+            <div class="gr-card ${isSettled ? "is-settled" : ""}">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                <span style="font-size:14px;font-weight:800;">${esc(fmtDate(g.violation_date || g.file_date))}</span>
+                <span style="font-size:12px;color:var(--text-muted);font-weight:700;">Orig: ${esc(fmtMoney(g.amount_claimed))}</span>
               </div>
-              ${r.location_note ? `<div style="font-size:11.5px;color:var(--accent);font-weight:700;">${esc(r.location_note)}</div>` : ""}
-              <div style="font-size:12.5px;line-height:1.35;">${esc(r.description)}</div>
-              ${r.steward_note ? `<div style="font-size:12px;background:var(--accent-soft);border-left:3px solid var(--accent);padding:6px 8px;border-radius:6px;margin-top:2px;"><b>Steward update:</b> ${esc(r.steward_note)}</div>` : ""}
-              <div style="font-size:11px;color:var(--text-muted);font-weight:700;">
-                ${photoCount ? `📷 ${photoCount} photo(s) • ` : ""}${r.keep_name_private ? "Name withheld from mgmt • " : ""}Sent to stewards
+              <div style="font-size:12px;font-weight:800;color:var(--accent);text-transform:uppercase;">${esc(typeLine)}</div>
+
+              <div class="gr-disp-box">
+                <div class="info-lbl">Disposition</div>
+                <div style="font-size:13px;font-weight:800;margin-top:2px;color:${isSettled ? "var(--accent-green)" : "var(--text-main)"};">
+                  ${esc(g.disposition || "PENDING / OPEN")}
+                </div>
+                ${
+                  isSettled
+                    ? `<div style="display:flex;justify-content:space-between;margin-top:8px;font-size:12px;">
+                         <div><div class="info-lbl">Date Settled</div><div style="font-weight:800;">${esc(fmtDate(g.settled_date))}</div></div>
+                         <div style="text-align:right;"><div class="info-lbl">Final Payout</div><div style="font-weight:800;color:var(--accent-green);">${esc(fmtMoney(g.amount_paid))}</div></div>
+                       </div>`
+                    : ""
+                }
               </div>
+
+              <button type="button" class="btn-action" style="width:100%;" onclick="openGrievanceModal('${esc(g.tracking_id)}')">
+                View File Details &amp; Document
+              </button>
             </div>`;
         })
         .join("");
+    }
+
+    async function renderPdfInto(blob, container) {
+      if (!window.pdfjsLib) {
+        container.innerHTML = `<div style="font-size:12px;color:var(--text-muted);">Tap Download below to view PDF.</div>`;
+        return;
+      }
+      const bytes = new Uint8Array(await blob.arrayBuffer());
+      const pdf = await window.pdfjsLib.getDocument({ data: bytes }).promise;
+      const stack = document.createElement("div");
+      stack.className = "pdf-canvas-stack";
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      for (let p = 1; p <= pdf.numPages; p++) {
+        const page = await pdf.getPage(p);
+        const vp0 = page.getViewport({ scale: 1 });
+        const scale = Math.max(1.2, (360 / vp0.width) * dpr);
+        const vp = page.getViewport({ scale });
+        const canvas = document.createElement("canvas");
+        canvas.className = "pdf-page-canvas";
+        canvas.width = Math.floor(vp.width);
+        canvas.height = Math.floor(vp.height);
+        await page.render({ canvasContext: canvas.getContext("2d"), viewport: vp }).promise;
+        stack.appendChild(canvas);
+      }
+      container.innerHTML = "";
+      container.appendChild(stack);
+    }
+
+    async function openGrievanceModal(tid) {
+      const g = myGrievances.find((x) => x.tracking_id === tid);
+      if (!g) return;
+
+      const isSettled = Boolean(g.disposition || g.settled_date);
+      const typeLine = [g.claim_type, g.sub_violation].filter(Boolean).join(" — ") || "—";
+
+      document.getElementById("gr-detail-kv").innerHTML = `
+        <div class="gr-kv"><span class="gr-k">Tracking ID</span><span class="gr-v mono">${esc(g.tracking_id)}</span></div>
+        <div class="gr-kv"><span class="gr-k">Current Status</span><span class="gr-v" style="color:${isSettled ? "var(--accent-green)" : "var(--accent)"};">${esc(g.disposition || "Pending / Open")}</span></div>
+        <div class="gr-kv"><span class="gr-k">Assigned Steward</span><span class="gr-v">${esc(g.steward_of_record || "—")}</span></div>
+        <div class="gr-kv"><span class="gr-k">Violation Date</span><span class="gr-v mono">${esc(fmtDate(g.violation_date))}</span></div>
+        <div class="gr-kv"><span class="gr-k">Date Filed</span><span class="gr-v mono">${esc(fmtDate(g.file_date))}</span></div>
+        <div class="gr-kv"><span class="gr-k">Violation Type</span><span class="gr-v">${esc(typeLine)}</span></div>
+        ${g.article_number ? `<div class="gr-kv"><span class="gr-k">Article #</span><span class="gr-v">${esc(g.article_number)}</span></div>` : ""}
+        <div class="gr-kv"><span class="gr-k">Original Claim</span><span class="gr-v">${esc(fmtMoney(g.amount_claimed))}</span></div>
+        ${isSettled ? `<div class="gr-kv"><span class="gr-k">Settled For</span><span class="gr-v" style="color:var(--accent-green);">${esc(fmtMoney(g.amount_paid))}</span></div>` : ""}
+      `;
+
+      const notesWrap = document.getElementById("gr-detail-notes-wrap");
+      const pubNotes = g.notes_public || g.short_summary || "";
+      notesWrap.classList.toggle("hidden", !pubNotes);
+      document.getElementById("gr-detail-notes").textContent = pubNotes;
+
+      const docsBox = document.getElementById("gr-detail-docs");
+      const docs = [];
+      if (g.pdf_storage_path) docs.push({ label: "Grievance Form", path: g.pdf_storage_path });
+      if (Array.isArray(g.related_docs)) {
+        g.related_docs.forEach((d, i) => {
+          if (d?.path) docs.push({ label: d.label || `Attachment ${i + 1}`, path: d.path });
+        });
+      }
+
+      document.getElementById("gr-detail-modal").style.display = "flex";
+
+      if (!docs.length) {
+        const purgedMsg = g.pdf_purged || g.pdf_purged_at
+          ? "Original PDF removed per 12-month routine retention policy."
+          : "No document attached to this record.";
+        docsBox.innerHTML = `<div class="gr-disp-box" style="font-size:12.5px;color:var(--text-muted);">${purgedMsg}</div>`;
+        return;
+      }
+
+      docsBox.innerHTML = docs.map((_, i) => `<div id="gr-doc-slot-${i}" class="gr-disp-box" style="font-size:12px;color:var(--text-muted);">Loading document...</div>`).join("");
+
+      for (let i = 0; i < docs.length; i++) {
+        const d = docs[i];
+        const slot = document.getElementById(`gr-doc-slot-${i}`);
+        const cleanPath = String(d.path).replace(/^\/+/, "");
+        const { data, error } = await sb.storage.from("grievance-pdfs").download(cleanPath);
+        if (error || !data) {
+          slot.innerHTML = `<div style="font-size:12px;color:var(--text-muted);">Could not load ${esc(d.label)}.</div>`;
+          continue;
+        }
+        const blobUrl = URL.createObjectURL(data);
+        const isImg = /\.(png|jpe?g|webp|gif)$/i.test(cleanPath) || (data.type && data.type.startsWith("image/"));
+        slot.innerHTML = `
+          <div style="font-size:12px;font-weight:800;margin-bottom:6px;">${esc(d.label)}</div>
+          <div id="gr-doc-render-${i}"></div>
+          <a href="${blobUrl}" download="${esc(g.tracking_id)}-${i + 1}" class="btn-action btn-primary" style="width:100%;margin-top:8px;">⬇ Download ${esc(d.label)}</a>
+        `;
+        const renderTarget = document.getElementById(`gr-doc-render-${i}`);
+        if (isImg) {
+          renderTarget.innerHTML = `<img src="${blobUrl}" class="doc-img" alt="${esc(d.label)}" />`;
+        } else {
+          await renderPdfInto(data, renderTarget).catch(() => {
+            renderTarget.innerHTML = `<div style="font-size:12px;color:var(--text-muted);">Tap Download below to view PDF.</div>`;
+          });
+        }
+      }
+    }
+
+    function closeGrievanceModal() {
+      document.getElementById("gr-detail-modal").style.display = "none";
     }
 
     async function saveMyPhone() {
@@ -760,6 +695,7 @@
         method: "PATCH",
         headers: {
           apikey: SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
           "Content-Type": "application/json",
           Prefer: "return=minimal",
         },
@@ -776,138 +712,6 @@
       showToast("Phone number updated");
     }
 
-    async function submitHeadsUp(e) {
-      e.preventDefault();
-      if (!me || me.heads_up_muted) return;
-
-      // Tiny anti-double-tap cooldown (20s)
-      const now = Date.now();
-      if (now - lastSubmitTs < 20000) {
-        showToast("Please wait a few seconds before sending another.");
-        return;
-      }
-
-      const desc = document.getElementById("hu-desc").value.trim();
-      if (!desc) return;
-
-      const btn = document.getElementById("btn-hu-submit");
-      btn.disabled = true;
-      btn.textContent = pickedPhotos.length ? "Uploading photos..." : "Sending...";
-
-      try {
-        const photo_urls = pickedPhotos.length ? await uploadPhotos() : [];
-        const whenVal = document.getElementById("hu-when").value;
-        const payload = {
-          building_id: me.building_id,
-          local_id: me.local_id || null,
-          member_id: me.member_id,
-          category: selectedCategory,
-          occurred_at: whenVal ? new Date(whenVal).toISOString() : new Date().toISOString(),
-          location_note: document.getElementById("hu-location").value.trim() || null,
-          description: desc,
-          keep_name_private: document.getElementById("hu-private").checked,
-          photo_urls,
-        };
-
-        const res = await fetch(`${SUPABASE_URL}/rest/v1/heads_up_reports`, {
-          method: "POST",
-          headers: {
-            apikey: SUPABASE_ANON_KEY,
-            Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-            "Content-Type": "application/json",
-            Prefer: "return=minimal",
-          },
-          body: JSON.stringify(payload),
-        });
-        if (!res.ok) throw new Error(`Submit failed (${res.status})`);
-
-        lastSubmitTs = Date.now();
-        document.getElementById("hu-location").value = "";
-        document.getElementById("hu-desc").value = "";
-        document.getElementById("hu-char-count").textContent = "0 / 400";
-        document.getElementById("hu-private").checked = false;
-        pickedPhotos = [];
-        renderPhotoThumbs();
-        setDefaultDateTime();
-        showToast("Sent to stewards — not a formal grievance");
-        await loadMemberData();
-      } catch (err) {
-        alert(err.message);
-      } finally {
-        btn.disabled = false;
-        applyHeadsUpAccess();
-      }
-    }
-
-    function openReportModal(reportId) {
-      const r = myReports.find((x) => x.report_id === reportId);
-      if (!r) return;
-      const isNew = (r.status || "new") === "new";
-      const when = new Date(r.occurred_at || r.created_at).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-
-      document.getElementById("md-id").value = r.report_id;
-      document.getElementById("md-cat").textContent = r.category;
-      document.getElementById("md-meta").textContent = `${when} • Status: ${(r.status || "new").toUpperCase()}`;
-      document.getElementById("md-location").value = r.location_note || "";
-      document.getElementById("md-desc").value = r.description || "";
-      document.getElementById("md-private").checked = Boolean(r.keep_name_private);
-
-      document.getElementById("md-location").disabled = !isNew;
-      document.getElementById("md-desc").disabled = !isNew;
-      document.getElementById("md-private").disabled = !isNew;
-      document.getElementById("md-save-btn").classList.toggle("hidden", !isNew);
-      document.getElementById("md-locked-note").classList.toggle("hidden", isNew);
-
-      const photos = Array.isArray(r.photo_urls) ? r.photo_urls : [];
-      document.getElementById("md-photos-wrap").classList.toggle("hidden", !photos.length);
-      document.getElementById("md-photos").innerHTML = photos
-        .map((u) => `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="Evidence photo" /></a>`)
-        .join("");
-
-      document.getElementById("hu-detail-modal").style.display = "flex";
-    }
-
-    function closeReportModal() {
-      document.getElementById("hu-detail-modal").style.display = "none";
-    }
-
-    async function saveReportUpdate() {
-      const id = document.getElementById("md-id").value;
-      const desc = document.getElementById("md-desc").value.trim();
-      if (!desc) return;
-
-      const btn = document.getElementById("md-save-btn");
-      btn.disabled = true;
-      btn.textContent = "Saving...";
-
-      const res = await fetch(`${SUPABASE_URL}/rest/v1/heads_up_reports?report_id=eq.${encodeURIComponent(id)}`, {
-        method: "PATCH",
-        headers: {
-          apikey: SUPABASE_ANON_KEY,
-          Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-          "Content-Type": "application/json",
-          Prefer: "return=minimal",
-        },
-        body: JSON.stringify({
-          location_note: document.getElementById("md-location").value.trim() || null,
-          description: desc,
-          keep_name_private: document.getElementById("md-private").checked,
-        }),
-      });
-
-      btn.disabled = false;
-      btn.textContent = "Save Update";
-      if (!res.ok) {
-        alert(`Update failed (${res.status}).`);
-        return;
-      }
-
-      closeReportModal();
-      showToast("Heads-up updated");
-      await loadMemberData();
-    }
-    
-    setDefaultDateTime();
     loadMemberData();
   </script>
 </body>
