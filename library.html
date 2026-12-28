@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>TAGS v4.0 — Document Library</title>
+  <link rel="stylesheet" href="tags.css" />
+  <script src="tags-shell.js"></script>
+  <script>
+    TAGS_SHELL.applyTheme();
+    TAGS_SHELL.requireAuth();
+  </script>
+  <style>
+    :root {
+      --bg-main: var(--bg-page);
+      --accent: var(--accent-primary);
+      --accent-ink: #06131f;
+      --accent-green: #22c55e;
+      --border: var(--border-subtle);
+      --text-main: var(--text-primary);
+      --shadow: var(--shadow-card);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    html[data-theme="light"] {
+      --accent: #0369a1;
+      --accent-ink: #ffffff;
+      --accent-green: #15803d;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background: var(--bg-main);
+      color: var(--text-main);
+      padding-bottom: calc(64px + var(--safe-bottom));
+    }
+
+    .container {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    details.accordion-section {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--bg-card);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    details summary {
+      padding: 15px 16px;
+      color: var(--accent);
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    details summary::-webkit-details-marker { display: none; }
+    details[open] summary { border-bottom: 1px solid var(--border); background: var(--bg-input); }
+
+    .acc-body {
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .doc-btn {
+      width: 100%;
+      text-align: left;
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      background: var(--bg-input);
+      color: var(--text-main);
+      padding: 13px 14px;
+      border-radius: 8px;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .steward-card {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 10px;
+      padding: 13px;
+    }
+
+    .action-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn-action {
+      flex: 1;
+      text-align: center;
+      text-decoration: none;
+      padding: 9px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      color: var(--text-main);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: var(--accent);
+    }
+
+    .btn-save {
+      width: 100%;
+      margin-top: 8px;
+      background: var(--accent-green);
+      color: #fff;
+      border: none;
+      padding: 9px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    /* Fullscreen PDF Viewer */
+    #viewer-view {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 4500;
+      background: var(--bg-main);
+      flex-direction: column;
+    }
+
+    .viewer-controls {
+      padding: 12px 14px;
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    #pdf-viewer {
+      flex: 1;
+      width: 100%;
+      border: none;
+      background: #222;
+    }
+  </style>
+</head>
+<body>
+  <div id="library-view" class="container">
+    <a href="member.html" style="font-size:12.5px;font-weight:800;color:var(--accent);text-decoration:none;">← Back to Member Portal</a>
+
+    <!-- PWA INSTALL ACCORDION -->
+    <details class="accordion-section">
+      <summary>📱 Install App to Home Screen <span>▼</span></summary>
+      <div class="acc-body" style="font-size:13px;line-height:1.5;">
+        <div>
+          <div style="font-weight:800;color:var(--accent);margin-bottom:6px;">🍎 Apple / iOS (Use Safari)</div>
+          <ol style="padding-left:18px;">
+            <li>Tap the <b>Share</b> button at the bottom of Safari.</li>
+            <li>Scroll down and tap <b>Add to Home Screen</b>.</li>
+            <li>Open the new icon from your home screen and sign in once.</li>
+          </ol>
+        </div>
+        <div style="border-top:1px dashed var(--border);padding-top:10px;">
+          <div style="font-weight:800;color:var(--accent-green);margin-bottom:6px;">🤖 Android (Use Chrome)</div>
+          <ol style="padding-left:18px;">
+            <li>Tap the <b>3-dot menu</b> in the top right corner.</li>
+            <li>Tap <b>Add to Home screen</b> or <b>Install App</b>.</li>
+          </ol>
+        </div>
+      </div>
+    </details>
+
+    <div id="stewards-container"></div>
+    <div id="accordion-container" style="display:flex;flex-direction:column;gap:12px;">
+      <div style="font-size:12.5px;color:var(--text-muted);padding:6px;">Loading documents...</div>
+    </div>
+  </div>
+
+  <!-- PDF VIEWER -->
+  <div id="viewer-view">
+    <div class="viewer-controls">
+      <button type="button" class="btn-action" style="flex:0 0 auto;" onclick="closeDocument()">← Back</button>
+      <span id="doc-title" style="font-size:13px;font-weight:800;color:var(--accent);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></span>
+      <a id="doc-open-ext" href="#" target="_blank" rel="noopener" class="btn-action btn-primary" style="flex:0 0 auto;">Open</a>
+    </div>
+    <iframe id="pdf-viewer" src=""></iframe>
+  </div>
+
+  <script>
+    const SUPABASE_URL = "https://yojbwzyrbcsbguouqucj.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_n93F_k_ZUJmpdAUPVqXhQg_e1ELH2We";
+
+    const shell = TAGS_SHELL.mountShell({
+      title: "Document Library",
+      activePage: "member",
+    });
+    const session = shell?.session || null;
+    const BUILDING_ID = sessionStorage.getItem("tags_active_building_id") || session?.building_id || "";
+    const LOCAL_ID = session?.local_id || "";
+
+    function esc(s) {
+      return String(s ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function downloadVCard(name, phone) {
+      const vcard = `BEGIN:VCARD\nVERSION:3.0\nFN:${name}\nORG:Union Steward\nTEL;TYPE=WORK,VOICE:${phone}\nEND:VCARD`;
+      const blob = new Blob([vcard], { type: "text/vcard" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${name.replace(/\s+/g, "_")}.vcf`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    function openDocument(url, title) {
+      document.getElementById("viewer-view").style.display = "flex";
+      document.getElementById("doc-title").textContent = title;
+      document.getElementById("doc-open-ext").href = url;
+
+      const abs = new URL(url, window.location.href).href;
+      const viewerUrl = "https://mozilla.github.io/pdf.js/web/viewer.html?file=" + encodeURIComponent(abs);
+      document.getElementById("pdf-viewer").src = viewerUrl;
+      history.pushState({ viewerOpen: true }, "", "#doc-viewer");
+    }
+
+    function closeDocument() {
+      document.getElementById("viewer-view").style.display = "none";
+      document.getElementById("pdf-viewer").src = "";
+      if (window.location.hash === "#doc-viewer") history.back();
+    }
+
+    window.addEventListener("popstate", () => {
+      if (document.getElementById("viewer-view").style.display === "flex") {
+        document.getElementById("viewer-view").style.display = "none";
+        document.getElementById("pdf-viewer").src = "";
+      }
+    });
+
+    async function loadLibrary() {
+      const headers = {
+        apikey: SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+      };
+
+      // 1. Load Stewards for active building
+      if (BUILDING_ID) {
+        const sRes = await fetch(
+          `${SUPABASE_URL}/rest/v1/members?building_id=eq.${encodeURIComponent(BUILDING_ID)}&role=in.(steward,chief_steward,building_admin,ba)&select=first_name,last_name,phone_number,role&order=last_name.asc`,
+          { headers }
+        );
+        const stewards = sRes.ok ? await sRes.json() : [];
+        if (stewards.length) {
+          const cards = stewards.map((s) => {
+            const name = `${s.first_name || ""} ${s.last_name || ""}`.trim();
+            const phone = String(s.phone_number || "");
+            const clean = phone.replace(/\D/g, "");
+            const roleLbl = String(s.role || "steward").replace(/_/g, " ").toUpperCase();
+            return `
+              <div class="steward-card">
+                <div style="font-size:15px;font-weight:800;">${esc(name)}</div>
+                <div style="font-size:11px;color:var(--text-muted);font-weight:700;margin-top:2px;">${esc(roleLbl)}${phone ? ` • ${esc(phone)}` : ""}</div>
+                ${
+                  clean
+                    ? `<div class="action-row">
+                         <a class="btn-action btn-primary" href="tel:${clean}">📞 Call</a>
+                         <a class="btn-action" href="sms:${clean}">💬 Text</a>
+                       </div>
+                       <button type="button" class="btn-save" onclick="downloadVCard('${esc(name)}','${clean}')">👤 Save to Contacts</button>`
+                    : ""
+                }
+              </div>`;
+          }).join("");
+
+          document.getElementById("stewards-container").innerHTML = `
+            <details class="accordion-section">
+              <summary>👥 Stewards &amp; Representatives <span>▼</span></summary>
+              <div class="acc-body">${cards}</div>
+            </details>`;
+        }
+      }
+
+      // 2. Load Document Vault (Global + Local + Building)
+      const filters = [`scope.eq.global`];
+      if (LOCAL_ID) filters.push(`and(scope.eq.local,local_id.eq.${encodeURIComponent(LOCAL_ID)})`);
+      if (BUILDING_ID) filters.push(`and(scope.eq.building,building_id.eq.${encodeURIComponent(BUILDING_ID)})`);
+
+      const dRes = await fetch(
+        `${SUPABASE_URL}/rest/v1/document_vault?or=(${filters.join(",")})&order=category.asc,sort_order.asc,title.asc`,
+        { headers }
+      );
+      const docs = dRes.ok ? await dRes.json() : [];
+      const container = document.getElementById("accordion-container");
+
+      if (!docs.length) {
+        container.innerHTML = `<div style="font-size:12.5px;color:var(--text-muted);padding:6px;">No documents uploaded to the library yet.</div>`;
+        return;
+      }
+
+      const grouped = {};
+      for (const d of docs) {
+        const cat = d.category || "Misc Documents";
+        (grouped[cat] = grouped[cat] || []).push(d);
+      }
+
+      container.innerHTML = Object.entries(grouped)
+        .map(
+          ([cat, items]) => `
+            <details class="accordion-section">
+              <summary>${esc(cat)} <span>▼</span></summary>
+              <div class="acc-body">
+                ${items
+                  .map(
+                    (it) =>
+                      `<button type="button" class="doc-btn" onclick="openDocument('${esc(it.file_url)}','${esc(it.title)}')">${esc(it.title)}</button>`
+                  )
+                  .join("")}
+              </div>
+            </details>`
+        )
+        .join("");
+    }
+
+    loadLibrary();
+  </script>
+</body>
+</html>
