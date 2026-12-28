@@ -559,7 +559,10 @@
           },
           body: f,
         });
-        if (!res.ok) throw new Error(`Photo upload failed (${res.status})`);
+        if (!res.ok) {
+          const errBody = await res.text().catch(() => "");
+          throw new Error(`Photo upload failed (${res.status}): ${errBody}`);
+        }
         urls.push(`${SUPABASE_URL}/storage/v1/object/public/heads-up-photos/${path}`);
       }
       return urls;
@@ -722,12 +725,12 @@
           method: "POST",
           headers: {
             apikey: SUPABASE_ANON_KEY,
+            Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
             "Content-Type": "application/json",
             Prefer: "return=minimal",
           },
           body: JSON.stringify(payload),
         });
-
         if (!res.ok) throw new Error(`Submit failed (${res.status})`);
 
         lastSubmitTs = Date.now();
