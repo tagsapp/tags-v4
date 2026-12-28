@@ -357,3 +357,37 @@ body {
     page-break-inside: avoid;
   }
 }
+
+/* Hamburger red dot */
+.tags-hamburger-dot {
+  position: relative;
+}
+.tags-hamburger-dot::after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #ef4444;
+  border: 2px solid #0f172a; /* matches dark top bar */
+  pointer-events: none;
+}
+
+/* Drawer count pill next to Heads-Up Inbox */
+.tags-nav-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  margin-left: auto;
+  border-radius: 999px;
+  background: #ef4444;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+}
