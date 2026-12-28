@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>TAGS v4.0 — Contract Proposals</title>
+  <link rel="stylesheet" href="tags.css" />
+  <script src="tags-shell.js"></script>
+  <script>
+    TAGS_SHELL.applyTheme();
+    TAGS_SHELL.requireAuth();
+  </script>
+  <style>
+    :root {
+      --bg-main: var(--bg-page);
+      --accent: var(--accent-primary);
+      --accent-ink: #06131f;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --accent-green: #22c55e;
+      --warn: #f59e0b;
+      --border: var(--border-subtle);
+      --text-main: var(--text-primary);
+      --shadow: var(--shadow-card);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    html[data-theme="light"] {
+      --accent: #0369a1;
+      --accent-ink: #ffffff;
+      --accent-soft: rgba(3, 105, 161, 0.11);
+      --accent-green: #15803d;
+      --warn: #b45309;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background: var(--bg-main);
+      color: var(--text-main);
+      padding-bottom: calc(64px + var(--safe-bottom));
+    }
+
+    .container {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-title {
+      font-size: 14px;
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+
+    .section-title {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      margin-bottom: 12px;
+    }
+
+    .input-group:last-child { margin-bottom: 0; }
+
+    label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    input[type="text"],
+    select,
+    textarea {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      border-radius: 8px;
+      padding: 10px 11px;
+      font-size: 13.5px;
+      outline: none;
+    }
+
+    input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+    input:disabled { opacity: 0.65; cursor: not-allowed; }
+    textarea { min-height: 150px; resize: vertical; line-height: 1.45; }
+
+    .anon-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .anon-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      font-weight: 800;
+      color: var(--accent);
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+
+    .anon-note {
+      font-size: 10.5px;
+      color: #ef4444;
+      font-style: italic;
+    }
+
+    .btn-submit {
+      width: 100%;
+      height: 44px;
+      border-radius: 10px;
+      border: none;
+      background: var(--accent-green);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 800;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+
+    .btn-submit:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .history-card {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--bg-card);
+      border: 1px solid var(--accent-green);
+      color: var(--text-main);
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: var(--shadow);
+      z-index: 5000;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+      <a href="member.html" style="font-size:12.5px;font-weight:800;color:var(--accent);text-decoration:none;">← Back to Member Portal</a>
+    </div>
+
+    <section class="card" style="border-left: 4px solid var(--accent);">
+      <div class="card-title">Contract Proposal Form</div>
+      <div style="font-size: 12.5px; color: var(--text-muted); line-height: 1.4;">
+        Submit your contract proposals directly to your Local. Submissions will be reviewed by your Union Stewards and Business Agents.
+      </div>
+    </section>
+
+    <form id="proposal-form" onsubmit="submitProposal(event)" style="display:flex;flex-direction:column;gap:12px;">
+      <section class="card">
+        <div class="section-title">1. Member Information</div>
+
+        <div class="input-group">
+          <div class="anon-row">
+            <label for="member-name" style="margin:0;">Full Name</label>
+            <label class="anon-label" for="anon-check">
+              <input type="checkbox" id="anon-check" onchange="toggleAnonymous()" />
+              Submit Anonymously
+            </label>
+          </div>
+          <span class="anon-note">Anonymous submissions will NOT appear in your personal history.</span>
+          <input type="text" id="member-name" required placeholder="Type your name here..." />
+        </div>
+
+        <div class="input-group">
+          <label for="classification">Job Classification</label>
+          <input type="text" id="classification" required placeholder="e.g., Feeder, Package, Hub, etc." />
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="section-title">2. Contract Proposal</div>
+        <div style="font-size:12px;color:var(--text-muted);margin-bottom:12px;">
+          List the Article/Section number if known, followed by your proposed change or addition.
+        </div>
+
+        <div class="input-group">
+          <label for="article">Contract Article / Section (If Applicable)</label>
+          <input type="text" id="article" placeholder="e.g., Article 26, Section 1" />
+        </div>
+
+        <div class="input-group">
+          <label for="category">Proposal Category</label>
+          <select id="category" required>
+            <option value="" disabled selected>Tap to select a category...</option>
+            <option value="Wages & Premiums">Wages &amp; Premiums (Raises, progressions, overtime, penalty pay)</option>
+            <option value="Healthcare & Pension">Healthcare &amp; Pension (Premiums, coverage, retirement)</option>
+            <option value="Time Off & Scheduling">Time Off &amp; Scheduling (Vacations, sick days, forced dispatch)</option>
+            <option value="Safety & Equipment">Safety &amp; Equipment (AC, telematics, yard/warehouse safety)</option>
+            <option value="Seniority & Bidding">Seniority &amp; Bidding (Route bidding, transfers, layoffs)</option>
+            <option value="Other">Other / General (If it doesn't fit above)</option>
+          </select>
+        </div>
+
+        <div class="input-group">
+          <label for="proposal-text">Your Proposal</label>
+          <textarea id="proposal-text" required placeholder="Explain your proposed change here..."></textarea>
+        </div>
+      </section>
+
+      <button type="submit" id="submit-btn" class="btn-submit">Submit Proposal</button>
+    </form>
+
+    <section class="card">
+      <div class="card-title">My Previous Submissions</div>
+      <div style="font-size:12px;color:var(--text-muted);margin-bottom:12px;">
+        Proposals you securely submitted with your name will appear here.
+      </div>
+      <div id="history-container">
+        <div style="font-size:12.5px;color:var(--text-muted);">Loading...</div>
+      </div>
+    </section>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const SUPABASE_URL = "https://yojbwzyrbcsbguouqucj.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_n93F_k_ZUJmpdAUPVqXhQg_e1ELH2We";
+
+    const shell = TAGS_SHELL.mountShell({
+      title: "Contract Proposals",
+      activePage: "member",
+    });
+    const session = shell?.session || null;
+    const MEMBER_ID = session?.member_id || "";
+
+    let me = null;
+
+    function esc(s) {
+      return String(s ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      clearTimeout(window._pToast);
+      window._pToast = setTimeout(() => (el.style.display = "none"), 2800);
+    }
+
+    function toggleAnonymous() {
+      const nameInput = document.getElementById("member-name");
+      const anonCheck = document.getElementById("anon-check");
+      if (anonCheck.checked) {
+        nameInput.dataset.savedName = nameInput.value;
+        nameInput.value = "Anonymous";
+        nameInput.disabled = true;
+      } else {
+        const full = me ? `${me.first_name || ""} ${me.last_name || ""}`.trim() : "";
+        nameInput.value = nameInput.dataset.savedName || full;
+        nameInput.disabled = false;
+      }
+    }
+
+    async function loadMemberAndHistory() {
+      if (!MEMBER_ID) return;
+      const headers = {
+        apikey: SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+      };
+
+      const [mRes, pRes] = await Promise.all([
+        fetch(`${SUPABASE_URL}/rest/v1/members?member_id=eq.${encodeURIComponent(MEMBER_ID)}&select=member_id,building_id,local_id,employee_id,first_name,last_name,job_code`, { headers }),
+        fetch(`${SUPABASE_URL}/rest/v1/proposals?member_id=eq.${encodeURIComponent(MEMBER_ID)}&order=created_at.desc&limit=50`, { headers }),
+      ]);
+
+      const mRows = mRes.ok ? await mRes.json() : [];
+      me = mRows[0] || null;
+      if (me && !document.getElementById("anon-check").checked) {
+        const full = `${me.first_name || ""} ${me.last_name || ""}`.trim();
+        if (full) document.getElementById("member-name").value = full;
+        if (me.job_code && !document.getElementById("classification").value) {
+          document.getElementById("classification").value = me.job_code;
+        }
+      }
+
+      const history = pRes.ok ? await pRes.json() : [];
+      const box = document.getElementById("history-container");
+      if (!history.length) {
+        box.innerHTML = `<div style="font-size:12.5px;color:var(--text-muted);">You have no active contract proposals on file.</div>`;
+        return;
+      }
+
+      box.innerHTML = history
+        .map((item) => {
+          const when = new Date(item.created_at).toLocaleString([], { month: "short", day: "numeric", year: "numeric" });
+          return `
+            <div class="history-card">
+              <div style="display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;border-bottom:1px dashed var(--border);padding-bottom:6px;">
+                <span style="font-size:11.5px;font-weight:800;color:var(--accent);text-transform:uppercase;">${esc(item.article || "General Contract")}</span>
+                <span style="font-size:11px;color:var(--text-muted);font-weight:700;">${esc(when)}</span>
+              </div>
+              <div style="font-size:11px;color:var(--text-muted);font-weight:700;margin-bottom:4px;">${esc(item.category)}</div>
+              <div style="font-size:13px;line-height:1.45;white-space:pre-wrap;">${esc(item.proposal_text)}</div>
+            </div>`;
+        })
+        .join("");
+    }
+
+    async function submitProposal(e) {
+      e.preventDefault();
+      if (!me) return;
+
+      const btn = document.getElementById("submit-btn");
+      btn.disabled = true;
+      btn.textContent = "Sending...";
+
+      const isAnon = document.getElementById("anon-check").checked;
+      const payload = {
+        building_id: me.building_id,
+        local_id: me.local_id || null,
+        member_id: isAnon ? null : me.member_id,
+        employee_id: isAnon ? null : (me.employee_id || null),
+        is_anonymous: isAnon,
+        display_name: isAnon ? "Anonymous" : document.getElementById("member-name").value.trim(),
+        classification: document.getElementById("classification").value.trim(),
+        article: document.getElementById("article").value.trim() || null,
+        category: document.getElementById("category").value,
+        proposal_text: document.getElementById("proposal-text").value.trim(),
+      };
+
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/proposals`, {
+        method: "POST",
+        headers: {
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+          "Content-Type": "application/json",
+          Prefer: "return=minimal",
+        },
+        body: JSON.stringify(payload),
+      });
+
+      btn.disabled = false;
+      btn.textContent = "Submit Proposal";
+
+      if (!res.ok) {
+        alert(`Could not submit proposal (${res.status}).`);
+        return;
+      }
+
+      document.getElementById("article").value = "";
+      document.getElementById("category").value = "";
+      document.getElementById("proposal-text").value = "";
+      document.getElementById("anon-check").checked = false;
+      toggleAnonymous();
+      showToast("Proposal submitted successfully!");
+      await loadMemberAndHistory();
+    }
+
+    loadMemberAndHistory();
+  </script>
+</body>
+</html>
