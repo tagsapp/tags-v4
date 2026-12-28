@@ -153,19 +153,19 @@
       "Member";
     const buildingLabel = session.building_name || session.building_code || "";
 
+    const rawRole = String(session.role || "").toLowerCase().trim();
     const navLinks = [];
     if (roleMeta.isStaff) {
       navLinks.push({ id: "docket", label: "📋 Steward Docket", href: TAGS_CONFIG.routes.docket });
       navLinks.push({ id: "seniority", label: "👥 Seniority List", href: TAGS_CONFIG.routes.seniority });
       navLinks.push({ id: "headsup", label: "📥 Heads-Up Inbox", href: TAGS_CONFIG.routes.headsup });
+      if (actualRole === "system_admin" || actualRole === "ba" || rawRole === "building_admin") {
+        navLinks.push({ id: "admin", label: "🛡️ Admin / BA Console", href: TAGS_CONFIG.routes.admin });
+      }
     }
     navLinks.push({ id: "calendar", label: "📅 Calendar & Hearings", href: TAGS_CONFIG.routes.calendar });
     if (actualRole === "system_admin" || effectiveRole === "member") {
       navLinks.push({ id: "member", label: "🪪 Member Portal", href: TAGS_CONFIG.routes.member });
-    }
-        const rawRole = String(session.role || "").toLowerCase().trim();
-    if (actualRole === "system_admin" || actualRole === "ba" || rawRole === "building_admin") {
-      navLinks.push({ id: "admin", label: "🛡️ Admin / BA Console", href: TAGS_CONFIG.routes.admin });
     }
 
 
