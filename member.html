@@ -122,39 +122,13 @@
     }
     .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 
-    /* QUICK ACTION ROW */
-    .quick-actions {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-    }
-
-    .qa-tile {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 4px;
-      padding: 12px 6px;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      background: var(--bg-card);
-      color: var(--text-main);
-      text-decoration: none;
-      font-size: 12px;
-      font-weight: 800;
-      box-shadow: var(--shadow);
-      text-align: center;
-    }
-    .qa-tile:hover { border-color: var(--accent); }
-    .qa-icon { font-size: 20px; line-height: 1; }
-
     .input-wrapper { display: flex; flex-direction: column; gap: 4px; }
     .input-label { font-size: 11px; font-weight: 700; color: var(--text-muted); }
 
     input[type="text"],
     input[type="tel"],
-    select {
+    select,
+    textarea {
       width: 100%;
       height: 38px;
       background: var(--bg-input);
@@ -164,6 +138,24 @@
       padding: 0 10px;
       font-size: 13px;
       outline: none;
+    }
+
+    textarea {
+      height: auto;
+      min-height: 76px;
+      padding: 9px 10px;
+      resize: vertical;
+      line-height: 1.4;
+    }
+
+    input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+
+    .profile-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+      align-items: flex-end;
+      flex-wrap: wrap;
     }
 
     .btn-action {
@@ -180,8 +172,21 @@
       align-items: center;
       justify-content: center;
       text-decoration: none;
+      white-space: nowrap;
     }
     .btn-primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+    .btn-green { background: var(--accent-green); color: #fff; border: none; }
+    .btn-link-warn {
+      background: var(--warn-soft);
+      color: var(--warn);
+      border: 1px solid var(--warn);
+      height: 30px;
+      padding: 0 10px;
+      font-size: 11px;
+      border-radius: 999px;
+      font-weight: 800;
+      cursor: pointer;
+    }
 
     /* GRIEVANCE CARDS */
     .gr-card {
@@ -215,7 +220,7 @@
     .gr-k { color: var(--text-muted); font-weight: 700; }
     .gr-v { font-weight: 800; text-align: right; }
 
-    /* DETAIL MODAL */
+    /* MODALS */
     .modal-overlay {
       position: fixed;
       inset: 0;
@@ -233,7 +238,7 @@
       border: 1px solid var(--border);
       border-radius: 14px;
       width: 100%;
-      max-width: 580px;
+      max-width: 560px;
       padding: 16px;
       box-shadow: var(--shadow);
       max-height: 92vh;
@@ -327,16 +332,30 @@
         </div>
       </div>
 
-      <div style="display: flex; gap: 8px; margin-top: 12px; align-items: flex-end; flex-wrap: wrap;">
+      <!-- SELF-SERVICE ALIAS (NO APPROVAL NEEDED) -->
+      <div class="profile-row">
+        <div class="input-wrapper" style="flex: 1; min-width: 180px;">
+          <span class="input-label">Preferred Name / Alias (Display Only)</span>
+          <input type="text" id="me-alias" maxlength="40" placeholder="e.g. Kris, Rick, Rich..." />
+        </div>
+        <button type="button" class="btn-action" id="btn-save-alias" onclick="saveMyAlias()">Save Alias</button>
+      </div>
+
+      <!-- PHONE NUMBER -->
+      <div class="profile-row">
         <div class="input-wrapper" style="flex: 1; min-width: 180px;">
           <span class="input-label">My Phone Number</span>
           <input type="tel" id="me-phone" placeholder="e.g. 260-555-0142" />
         </div>
         <button type="button" class="btn-action" id="btn-save-phone" onclick="saveMyPhone()">Update Phone</button>
       </div>
+
+      <!-- DISPUTE INCORRECT SENIORITY / INFO -->
+      <div style="display:flex;justify-content:flex-end;align-items:center;margin-top:12px;padding-top:10px;border-top:1px dashed var(--border);">
+        <button type="button" class="btn-link-warn" onclick="openDisputeModal()">⚠ Flag Incorrect Info</button>
+      </div>
     </section>
 
-    
     <!-- MY GRIEVANCES (READ-ONLY) -->
     <section class="card">
       <div class="card-head">
@@ -357,6 +376,52 @@
         <div style="font-size:12.5px;color:var(--text-muted);">Loading your filing history...</div>
       </div>
     </section>
+  </div>
+
+  <!-- SENIORITY / RECORD DISPUTE MODAL -->
+  <div id="dispute-modal" class="modal-overlay" onclick="if(event.target===this)closeDisputeModal()">
+    <form class="custom-modal" onsubmit="submitDispute(event)">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <div style="font-size:16px;font-weight:800;">Flag Incorrect Info</div>
+        <button type="button" class="btn-action" style="height:30px;padding:0 10px;" onclick="closeDisputeModal()">✕ Close</button>
+      </div>
+
+      <div style="font-size:12px;color:var(--text-muted);line-height:1.4;">
+        Seniority dates and job classifications require steward review before changing. Submit what you believe is correct below.
+      </div>
+
+      <div class="input-wrapper">
+        <span class="input-label">Which field is incorrect? *</span>
+        <select id="dp-field" onchange="updateDisputeCurrent()" required>
+          <option value="hire_date">Hire Date</option>
+          <option value="ft_seniority_date">FT Seniority Date</option>
+          <option value="pt_seniority_date">PT Seniority Date</option>
+          <option value="home_center">Home Center</option>
+          <option value="job_code">Job Class</option>
+          <option value="other">Other</option>
+        </select>
+      </div>
+
+      <div class="gr-disp-box" style="padding:8px 10px;">
+        <div class="info-lbl">Current Value on File</div>
+        <div id="dp-current" class="info-val mono" style="margin-top:2px;">—</div>
+      </div>
+
+      <div class="input-wrapper">
+        <span class="input-label">What it should be *</span>
+        <input type="text" id="dp-requested" maxlength="80" required placeholder="e.g. 06/30/2001" />
+      </div>
+
+      <div class="input-wrapper">
+        <span class="input-label">Details / Reason (optional)</span>
+        <textarea id="dp-reason" maxlength="300" placeholder="e.g. Original hire date before PT seniority date kicked in..."></textarea>
+      </div>
+
+      <div style="display:flex;gap:8px;">
+        <button type="button" class="btn-action" style="flex:1;" onclick="closeDisputeModal()">Cancel</button>
+        <button type="submit" id="btn-dp-submit" class="btn-action btn-green" style="flex:1.4;">Submit for Review</button>
+      </div>
+    </form>
   </div>
 
   <!-- FILE DETAILS & PDF MODAL -->
@@ -443,6 +508,21 @@
       return def ? def.label : "";
     }
 
+    function renderProfileHeader() {
+      if (!me) return;
+      const legalName = `${me.first_name || ""} ${me.last_name || ""}`.trim() || "Member";
+      const alias = (me.preferred_name || "").trim();
+      document.getElementById("me-name").textContent = alias
+        ? `${alias} ${me.last_name || ""}`.trim()
+        : legalName;
+      const subParts = [];
+      if (alias && alias.toLowerCase() !== String(me.first_name || "").toLowerCase()) {
+        subParts.push(`Legal: ${legalName}`);
+      }
+      if (me.local_id) subParts.push(`Local ${me.local_id}`);
+      document.getElementById("me-sub").textContent = subParts.join(" • ");
+    }
+
     async function loadMemberData() {
       if (!MEMBER_ID) return;
       const headers = {
@@ -451,7 +531,7 @@
       };
 
       const mRes = await fetch(
-        `${SUPABASE_URL}/rest/v1/members?member_id=eq.${encodeURIComponent(MEMBER_ID)}&select=member_id,building_id,local_id,employee_id,first_name,last_name,phone_number,home_center,job_code,ft_pt,hire_date,ft_seniority_date,pt_seniority_date`,
+        `${SUPABASE_URL}/rest/v1/members?member_id=eq.${encodeURIComponent(MEMBER_ID)}&select=member_id,building_id,local_id,employee_id,first_name,last_name,preferred_name,phone_number,home_center,job_code,ft_pt,hire_date,ft_seniority_date,pt_seniority_date`,
         { headers }
       );
       const mRows = mRes.ok ? await mRes.json() : [];
@@ -466,8 +546,7 @@
       }
 
       if (me) {
-        document.getElementById("me-name").textContent = `${me.first_name || ""} ${me.last_name || ""}`.trim() || "Member";
-        document.getElementById("me-sub").textContent = me.local_id ? `Local ${me.local_id}` : "";
+        renderProfileHeader();
         document.getElementById("me-emp-id").textContent = me.employee_id || "—";
         document.getElementById("me-center").textContent = me.home_center || "—";
         const jLbl = lookupJobLabel(me.job_code);
@@ -475,6 +554,7 @@
         document.getElementById("me-hire").textContent = fmtDate(me.hire_date);
         document.getElementById("me-ft-date").textContent = fmtDate(me.ft_seniority_date);
         document.getElementById("me-pt-date").textContent = fmtDate(me.pt_seniority_date);
+        document.getElementById("me-alias").value = me.preferred_name || "";
         document.getElementById("me-phone").value = me.phone_number || "";
 
         const pill = document.getElementById("me-ftpt-pill");
@@ -495,6 +575,134 @@
       }
     }
 
+    async function saveMyAlias() {
+      if (!me) return;
+      const btn = document.getElementById("btn-save-alias");
+      btn.disabled = true;
+      btn.textContent = "Saving...";
+      const alias = document.getElementById("me-alias").value.trim() || null;
+
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/members?member_id=eq.${encodeURIComponent(me.member_id)}`, {
+        method: "PATCH",
+        headers: {
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+          "Content-Type": "application/json",
+          Prefer: "return=minimal",
+        },
+        body: JSON.stringify({ preferred_name: alias }),
+      });
+
+      btn.disabled = false;
+      btn.textContent = "Save Alias";
+      if (!res.ok) {
+        alert(`Could not save alias (${res.status}). Make sure preferred_name column exists in members.`);
+        return;
+      }
+      me.preferred_name = alias;
+      renderProfileHeader();
+      showToast("Preferred name saved");
+    }
+
+    async function saveMyPhone() {
+      if (!me) return;
+      const btn = document.getElementById("btn-save-phone");
+      btn.disabled = true;
+      btn.textContent = "Saving...";
+      const phone = document.getElementById("me-phone").value.trim() || null;
+
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/members?member_id=eq.${encodeURIComponent(me.member_id)}`, {
+        method: "PATCH",
+        headers: {
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+          "Content-Type": "application/json",
+          Prefer: "return=minimal",
+        },
+        body: JSON.stringify({ phone_number: phone }),
+      });
+
+      btn.disabled = false;
+      btn.textContent = "Update Phone";
+      if (!res.ok) {
+        alert(`Could not update phone (${res.status}).`);
+        return;
+      }
+      me.phone_number = phone;
+      showToast("Phone number updated");
+    }
+
+    /* SENIORITY / RECORD DISPUTE MODAL */
+    function getFieldCurrentDisplay(field) {
+      if (!me) return "—";
+      if (field === "hire_date") return fmtDate(me.hire_date);
+      if (field === "ft_seniority_date") return fmtDate(me.ft_seniority_date);
+      if (field === "pt_seniority_date") return fmtDate(me.pt_seniority_date);
+      if (field === "home_center") return me.home_center || "—";
+      if (field === "job_code") return me.job_code || "—";
+      return "—";
+    }
+
+    function updateDisputeCurrent() {
+      const f = document.getElementById("dp-field").value;
+      document.getElementById("dp-current").textContent = getFieldCurrentDisplay(f);
+    }
+
+    function openDisputeModal() {
+      document.getElementById("dp-field").value = "hire_date";
+      document.getElementById("dp-requested").value = "";
+      document.getElementById("dp-reason").value = "";
+      updateDisputeCurrent();
+      document.getElementById("dispute-modal").style.display = "flex";
+    }
+
+    function closeDisputeModal() {
+      document.getElementById("dispute-modal").style.display = "none";
+    }
+
+    async function submitDispute(e) {
+      e.preventDefault();
+      if (!me) return;
+      const field = document.getElementById("dp-field").value;
+      const reqVal = document.getElementById("dp-requested").value.trim();
+      const reason = document.getElementById("dp-reason").value.trim() || null;
+      if (!reqVal) return;
+
+      const btn = document.getElementById("btn-dp-submit");
+      btn.disabled = true;
+      btn.textContent = "Submitting...";
+
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/seniority_disputes`, {
+        method: "POST",
+        headers: {
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+          "Content-Type": "application/json",
+          Prefer: "return=minimal",
+        },
+        body: JSON.stringify({
+          building_id: me.building_id,
+          local_id: me.local_id || null,
+          member_id: me.member_id,
+          field_name: field,
+          current_value: getFieldCurrentDisplay(field),
+          requested_value: reqVal,
+          reason,
+        }),
+      });
+
+      btn.disabled = false;
+      btn.textContent = "Submit for Review";
+
+      if (!res.ok) {
+        alert(`Could not submit correction request (${res.status}).`);
+        return;
+      }
+      closeDisputeModal();
+      showToast("Correction request sent to stewards");
+    }
+
+    /* MY GRIEVANCES */
     function renderGrievances() {
       const q = (document.getElementById("gr-search").value || "").trim().toLowerCase();
       const sortMode = document.getElementById("gr-sort").value;
@@ -667,34 +875,6 @@
 
     function closeGrievanceModal() {
       document.getElementById("gr-detail-modal").style.display = "none";
-    }
-
-    async function saveMyPhone() {
-      if (!me) return;
-      const btn = document.getElementById("btn-save-phone");
-      btn.disabled = true;
-      btn.textContent = "Saving...";
-      const phone = document.getElementById("me-phone").value.trim() || null;
-
-      const res = await fetch(`${SUPABASE_URL}/rest/v1/members?member_id=eq.${encodeURIComponent(me.member_id)}`, {
-        method: "PATCH",
-        headers: {
-          apikey: SUPABASE_ANON_KEY,
-          Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-          "Content-Type": "application/json",
-          Prefer: "return=minimal",
-        },
-        body: JSON.stringify({ phone_number: phone }),
-      });
-
-      btn.disabled = false;
-      btn.textContent = "Update Phone";
-      if (!res.ok) {
-        alert(`Could not update phone (${res.status}).`);
-        return;
-      }
-      me.phone_number = phone;
-      showToast("Phone number updated");
     }
 
     loadMemberData();
