@@ -17,6 +17,9 @@
       seniority: "seniority.html",
       headsup: "headsup.html",
       member: "member.html",
+      sendHeadsup: "send-headsup.html",
+      proposals: "proposals.html",
+      library: "library.html",
       admin: "admin.html"
     }
   };
@@ -166,6 +169,9 @@
     navLinks.push({ id: "calendar", label: "📅 Calendar & Hearings", href: TAGS_CONFIG.routes.calendar });
     if (actualRole === "system_admin" || effectiveRole === "member") {
       navLinks.push({ id: "member", label: "🪪 Member Portal", href: TAGS_CONFIG.routes.member });
+      navLinks.push({ id: "send-headsup", label: "🚨 Send Heads-Up", href: TAGS_CONFIG.routes.sendHeadsup });
+      navLinks.push({ id: "proposals", label: "📝 Contract Proposals", href: TAGS_CONFIG.routes.proposals });
+      navLinks.push({ id: "library", label: "📚 Document Library", href: TAGS_CONFIG.routes.library });
     }
 
      
